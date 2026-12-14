@@ -1,0 +1,958 @@
+<!doctype html>
+<!-- Circles — granular prototype (web reference for the JUCE app).
+     ixi audio · www.ixi-audio.net · SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Circles</title>
+<style>
+  :root { --bg:#ffffff; --panel:#f5f6f8; --border:#cfd4dc; --border2:#e2e8f0; --sep:#eef0f3;
+          --text:#1f242d; --text2:#334155; --muted:#64748b; --faint:#94a3b8; --s50:#f8fafc;
+          --s100:#f1f5f9; --s300:#cbd5e1; --dark:#1e293b; --darker:#0f172a; --blue:#2563eb;
+          --green:#059669; --amber:#d97706; --violet:#7c3aed; --rose:#be123c; --red:#ef4444; --red2:#dc2626;
+          --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", monospace; }
+  * { box-sizing:border-box }
+  html,body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--text);
+              font:13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif }
+  #app { display:grid; grid-template-rows:44px 1fr; grid-template-columns:1fr 300px; height:100vh; height:100dvh }
+  #app.nopanel { grid-template-columns:1fr 0 }
+  header { grid-column:1/3; display:flex; align-items:center; gap:10px; padding:0 10px;
+           border-bottom:1px solid var(--border); white-space:nowrap; overflow:hidden }
+  header .name { font-size:14px; font-weight:bold }
+  header .ver { font-size:11px; color:var(--muted) }
+  header a { font-size:11px; color:var(--muted); text-decoration:none }
+  header a:hover { color:var(--blue) }
+  header .logo { font-weight:bold; font-size:13px; color:#fff; background:#f97316; border-radius:3px; padding:1px 5px }
+  .spacer { flex:1 }
+  .master { display:flex; align-items:center; gap:8px; border:1px solid var(--border2); border-radius:4px;
+            padding:3px 8px; background:var(--s50) }
+  .badge { font:10px var(--mono); color:var(--muted); border:1px solid var(--border); border-radius:3px; padding:1px 4px; background:#fff }
+  .badge.on { color:var(--green); border-color:var(--green) }
+  #meter { width:110px; height:16px; cursor:pointer }
+  .btn { font:12px system-ui,sans-serif; color:var(--text2); background:#fff; border:1px solid var(--border);
+         border-radius:3px; padding:3px 9px; cursor:pointer; height:24px }
+  .btn:hover { background:var(--s100) }
+  .btn:disabled { opacity:.45; cursor:default; background:#fff }
+  .btn.dark { background:var(--dark); border-color:var(--dark); color:#fff }
+  .btn.dark:hover { background:var(--text2) }
+  .btn.danger { color:var(--rose); background:#fff1f2; border-color:#fecdd3 }
+  .btn.armed { color:#fff; background:var(--amber); border-color:var(--amber) }
+  .btn.play { color:var(--green); border-color:var(--green) }
+  .btn.stop { color:#fff; background:var(--green); border-color:var(--green) }
+  .btn.rec { color:var(--red2) }
+  .btn.recording { color:#fff; background:var(--red); border-color:var(--red) }
+  .btn.small { font-size:10px; height:20px; padding:1px 6px }
+  #field { position:relative; overflow:hidden; min-width:0; min-height:0 }
+  #field canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; user-select:none }
+  aside { background:var(--panel); border-left:1px solid var(--border); overflow-y:auto; padding:8px; min-width:0 }
+  #app.nopanel aside { display:none }
+  .card { background:#fff; border:1px solid var(--border2); border-radius:5px; padding:8px; margin-bottom:8px }
+  .card h3 { margin:0 0 7px; font-size:11px; font-weight:normal; letter-spacing:.06em; color:var(--muted) }
+  .row { display:flex; align-items:center; gap:6px; margin:5px 0 }
+  .row label { font-size:11px; color:var(--text2); width:78px; flex:none }
+  .row input[type=range] { flex:1; min-width:0; accent-color:var(--dark) }
+  .row .val { font:11px var(--mono); color:var(--muted); width:58px; text-align:right; flex:none }
+  select { flex:1; min-width:0; height:22px; font:12px system-ui,sans-serif; color:var(--text2);
+           border:1px solid var(--border); border-radius:3px; background:#fff }
+  .seg { display:flex; flex:1 }
+  .seg button { flex:1; font:11px system-ui,sans-serif; height:22px; border:1px solid var(--border); background:#fff;
+                color:var(--muted); cursor:pointer }
+  .seg button + button { border-left:none }
+  .seg button:first-child { border-radius:3px 0 0 3px }
+  .seg button:last-child { border-radius:0 3px 3px 0 }
+  .seg button.on { color:#fff; background:var(--green); border-color:var(--green) }
+  .hint { font-size:11px; color:var(--faint); margin:4px 0 0 }
+  #toast { position:absolute; left:50%; top:14px; transform:translateX(-50%); background:var(--dark); color:#fff;
+           font-size:12px; padding:6px 12px; border-radius:4px; opacity:0; transition:opacity .25s; pointer-events:none;
+           max-width:80%; white-space:normal; text-align:center }
+  #toast.show { opacity:.94 }
+  #help { position:fixed; inset:0; background:rgba(15,23,42,.35); display:none; align-items:center; justify-content:center; z-index:10 }
+  #help.show { display:flex }
+  #help .box { background:#fff; border-radius:6px; width:min(640px,92vw); max-height:86vh; overflow-y:auto;
+               padding:18px 22px; font-size:13px; line-height:1.5; color:var(--text2) }
+  #help h2 { margin:0 0 6px; font-size:16px; color:var(--text) }
+  #help h4 { margin:14px 0 2px; font-size:12px; color:var(--text); letter-spacing:.05em }
+  #help p, #help ul { margin:3px 0 }
+  #help ul { padding-left:18px }
+  #help kbd { font:11px var(--mono); border:1px solid var(--border); border-radius:3px; padding:0 4px; background:var(--s50) }
+  #help .about { margin-top:16px; font-size:11px; color:var(--muted); border-top:1px solid var(--sep); padding-top:8px }
+  #drop { position:absolute; inset:8px; border:2px dashed var(--blue); border-radius:8px; display:none;
+          align-items:center; justify-content:center; color:var(--blue); background:rgba(37,99,235,.05); pointer-events:none }
+  #drop.show { display:flex }
+</style>
+
+<div id="app">
+  <header>
+    <span class="name">Circles</span><span class="ver">v0.1.0</span>
+    <a href="https://www.ixi-audio.net" target="_blank" rel="noopener">www.ixi-audio.net</a>
+    <span class="logo" title="ixi audio">ixi</span>
+    <span class="spacer"></span>
+    <button class="btn play" id="play" title="Start / stop the sound (Esc stops)">▶ Play</button>
+    <div class="master">
+      <span class="badge" id="engine" title="Audio engine">off</span>
+      <canvas id="meter" title="Output level, dBFS (click to reset the peaks)"></canvas>
+      <span style="font-size:11px;color:var(--muted)">Vol</span>
+      <input type="range" id="vol" min="0" max="1" step="0.01" style="width:70px;accent-color:var(--dark)">
+    </div>
+    <button class="btn rec" id="rec" title="Record the output to a 24-bit stereo WAV">● Rec WAV</button>
+    <button class="btn" id="helpBtn" title="Help (H)">Help</button>
+    <button class="btn" id="panelBtn">Hide Panel</button>
+  </header>
+  <div id="field">
+    <canvas id="canvas" aria-label="Circles field. Drag the squares to move the circles."></canvas>
+    <div id="toast"></div>
+    <div id="drop">Drop audio files to load them</div>
+  </div>
+  <aside id="panel">
+    <div class="card">
+      <h3>SAMPLE</h3>
+      <div class="row"><select id="sampleMenu" title="The sample the heads read"></select></div>
+      <div class="row"><button class="btn dark" id="loadBtn" style="flex:1">Load Sample(s)</button></div>
+      <p class="hint">Or drop audio files on the window. The waveform lies across the field: a circle's x is its place in the sample.</p>
+    </div>
+    <div class="card">
+      <h3>GRAINS</h3>
+      <div id="grainSliders"></div>
+      <div class="row"><label>Pitch steps</label><div class="seg" id="quantSeg"></div></div>
+    </div>
+    <div class="card">
+      <h3>MOTION</h3>
+      <div id="motionSliders"></div>
+      <div class="row"><label>Edges (Space)</label><div class="seg" id="edgeSeg"></div></div>
+      <div class="row"><label>Freeze (F)</label><div class="seg" id="freezeSeg"></div></div>
+      <div class="row"><label>Guides (G)</label><div class="seg" id="guideSeg"></div></div>
+    </div>
+    <div class="card">
+      <h3>SETTINGS &amp; SESSIONS</h3>
+      <div class="row" style="height:22px">
+        <label style="width:auto">Session</label>
+        <select id="sessionMenu"></select>
+        <button class="btn danger small" id="sessDel" style="width:22px;padding:0;height:22px"
+                title="Remove the selected session from the list (its file is not deleted)">×</button>
+        <button class="btn dark small" id="sessSave" style="width:40px;height:22px"
+                title="Save the session (settings, heads and sample name) to a JSON file">Save</button>
+        <button class="btn small" id="sessImport" style="width:50px;height:22px"
+                title="Import Circles JSON session(s): select one or several files">Import</button>
+      </div>
+      <div class="row" style="justify-content:space-between;margin-top:4px">
+        <button class="btn small" id="sessNew" style="width:84px"
+                title="Start from scratch: heads back together in the middle, default settings (keeps the samples)">new session</button>
+        <button class="btn danger small" id="sessReset" style="width:104px"
+                title="Back to the default settings (keeps the heads, the samples and the session list)">reset to default</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<div id="help"><div class="box">
+  <h2>Circles</h2>
+  <h4>THE IDEA</h4>
+  <p>Eight circles travel over a sample. Each circle is a <b>granular read head</b>: it keeps firing short grains
+     taken from the part of the sample under it. The waveform lies across the field, so the circle's horizontal
+     place is its place in the sample, and its height is the pitch of its grains (top = higher).</p>
+  <p>A circle grows when another circle comes near it, as in the original Circles. Its size is how much it plays:
+     big circles fire more and louder grains, lone circles go quiet. Meetings make the sound bloom.</p>
+  <h4>GET STARTED</h4>
+  <ul>
+    <li>Press <b>Play</b> (or just drag a square: the sound starts with the first touch).</li>
+    <li>Drag a <b>square</b> away from the centre of the field: its circle starts to travel in that direction, faster
+        the farther the square is from the centre. A square in the middle cross stays almost still.</li>
+    <li>Load your own sounds with <b>Load Sample(s)</b> or by dropping files on the window.</li>
+  </ul>
+  <h4>THE FIELD</h4>
+  <ul>
+    <li>Circles leave on one side and come back on the other (the head loops over the sample), or bounce on the
+        edges (the head goes back and forth). <kbd>Space</kbd> switches.</li>
+    <li>Drag on empty space to select several squares; dragging one of them moves them together.
+        <kbd>Shift</kbd>+click adds or removes a square.</li>
+    <li>Right-click a square to mute its head (all the selected ones if it is selected).</li>
+    <li><kbd>F</kbd> freezes the motion: the heads keep playing where they are.</li>
+  </ul>
+  <h4>GRAINS</h4>
+  <ul>
+    <li><b>Density</b>: grains per second of a head at full size. <b>Grain size</b>: length of each grain.</li>
+    <li><b>Spray</b>: random offset of each grain around the head's place.</li>
+    <li><b>Pitch range</b>: transposition at the top and bottom edges; <b>Pitch steps</b> rounds it to semitones.</li>
+    <li><b>Floor</b>: how much a lone circle still plays (0 = silent until another comes near).</li>
+    <li><b>Stereo</b>: how far the heads pan with their horizontal place.</li>
+  </ul>
+  <h4>SETTINGS &amp; TOP BAR</h4>
+  <ul>
+    <li>Sessions save the settings, the heads and the sample name as JSON; the sample is found by name among the loaded ones.</li>
+    <li>The meter shows the output in dBFS with peak hold (red above 0 dB, click to reset). <b>Rec WAV</b> records the output
+        and downloads a 24-bit stereo WAV.</li>
+  </ul>
+  <h4>SHORTCUTS</h4>
+  <p><kbd>Space</kbd> wrap / bounce · <kbd>F</kbd> freeze · <kbd>G</kbd> guides · <kbd>H</kbd> / <kbd>?</kbd> help ·
+     <kbd>Esc</kbd> close help / stop · right-click mute · <kbd>Shift</kbd>+click select</p>
+  <p class="about">Circles · ixi audio · www.ixi-audio.net — free software under the GPL-3.0-or-later.
+     Based on Circles, a Python / Mirra app by ixi software.</p>
+</div></div>
+
+<input type="file" id="fileSample" accept="audio/*,.wav,.aif,.aiff,.flac,.ogg,.mp3" multiple hidden>
+<input type="file" id="fileSession" accept=".json,application/json" multiple hidden>
+
+<!-- ======================================================================
+     ENGINE — runs on the audio thread (AudioWorklet). No DOM, no allocations
+     in process() apart from the snapshot/record messages. Ports 1:1 to the
+     C++ engine (dsp/), see docs/DECISIONS.md.
+     ====================================================================== -->
+<script type="text/worklet" id="worklet">
+'use strict';
+const N_HEADS = 8, MAX_GRAINS = 512, ENV_SIZE = 1024;
+const UNITS_H = 600;      // field height in units (the original's stage height)
+const MAX_D = 200;        // original: diameter = 200 - distance to the nearest circle
+const SPEED_K = 0.3;      // original: dx = offset/50 px per frame at 15 fps -> 0.3 * offset per second
+
+class Engine {
+  constructor (sr) {
+    this.sr = sr;
+    this.aspect = 4 / 3;
+    this.bounce = false; this.freeze = false; this.playing = false;
+    this.p = { density:20, size:0.12, spray:0.02, range:7, quantize:false, floor:0.1, stereo:0.6, speed:1, vol:0.8 };
+    this.heads = [];
+    for (let i = 0; i < N_HEADS; i++)
+      this.heads.push({ hx:.5, hy:.5, x:.5, y:.5, sx:1, sy:1, muted:false, d:0, amp:0, next:0, fired:0 });
+    this.src = null; this.srcSr = sr;
+    this.grains = [];
+    for (let i = 0; i < MAX_GRAINS; i++)
+      this.grains.push({ on:false, delay:0, pos:0, inc:1, len:1, age:0, gl:0, gr:0 });
+    this.env = new Float32Array(ENV_SIZE + 1);
+    for (let i = 0; i <= ENV_SIZE; i++) this.env[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / ENV_SIZE);
+    this.gain = 0;                       // master fade (start/stop, 30 ms)
+    this.fadeStep = 1 / (0.03 * sr);
+    this.seed = 0x9e3779b9;
+    this.active = 0;
+  }
+  rand () {                              // xorshift32, [0,1)
+    let s = this.seed; s ^= s << 13; s ^= s >>> 17; s ^= s << 5; this.seed = s >>> 0;
+    return this.seed / 4294967296;
+  }
+  setHandle (i, hx, hy) {                // dragging a square gives its circle a fresh velocity
+    const h = this.heads[i]; h.hx = hx; h.hy = hy; h.sx = 1; h.sy = 1;
+  }
+  // Positions are normalised (0..1). Velocity comes from the square's offset from the centre.
+  move (dt) {
+    if (!this.freeze) {
+      const k = SPEED_K * this.p.speed * dt;
+      for (const h of this.heads) {
+        let x = h.x + (h.hx - 0.5) * k * h.sx, y = h.y + (h.hy - 0.5) * k * h.sy;
+        if (this.bounce) {
+          if (x <= 0 || x >= 1) { x = Math.min(1, Math.max(0, x)); h.sx = -h.sx; }
+          if (y <= 0 || y >= 1) { y = Math.min(1, Math.max(0, y)); h.sy = -h.sy; }
+        } else {
+          x = x < 0 ? x + 1 : x >= 1 ? x - 1 : x;
+          y = y < 0 ? y + 1 : y >= 1 ? y - 1 : y;
+        }
+        h.x = x; h.y = y;
+      }
+    }
+    // Proximity: distances in units of the field height, so circles stay round on any window.
+    const W = UNITS_H * this.aspect, H = UNITS_H, floor = this.p.floor;
+    for (const h of this.heads) {
+      let nearest = MAX_D;
+      for (const o of this.heads)
+        if (o !== h) nearest = Math.min(nearest, Math.hypot((h.x - o.x) * W, (h.y - o.y) * H));
+      h.d = MAX_D - nearest;
+      h.amp = h.muted ? 0 : floor + (1 - floor) * h.d / MAX_D;
+    }
+  }
+  spawn (h, delay) {
+    let g = null;
+    for (let i = 0; i < MAX_GRAINS; i++) if (!this.grains[i].on) { g = this.grains[i]; break; }
+    if (!g) return;                      // pool full: drop the grain
+    const p = this.p, len = this.src.length;
+    let st = (0.5 - h.y) * 2 * p.range;
+    if (p.quantize) st = Math.round(st);
+    g.inc = Math.pow(2, st / 12) * this.srcSr / this.sr;
+    g.pos = h.x * len + (this.rand() * 2 - 1) * p.spray * this.srcSr;
+    g.len = Math.max(16, Math.round(p.size * this.sr));
+    g.age = 0; g.delay = delay;
+    // Keep the level steady when density × size (the overlap) changes.
+    const a = 0.5 * h.amp / Math.sqrt(Math.max(1, p.density * p.size));
+    const pan = Math.max(-1, Math.min(1, (h.x * 2 - 1) * p.stereo)), th = (pan + 1) * Math.PI / 4;
+    g.gl = a * Math.cos(th); g.gr = a * Math.sin(th);
+    g.on = true; h.fired++;
+  }
+  process (L, R, n) {
+    this.move(n / this.sr);
+    L.fill(0); R.fill(0);
+    const p = this.p, src = this.src;
+    if (!src || !src.length) return;
+    if (this.playing) {
+      for (const h of this.heads) {
+        if (h.amp <= 1e-4) { h.next = 0; continue; }
+        const period = this.sr / (p.density * h.amp);
+        if (h.next > period) h.next = period * this.rand();       // density went up: don't wait
+        while (h.next < n) {                                      // sample-accurate grain starts
+          this.spawn(h, Math.max(0, Math.floor(h.next)));
+          h.next += period * (0.75 + 0.5 * this.rand());          // a little jitter avoids combing
+        }
+        h.next -= n;
+      }
+    }
+    const env = this.env, len = src.length;
+    let active = 0;
+    for (const g of this.grains) {
+      if (!g.on) continue;
+      active++;
+      let i = g.delay; g.delay = 0;
+      for (; i < n; i++) {
+        if (g.age >= g.len) { g.on = false; break; }
+        const ep = g.age / g.len * ENV_SIZE, ei = ep | 0, e = env[ei] + (env[ei + 1] - env[ei]) * (ep - ei);
+        let pp = g.pos % len; if (pp < 0) pp += len;
+        const pi = pp | 0, f = pp - pi, s0 = src[pi], s1 = src[pi + 1 < len ? pi + 1 : 0];
+        const s = (s0 + (s1 - s0) * f) * e;
+        L[i] += s * g.gl; R[i] += s * g.gr;
+        g.pos += g.inc; g.age++;
+      }
+    }
+    this.active = active;
+    // Master: start/stop fade, volume, soft clip.
+    const target = this.playing ? 1 : 0;
+    for (let i = 0; i < n; i++) {
+      if (this.gain < target) this.gain = Math.min(target, this.gain + this.fadeStep);
+      else if (this.gain > target) this.gain = Math.max(target, this.gain - this.fadeStep);
+      const g = this.gain * p.vol;
+      L[i] = Math.tanh(L[i] * g); R[i] = Math.tanh(R[i] * g);
+    }
+  }
+}
+
+class CirclesProcessor extends AudioWorkletProcessor {
+  constructor () {
+    super();
+    this.e = new Engine(sampleRate);
+    this.tick = 0; this.pkL = 0; this.pkR = 0;
+    this.rec = null;
+    this.port.onmessage = ev => this.message(ev.data);
+  }
+  message (m) {
+    const e = this.e;
+    switch (m.type) {
+      case 'sample': e.src = m.data; e.srcSr = m.sr; break;
+      case 'params': Object.assign(e.p, m.p); break;
+      case 'handle': e.setHandle(m.i, m.hx, m.hy); break;
+      case 'heads': m.heads.forEach((s, i) => Object.assign(e.heads[i], s)); break;
+      case 'set': e[m.key] = m.value; break;
+      case 'rec':
+        if (m.on) this.rec = { l:new Float32Array(16384), r:new Float32Array(16384), n:0 };
+        else if (this.rec) { this.flush(); this.port.postMessage({ type:'recEnd' }); this.rec = null; }
+        break;
+    }
+  }
+  flush () {
+    const r = this.rec;
+    this.port.postMessage({ type:'rec', l:r.l.slice(0, r.n), r:r.r.slice(0, r.n) });
+    r.n = 0;
+  }
+  process (inputs, outputs) {
+    const o = outputs[0], L = o[0], R = o[1] || o[0], n = L.length, e = this.e;
+    e.process(L, R, n);
+    for (let i = 0; i < n; i++) {
+      const a = Math.abs(L[i]), b = Math.abs(R[i]);
+      if (a > this.pkL) this.pkL = a;
+      if (b > this.pkR) this.pkR = b;
+    }
+    const r = this.rec;
+    if (r) {
+      for (let i = 0; i < n; i++) { r.l[r.n] = L[i]; r.r[r.n] = R[i]; r.n++; if (r.n === r.l.length) this.flush(); }
+    }
+    this.tick += n;
+    if (this.tick >= sampleRate / 60) {           // state snapshot for the UI, ~60 per second
+      this.tick = 0;
+      const s = new Float32Array(N_HEADS * 5);
+      e.heads.forEach((h, i) => { s.set([h.x, h.y, h.d, h.amp, h.fired], i * 5); h.fired = 0; });
+      this.port.postMessage({ type:'snap', heads:s, sx:e.heads.map(h => h.sx), sy:e.heads.map(h => h.sy),
+                              pkL:this.pkL, pkR:this.pkR, grains:e.active }, [s.buffer]);
+      this.pkL = this.pkR = 0;
+    }
+    return true;
+  }
+}
+registerProcessor('circles-engine', CirclesProcessor);
+</script>
+
+<!-- ======================================================================
+     UI / MODEL — message thread.
+     ====================================================================== -->
+<script>
+'use strict';
+const VERSION = '0.1.0';
+const N_HEADS = 8, UNITS_H = 600, MAX_D = 200, HANDLE = 15;
+const COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#be123c', '#0891b2', '#65a30d', '#db2777'];
+const DEFAULTS = { density:20, size:0.12, spray:0.02, range:7, quantize:false, floor:0.1, stereo:0.6, speed:1 };
+const $ = id => document.getElementById(id);
+
+// ---------------------------------------------------------------- state
+const st = {
+  settings: { ...DEFAULTS }, vol: 0.8, bounce: false, freeze: false, guides: true, panel: true,
+  heads: [], sample: '', sessions: [], session: -1,
+};
+let library = [];                 // [{name, data: Float32Array (mono), sr, peaks}]
+let playing = false;
+const view = { w: 1, h: 1, aspect: 4 / 3 };
+const meter = { l: -Infinity, r: -Infinity, holdL: -Infinity, holdR: -Infinity, tL: 0, tR: 0 };
+
+function clusterHeads (aspect) {  // the original's start: 4 × 2 squares, 15 apart, around the centre
+  const W = UNITS_H * aspect;
+  return Array.from({ length: N_HEADS }, (_, i) => {
+    const hx = 0.5 + (-23 + (i % 4) * 15 + 7.5) / W, hy = 0.5 + (-9 + Math.floor(i / 4) * 15 + 7.5) / UNITS_H;
+    return { hx, hy, x: hx, y: hy, sx: 1, sy: 1, muted: false, d: 0, amp: 0, flash: 0, selected: false };
+  });
+}
+
+// ---------------------------------------------------------------- built-in sample
+function builtInTexture () {
+  const sr = 48000, seg = 2 * sr, n = 4 * seg, out = new Float32Array(n);
+  const TAU = 2 * Math.PI;
+  // 0–2 s: a slow chord with vibrato
+  [110, 164.81, 196, 261.63, 329.63].forEach((f, k) => {
+    for (let i = 0; i < seg; i++) {
+      const t = i / sr, v = 1 + 0.004 * Math.sin(TAU * (4.5 + k * 0.3) * t);
+      out[i] += 0.16 * Math.sin(TAU * f * v * t + k) * Math.min(1, t * 2) * (0.7 + 0.3 * Math.sin(TAU * 0.4 * t + k));
+    }
+  });
+  // 2–4 s: plucked arpeggio
+  const notes = [220, 261.63, 329.63, 392, 440, 523.25, 659.26, 783.99];
+  for (let k = 0; k < 16; k++) {
+    const start = seg + Math.floor(k * sr / 8), f = notes[(k * 3) % notes.length];
+    for (let i = 0; i < sr && start + i < 2 * seg; i++) {
+      const t = i / sr, e = Math.exp(-t * 7);
+      out[start + i] += 0.28 * e * (Math.sin(TAU * f * t) + 0.5 * Math.exp(-t * 10) * Math.sin(TAU * 2 * f * t)
+                                    + 0.25 * Math.exp(-t * 18) * Math.sin(TAU * 3 * f * t));
+    }
+  }
+  // 4–6 s: noise through a sweeping band-pass
+  let low = 0, band = 0, seed = 1;
+  for (let i = 0; i < seg; i++) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    const x = seed / 2147483648 - 1, fc = 150 * Math.pow(40, i / seg), f = 2 * Math.sin(Math.PI * fc / sr);
+    low += f * band; const high = x - low - 0.15 * band; band += f * high;
+    out[2 * seg + i] += 0.12 * band;
+  }
+  // 6–8 s: FM bells
+  [[0, 440], [0.5, 587.33], [1, 349.23], [1.5, 523.25]].forEach(([t0, f]) => {
+    const start = 3 * seg + Math.floor(t0 * sr);
+    for (let i = 0; start + i < n; i++) {
+      const t = i / sr, e = Math.exp(-t * 2.2), idx = 4 * Math.exp(-t * 3);
+      out[start + i] += 0.22 * e * Math.sin(TAU * f * t + idx * Math.sin(TAU * f * 1.4 * t));
+    }
+  });
+  let peak = 0;
+  for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(out[i]));
+  for (let i = 0; i < n; i++) out[i] *= 0.8 / peak;
+  return { name: 'built-in texture', data: out, sr };
+}
+function peaksOf (data) {
+  const B = 2048, p = new Float32Array(B), step = data.length / B;
+  for (let b = 0; b < B; b++) {
+    let m = 0;
+    for (let i = Math.floor(b * step), e = Math.floor((b + 1) * step); i < e; i++) m = Math.max(m, Math.abs(data[i]));
+    p[b] = m;
+  }
+  return p;
+}
+function addToLibrary (s) {
+  s.peaks = peaksOf(s.data);
+  const i = library.findIndex(x => x.name === s.name);
+  if (i >= 0) library[i] = s; else library.push(s);
+  refreshSampleMenu();
+}
+function currentSample () { return library.find(s => s.name === st.sample) || library[0]; }
+
+// ---------------------------------------------------------------- audio
+let ac = null, node = null, audioStarting = null;
+function post (m, transfer) { if (node) node.port.postMessage(m, transfer || []); }
+function ensureAudio () {
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return Promise.resolve(true); }
+  if (audioStarting) return audioStarting;
+  audioStarting = (async () => {
+    try {
+      ac = new AudioContext({ latencyHint: 'interactive' });
+      const url = 'data:application/javascript;charset=utf-8,' + encodeURIComponent($('worklet').textContent);
+      await ac.audioWorklet.addModule(url);
+      node = new AudioWorkletNode(ac, 'circles-engine', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
+      node.connect(ac.destination);
+      node.port.onmessage = ev => onEngine(ev.data);
+      $('engine').textContent = (ac.sampleRate / 1000).toFixed(1).replace('.0', '') + ' kHz';
+      $('engine').classList.add('on');
+      pushAll();
+      return true;
+    } catch (err) {
+      toast('Audio could not start: ' + err.message);
+      ac = null; node = null; audioStarting = null;
+      return false;
+    }
+  })();
+  return audioStarting;
+}
+function pushSample () { const s = currentSample(); if (s) post({ type: 'sample', data: s.data, sr: s.sr }); }
+function pushParams () { post({ type: 'params', p: { ...st.settings, vol: st.vol } }); }
+function pushHeads () {
+  post({ type: 'heads', heads: st.heads.map(h => ({ hx: h.hx, hy: h.hy, x: h.x, y: h.y, sx: h.sx, sy: h.sy, muted: h.muted })) });
+}
+function pushAll () {
+  pushSample(); pushParams(); pushHeads();
+  post({ type: 'set', key: 'aspect', value: view.aspect });
+  post({ type: 'set', key: 'bounce', value: st.bounce });
+  post({ type: 'set', key: 'freeze', value: st.freeze });
+  post({ type: 'set', key: 'playing', value: playing });
+}
+async function setPlaying (on) {
+  if (on && !(await ensureAudio())) return;
+  playing = on;
+  post({ type: 'set', key: 'playing', value: on });
+  const b = $('play');
+  b.textContent = on ? '■ Stop' : '▶ Play';
+  b.className = 'btn ' + (on ? 'stop' : 'play');
+}
+let lastSnap = 0;
+function onEngine (m) {
+  if (m.type === 'snap') {
+    lastSnap = performance.now();
+    st.heads.forEach((h, i) => {
+      h.x = m.heads[i * 5]; h.y = m.heads[i * 5 + 1]; h.d = m.heads[i * 5 + 2]; h.amp = m.heads[i * 5 + 3];
+      if (m.heads[i * 5 + 4] > 0 && playing) h.flash = 1;
+      h.sx = m.sx[i]; h.sy = m.sy[i];
+    });
+    meterIn(m.pkL, m.pkR);
+  } else if (m.type === 'rec') recChunks.push([m.l, m.r]);
+  else if (m.type === 'recEnd') saveRecording();
+}
+// Without the engine running (before the first gesture) the UI computes the sizes itself.
+function localProximity () {
+  const W = UNITS_H * view.aspect;
+  for (const h of st.heads) {
+    let nearest = MAX_D;
+    for (const o of st.heads) if (o !== h) nearest = Math.min(nearest, Math.hypot((h.x - o.x) * W, (h.y - o.y) * UNITS_H));
+    h.d = MAX_D - nearest;
+    h.amp = h.muted ? 0 : st.settings.floor + (1 - st.settings.floor) * h.d / MAX_D;
+  }
+}
+
+// ---------------------------------------------------------------- recording
+let recChunks = [], recording = false;
+async function toggleRec () {
+  if (!recording) {
+    if (!(await ensureAudio())) return;
+    recChunks = []; recording = true; post({ type: 'rec', on: true });
+    $('rec').className = 'btn recording'; $('rec').textContent = '■ Stop Rec';
+  } else {
+    recording = false; post({ type: 'rec', on: false });
+    $('rec').className = 'btn rec'; $('rec').textContent = '● Rec WAV';
+  }
+}
+function saveRecording () {
+  const frames = recChunks.reduce((a, c) => a + c[0].length, 0);
+  if (!frames) { toast('Nothing recorded'); return; }
+  const sr = ac.sampleRate, bytes = frames * 6, buf = new ArrayBuffer(44 + bytes), v = new DataView(buf);
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  str(0, 'RIFF'); v.setUint32(4, 36 + bytes, true); str(8, 'WAVE'); str(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * 6, true); v.setUint16(32, 6, true); v.setUint16(34, 24, true); str(36, 'data'); v.setUint32(40, bytes, true);
+  let o = 44;
+  for (const [l, r] of recChunks) for (let i = 0; i < l.length; i++) for (const s of [l[i], r[i]]) {
+    const x = Math.round(Math.max(-1, Math.min(1, s)) * 8388607);
+    v.setUint8(o, x & 255); v.setUint8(o + 1, (x >> 8) & 255); v.setUint8(o + 2, (x >> 16) & 255); o += 3;
+  }
+  const name = 'circles-rec-' + stamp() + '.wav';
+  download(new Blob([buf], { type: 'audio/wav' }), name);
+  toast('Saved ' + name + ' (' + (frames / sr).toFixed(1) + ' s)');
+  recChunks = [];
+}
+function stamp () {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+}
+function download (blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+// ---------------------------------------------------------------- meter
+const toDb = a => a > 0 ? 20 * Math.log10(a) : -Infinity;
+function meterIn (l, r) {
+  const now = performance.now(), dl = toDb(l), dr = toDb(r);
+  meter.l = Math.max(dl, meter.l - 1.2); meter.r = Math.max(dr, meter.r - 1.2);
+  if (dl >= meter.holdL || now - meter.tL > 1500) { meter.holdL = dl; meter.tL = now; }
+  if (dr >= meter.holdR || now - meter.tR > 1500) { meter.holdR = dr; meter.tR = now; }
+}
+function drawMeter () {
+  const c = $('meter'), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const pos = db => Math.max(0, Math.min(1, (db + 60) / 66)) * w;
+  [[meter.l, meter.holdL, 1], [meter.r, meter.holdR, 9]].forEach(([v, hold, y]) => {
+    g.fillStyle = '#e2e8f0'; g.fillRect(0, y, w, 6);
+    g.fillStyle = v > 0 ? '#ef4444' : '#059669'; g.fillRect(0, y, pos(v), 6);
+    if (hold > -60) { g.fillStyle = hold > 0 ? '#dc2626' : '#334155'; g.fillRect(pos(hold) - 1, y, 2, 6); }
+  });
+  g.fillStyle = '#94a3b8'; g.fillRect(pos(0), 0, 1, h);
+}
+
+// ---------------------------------------------------------------- field
+const canvas = $('canvas'), ctx = canvas.getContext('2d');
+const px = h => [h.hx * view.w, h.hy * view.h];
+function resize () {
+  const f = $('field'), w = f.clientWidth, h = f.clientHeight;
+  if (!w || !h) return;
+  const dpr = window.devicePixelRatio || 1;
+  view.w = w; view.h = h; view.aspect = w / h;
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  post({ type: 'set', key: 'aspect', value: view.aspect });
+}
+function draw () {
+  const W = view.w, H = view.h, u = H / UNITS_H;   // px per unit
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  // the sample, across the field
+  const s = currentSample();
+  if (s && s.peaks) {
+    const p = s.peaks, mid = H / 2, amp = H * 0.32;
+    ctx.fillStyle = '#eef0f3';
+    ctx.beginPath(); ctx.moveTo(0, mid);
+    for (let x = 0; x <= W; x++) ctx.lineTo(x, mid - p[Math.min(p.length - 1, Math.floor(x / W * p.length))] * amp);
+    for (let x = W; x >= 0; x--) ctx.lineTo(x, mid + p[Math.min(p.length - 1, Math.floor(x / W * p.length))] * amp);
+    ctx.fill();
+    ctx.fillStyle = '#94a3b8'; ctx.font = '11px system-ui,sans-serif';
+    ctx.fillText(s.name + ' · ' + (s.data.length / s.sr).toFixed(1) + ' s', 8, H - 8);
+  }
+  if (st.guides) {
+    ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 1;
+    ctx.strokeRect(W / 2 - 28 * u, -1, 56 * u, H + 2);
+    ctx.strokeRect(-1, H / 2 - 28 * u, W + 2, 56 * u);
+    ctx.setLineDash([2, 4]); ctx.strokeStyle = 'rgba(0,0,0,.15)';
+    const r = st.settings.range;
+    if (st.settings.quantize && r > 0 && r <= 24) {           // semitone lines
+      for (let k = -r; k <= r; k++) { const y = (0.5 - k / (2 * r)) * H; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    }
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '10px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+    ctx.fillText('+' + r + ' st', W - 44, 14); ctx.fillText('−' + r + ' st', W - 44, H - 8);
+  }
+  // play heads
+  for (const h of st.heads) {
+    if (h.muted || !playing) continue;
+    ctx.strokeStyle = h.color; ctx.globalAlpha = 0.12 + 0.35 * h.amp * h.flash; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(h.x * W, 0); ctx.lineTo(h.x * W, H); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // circles (diameter in units)
+  for (const h of st.heads) {
+    const r = Math.max(1, h.d / 2) * u;
+    ctx.fillStyle = h.muted ? 'rgba(148,163,184,.25)' : h.color;
+    ctx.globalAlpha = h.muted ? 1 : 0.42 + 0.12 * h.flash;
+    ctx.beginPath(); ctx.arc(h.x * W, h.y * H, r, 0, 2 * Math.PI); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // handles
+  ctx.font = '10px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+  for (const h of st.heads) {
+    const [x, y] = px(h), cx = h.x * W, cy = h.y * H;
+    const col = h.muted ? '#94a3b8' : h.color;
+    ctx.strokeStyle = col; ctx.globalAlpha = .5; ctx.lineWidth = 1;
+    ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(cx, cy); ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = h.muted ? '#fff' : col; ctx.globalAlpha = h.muted ? 1 : .65;
+    ctx.fillRect(x - HANDLE / 2, y - HANDLE / 2, HANDLE, HANDLE); ctx.globalAlpha = 1;
+    ctx.strokeStyle = h.selected ? '#ef4444' : h.muted ? '#94a3b8' : '#1f242d';
+    ctx.lineWidth = h.selected ? 2 : 1;
+    ctx.strokeRect(x - HANDLE / 2, y - HANDLE / 2, HANDLE, HANDLE);
+    ctx.lineWidth = 1; ctx.strokeStyle = '#ef4444';
+    ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, 2 * Math.PI); ctx.stroke();
+    if (h.label) { ctx.fillStyle = '#64748b'; ctx.fillText(h.label, x + 10, y + 18); }
+  }
+  if (gesture && !gesture.target && gesture.moved) {
+    const { x, y, endX, endY } = gesture;
+    ctx.fillStyle = 'rgba(37,99,235,.08)'; ctx.strokeStyle = 'rgba(37,99,235,.6)';
+    ctx.fillRect(x, y, endX - x, endY - y); ctx.strokeRect(x + .5, y + .5, endX - x, endY - y);
+  }
+}
+function labelFor (h) {           // the original's label: the circle's velocity (offset / 50, in units)
+  const W = UNITS_H * view.aspect;
+  return ((h.hx - 0.5) * W / 50).toFixed(1) + ', ' + ((h.hy - 0.5) * UNITS_H / 50).toFixed(1);
+}
+
+// ---------------------------------------------------------------- pointer
+let gesture = null;
+function point (e) { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
+function hit (x, y) {
+  for (let i = st.heads.length - 1; i >= 0; i--) {
+    const [hx, hy] = px(st.heads[i]);
+    if (Math.abs(x - hx) <= HANDLE / 2 + 1 && Math.abs(y - hy) <= HANDLE / 2 + 1) return st.heads[i];
+  }
+}
+function dragHead (h, x, y) {
+  h.hx = Math.max(0, Math.min(1, x / view.w)); h.hy = Math.max(0, Math.min(1, y / view.h));
+  h.sx = h.sy = 1; h.label = labelFor(h);
+  post({ type: 'handle', i: st.heads.indexOf(h), hx: h.hx, hy: h.hy });
+  dirty = true;
+}
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointerdown', e => {
+  const [x, y] = point(e), target = hit(x, y);
+  if (e.button === 2) {                                        // right-click: mute
+    if (target) {
+      const group = target.selected ? st.heads.filter(h => h.selected) : [target], m = !target.muted;
+      group.forEach(h => { h.muted = m; });
+      post({ type: 'heads', heads: st.heads.map(h => ({ muted: h.muted })) });
+      if (!ac) localProximity();
+      dirty = true;
+    }
+    return;
+  }
+  if (e.button !== 0) return;
+  if (gesture) endGesture();
+  if (!playing && !ac) setPlaying(true);                       // the first touch starts the sound
+  canvas.setPointerCapture(e.pointerId);
+  if (target && e.shiftKey) { target.selected = !target.selected; }
+  else if (!target && !e.shiftKey) st.heads.forEach(h => { h.selected = false; });
+  const sel = st.heads.filter(h => h.selected);
+  const group = target && target.selected && sel.length > 1
+    ? sel.filter(h => h !== target).map(h => ({ h, ox: h.hx * view.w - target.hx * view.w, oy: h.hy * view.h - target.hy * view.h })) : [];
+  const [tx, ty] = target ? px(target) : [0, 0];
+  gesture = { id: e.pointerId, x, y, endX: x, endY: y, target, group, ox: tx - x, oy: ty - y, moved: false, shift: e.shiftKey };
+  canvas.style.cursor = target ? 'grabbing' : 'crosshair';
+});
+canvas.addEventListener('pointermove', e => {
+  const [x, y] = point(e);
+  if (!gesture) { canvas.style.cursor = hit(x, y) ? 'grab' : 'default'; return; }
+  if (gesture.id !== e.pointerId) return;
+  if (!e.buttons) { endGesture(); return; }                    // lost pointerup
+  const g = gesture; g.endX = x; g.endY = y; g.moved = true;
+  if (g.target) {
+    dragHead(g.target, x + g.ox, y + g.oy);
+    const [tx, ty] = px(g.target);
+    for (const { h, ox, oy } of g.group) dragHead(h, tx + ox, ty + oy);
+  }
+});
+function endGesture () {
+  const g = gesture; if (!g) return;
+  if (!g.target && g.moved) {
+    const x0 = Math.min(g.x, g.endX), x1 = Math.max(g.x, g.endX), y0 = Math.min(g.y, g.endY), y1 = Math.max(g.y, g.endY);
+    for (const h of st.heads) {
+      const [hx, hy] = px(h), inside = hx >= x0 && hx <= x1 && hy >= y0 && hy <= y1;
+      h.selected = g.shift ? h.selected || inside : inside;
+    }
+  }
+  gesture = null; canvas.style.cursor = 'default';
+}
+canvas.addEventListener('pointerup', e => { if (gesture && gesture.id === e.pointerId) endGesture(); });
+canvas.addEventListener('lostpointercapture', e => { if (gesture && gesture.id === e.pointerId) endGesture(); });
+
+// ---------------------------------------------------------------- panel
+function slider (parent, key, label, min, max, step, fmt, tip) {
+  const row = document.createElement('div'); row.className = 'row'; row.title = tip;
+  row.innerHTML = `<label>${label}</label><input type="range" min="${min}" max="${max}" step="${step}"><span class="val"></span>`;
+  const input = row.querySelector('input'), val = row.querySelector('.val');
+  input.oninput = () => { st.settings[key] = +input.value; val.textContent = fmt(+input.value); pushParams(); dirty = true; };
+  parent.appendChild(row);
+  controls.push(() => { input.value = st.settings[key]; val.textContent = fmt(st.settings[key]); });
+}
+function seg (el, options, get, set) {
+  el.innerHTML = '';
+  const bs = options.map(([label, value]) => {
+    const b = document.createElement('button'); b.textContent = label;
+    b.onclick = () => { set(value); refresh(); };
+    el.appendChild(b); return [b, value];
+  });
+  controls.push(() => bs.forEach(([b, v]) => b.classList.toggle('on', get() === v)));
+}
+function confirmButton (b, action) {          // first click: "Sure?" for 3 s, second click confirms
+  const text = b.textContent, cls = b.className; let timer = null;
+  b.onclick = () => {
+    if (timer) { clearTimeout(timer); timer = null; b.textContent = text; b.className = cls; action(); return; }
+    b.textContent = 'Sure?'; b.className = cls.replace('danger', '') + ' armed';
+    timer = setTimeout(() => { timer = null; b.textContent = text; b.className = cls; }, 3000);
+  };
+}
+const controls = [];
+const ms = v => Math.round(v * 1000) + ' ms', pct = v => Math.round(v * 100) + ' %';
+slider($('grainSliders'), 'density', 'Density', 1, 100, 1, v => v + ' /s', 'Grains per second of a head at full size');
+slider($('grainSliders'), 'size', 'Grain size', 0.01, 0.5, 0.005, ms, 'Length of each grain');
+slider($('grainSliders'), 'spray', 'Spray', 0, 0.5, 0.005, ms, 'Random offset of each grain around the head');
+slider($('grainSliders'), 'range', 'Pitch range', 0, 24, 1, v => '±' + v + ' st', 'Transposition at the top and bottom edges');
+slider($('grainSliders'), 'floor', 'Floor', 0, 1, 0.01, pct, 'How much a lone circle still plays (0 = silent until another one comes near)');
+slider($('grainSliders'), 'stereo', 'Stereo', 0, 1, 0.01, pct, 'How far the heads pan with their horizontal place');
+slider($('motionSliders'), 'speed', 'Speed', 0, 3, 0.05, v => v.toFixed(2) + '×', 'Speed of every circle');
+seg($('quantSeg'), [['Free', false], ['Semitones', true]], () => st.settings.quantize, v => { st.settings.quantize = v; pushParams(); });
+seg($('edgeSeg'), [['Wrap', false], ['Bounce', true]], () => st.bounce, setBounce);
+seg($('freezeSeg'), [['OFF', false], ['ON', true]], () => st.freeze, setFreeze);
+seg($('guideSeg'), [['OFF', false], ['ON', true]], () => st.guides, v => { st.guides = v; dirty = true; });
+function setBounce (v) { st.bounce = v; post({ type: 'set', key: 'bounce', value: v }); dirty = true; refresh(); }
+function setFreeze (v) { st.freeze = v; post({ type: 'set', key: 'freeze', value: v }); dirty = true; refresh(); }
+function refresh () {
+  controls.forEach(f => f());
+  $('vol').value = st.vol;
+  $('sessDel').disabled = st.session < 0;
+  $('panelBtn').textContent = st.panel ? 'Hide Panel' : 'Show Panel';
+  $('app').classList.toggle('nopanel', !st.panel);
+}
+function refreshSampleMenu () {
+  const m = $('sampleMenu'); m.innerHTML = '';
+  library.forEach(s => { const o = document.createElement('option'); o.value = o.textContent = s.name; m.appendChild(o); });
+  m.value = currentSample() ? currentSample().name : '';
+}
+function refreshSessionMenu () {
+  const m = $('sessionMenu'); m.innerHTML = '';
+  const first = document.createElement('option');
+  first.textContent = st.sessions.length ? 'None selected' : 'No sessions'; first.value = -1; m.appendChild(first);
+  st.sessions.forEach((s, i) => { const o = document.createElement('option'); o.value = i; o.textContent = s.name; m.appendChild(o); });
+  m.value = st.session;
+  refresh();
+}
+$('sampleMenu').onchange = e => { st.sample = e.target.value; pushSample(); dirty = true; };
+$('vol').oninput = e => { st.vol = +e.target.value; pushParams(); dirty = true; };
+$('play').onclick = () => setPlaying(!playing);
+$('rec').onclick = toggleRec;
+$('helpBtn').onclick = () => $('help').classList.add('show');
+$('help').onclick = e => { if (e.target === $('help')) $('help').classList.remove('show'); };
+$('panelBtn').onclick = () => { st.panel = !st.panel; refresh(); requestAnimationFrame(resize); dirty = true; };
+$('meter').onclick = () => { meter.holdL = meter.holdR = -Infinity; };
+
+// ---------------------------------------------------------------- samples
+$('loadBtn').onclick = () => $('fileSample').click();
+$('fileSample').onchange = e => { loadFiles([...e.target.files]); e.target.value = ''; };
+async function loadFiles (files) {
+  const audio = files.filter(f => /\.(wav|aiff?|flac|ogg|mp3|m4a)$/i.test(f.name) || f.type.startsWith('audio/'));
+  if (!audio.length) return;
+  const dec = new OfflineAudioContext(1, 1, 48000), failed = [];
+  let last = null;
+  for (const f of audio) {
+    try {
+      const b = await dec.decodeAudioData(await f.arrayBuffer());
+      const data = new Float32Array(b.length);
+      for (let c = 0; c < b.numberOfChannels; c++) { const ch = b.getChannelData(c); for (let i = 0; i < b.length; i++) data[i] += ch[i] / b.numberOfChannels; }
+      addToLibrary({ name: f.name, data, sr: b.sampleRate }); last = f.name;
+    } catch { failed.push(f.name); }
+  }
+  if (last) { st.sample = last; refreshSampleMenu(); pushSample(); dirty = true; }
+  toast((last ? 'Loaded ' + (audio.length - failed.length) + ' sample(s)' : '') + (failed.length ? ' · could not read: ' + failed.join(', ') : ''));
+}
+let dragDepth = 0;
+window.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; $('drop').classList.add('show'); });
+window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('drop').classList.remove('show'); } });
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => {
+  e.preventDefault(); dragDepth = 0; $('drop').classList.remove('show');
+  const files = [...e.dataTransfer.files];
+  const sessions = files.filter(f => /\.json$/i.test(f.name));
+  if (sessions.length) importSessions(sessions);
+  loadFiles(files.filter(f => !/\.json$/i.test(f.name)));
+});
+
+// ---------------------------------------------------------------- sessions
+function sessionData () {
+  return { app: 'Circles', schema: 1, version: VERSION, sample: currentSample() ? currentSample().name : '',
+           settings: { ...st.settings }, vol: st.vol, bounce: st.bounce, freeze: st.freeze,
+           heads: st.heads.map(h => ({ hx: +h.hx.toFixed(5), hy: +h.hy.toFixed(5), x: +h.x.toFixed(5), y: +h.y.toFixed(5),
+                                       sx: h.sx, sy: h.sy, muted: h.muted })) };
+}
+function applySession (d, quiet) {
+  st.settings = { ...DEFAULTS, ...(d.settings || {}) };
+  if (typeof d.vol === 'number') st.vol = d.vol;
+  st.bounce = !!d.bounce; st.freeze = !!d.freeze;
+  if (Array.isArray(d.heads) && d.heads.length === N_HEADS)
+    st.heads.forEach((h, i) => Object.assign(h, d.heads[i], { selected: false, label: '' }));
+  let missing = '';
+  if (d.sample) { if (library.some(s => s.name === d.sample)) st.sample = d.sample; else missing = d.sample; }
+  refreshSampleMenu(); refresh(); pushAll(); if (!ac) localProximity();
+  if (!quiet) toast('Session loaded' + (missing ? ' · missing sample: ' + missing + ' (load it and pick it in the menu)' : ''));
+  dirty = true;
+}
+$('sessionMenu').onchange = e => {
+  st.session = +e.target.value;
+  if (st.session >= 0) applySession(st.sessions[st.session].data);
+  refresh(); dirty = true;
+};
+$('sessDel').onclick = () => {
+  if (st.session < 0) return;
+  st.sessions.splice(st.session, 1); st.session = -1; refreshSessionMenu(); dirty = true;
+};
+$('sessSave').onclick = () => {
+  const data = sessionData(), base = (data.sample || 'none').replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '_');
+  const name = 'circles-' + base + '-' + stamp() + '.json';
+  download(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), name);
+  st.sessions.push({ name, data }); st.session = st.sessions.length - 1;
+  refreshSessionMenu(); toast('Saved ' + name); dirty = true;
+};
+$('sessImport').onclick = () => $('fileSession').click();
+$('fileSession').onchange = e => { importSessions([...e.target.files]); e.target.value = ''; };
+async function importSessions (files) {
+  const bad = []; let first = -1;
+  for (const f of files) {
+    try {
+      const d = JSON.parse(await f.text());
+      if (d.app && d.app !== 'Circles') throw 0;
+      st.sessions.push({ name: f.name, data: d });
+      if (first < 0) first = st.sessions.length - 1;
+    } catch { bad.push(f.name); }
+  }
+  if (first >= 0) { st.session = first; applySession(st.sessions[first].data, true); }
+  refreshSessionMenu();
+  toast((first >= 0 ? 'Imported ' + (files.length - bad.length) + ' session(s)' : '') + (bad.length ? ' · not Circles sessions: ' + bad.join(', ') : ''));
+  dirty = true;
+}
+confirmButton($('sessNew'), () => {
+  st.settings = { ...DEFAULTS }; st.bounce = false; st.freeze = false;
+  st.heads = clusterHeads(view.aspect).map((h, i) => ({ ...h, color: COLORS[i] }));
+  st.session = -1; refreshSessionMenu(); pushAll(); localProximity(); toast('New session'); dirty = true;
+});
+confirmButton($('sessReset'), () => { st.settings = { ...DEFAULTS }; refresh(); pushParams(); toast('Settings back to default'); dirty = true; });
+
+// ---------------------------------------------------------------- keys, toast, persistence
+window.addEventListener('keydown', e => {
+  if (e.target.matches('input[type=text], textarea')) return;
+  const k = e.key;
+  if (k === ' ') { e.preventDefault(); if (!e.repeat) setBounce(!st.bounce); return; }
+  if (e.target.matches('select') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === 'Escape') { if ($('help').classList.contains('show')) $('help').classList.remove('show'); else setPlaying(false); }
+  else if (k === 'h' || k === 'H' || k === '?') $('help').classList.toggle('show');
+  else if (k === 'f' || k === 'F') setFreeze(!st.freeze);
+  else if (k === 'g' || k === 'G') { st.guides = !st.guides; refresh(); dirty = true; }
+});
+let toastTimer = null;
+function toast (text) {
+  if (!text) return;
+  const t = $('toast'); t.textContent = text; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+let dirty = false;
+function persist () {
+  try {
+    localStorage.setItem('circles.state', JSON.stringify({ ...sessionData(), guides: st.guides, panel: st.panel,
+                                                           sessions: st.sessions, session: st.session }));
+  } catch {}
+  dirty = false;
+}
+setInterval(() => { if (dirty || playing) persist(); }, 1000);
+window.addEventListener('pagehide', persist);
+
+// ---------------------------------------------------------------- start
+addToLibrary(builtInTexture());
+resize();
+st.heads = clusterHeads(view.aspect).map((h, i) => ({ ...h, color: COLORS[i] }));
+try {
+  const saved = JSON.parse(localStorage.getItem('circles.state') || 'null');
+  if (saved && saved.app === 'Circles') {
+    applySession(saved, true);
+    st.guides = saved.guides !== false; st.panel = saved.panel !== false;
+    st.sessions = Array.isArray(saved.sessions) ? saved.sessions : []; st.session = saved.session ?? -1;
+  }
+} catch {}
+st.sample = st.sample || library[0].name;
+refreshSampleMenu(); refreshSessionMenu(); localProximity();
+requestAnimationFrame(resize);
+new ResizeObserver(resize).observe($('field'));
+st.heads.forEach(h => { if (Math.abs(h.hx - 0.5) > 0.03 || Math.abs(h.hy - 0.5) > 0.03) h.label = labelFor(h); });
+function frame () {
+  for (const h of st.heads) h.flash *= 0.85;
+  if (!ac) localProximity();
+  draw(); drawMeter();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</html>
