@@ -22,7 +22,7 @@
   header .ver { font-size:11px; color:var(--muted) }
   header a { font-size:11px; color:var(--muted); text-decoration:none }
   header a:hover { color:var(--blue) }
-  header .logo { font-weight:bold; font-size:13px; color:#fff; background:#f97316; border-radius:3px; padding:1px 5px }
+  header .logo { display:block }
   .spacer { flex:1 }
   .master { display:flex; align-items:center; gap:8px; border:1px solid var(--border2); border-radius:4px;
             padding:3px 8px; background:var(--s50) }
@@ -85,7 +85,7 @@
   <header>
     <span class="name">Circles</span><span class="ver">v0.1.0</span>
     <a href="https://www.ixi-audio.net" target="_blank" rel="noopener">www.ixi-audio.net</a>
-    <span class="logo" title="ixi audio">ixi</span>
+    <img class="logo" title="ixi audio" alt="ixi" width="44" height="28" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAcCAYAAAAa/l2sAAABHElEQVR4nLWYQRKDQAgEgcpffZOvJSeNklFhQE7JZmm6qM1Kqe4ueyx6+JKM1bW0v1oj8I0GMXlMjZCj7n5eXAFz0ev1X959p59q4Jw/vlEgtP+ue2wNwDf4YyWepDsNAXy73slD4We2ISH3w1MAdDtzsdMd2RAzHd4CiTF/sJvICyeBJ8FhWZFqhyvSL8iKMEeiWGCaxZ3hCWmSURM+Ps060pUnZIh6h7vSDVkR9kiw0k1ZEf4Mj80G1WBuidHZoJpevYfHZ4OqNHuGqbQJBnNLUIWmWNV7OLdvUW72SEROmJ0NXpCeHS+R4OTsIZPC8aEw9RgP+YYWO8CT6IR0YNvrs0GHD9i6v/lhX6QgMVyc5x/YhhY7wNaeRN4XsTufLvR8eJsAAAAASUVORK5CYII=">
     <span class="spacer"></span>
     <button class="btn play" id="play" title="Start / stop the sound (Esc stops)">▶ Play</button>
     <div class="master">

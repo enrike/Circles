@@ -32,7 +32,7 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
 - Redraw at 60 fps all the time (guide: 15 fps, 60 while dragging), owner allowed raising it.
   The engine does not depend on the frame rate.
 - Space = wrap / bounce (the original's key), not play/stop. Esc stops.
-- No ixi logo file in the prototype (a text badge stands in).
+- The ixi logo is embedded in the page as base64 (from ixi-juce-guide `templates/Resources/ixi_logo.png`).
 - Browser limits: sessions keep only the sample *name*; samples loaded by the user are not kept
   between visits (only the built-in texture); a plain <select> does not reload when the selected
   session is picked again.
