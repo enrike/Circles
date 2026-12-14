@@ -13,6 +13,11 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
   Size drives the head: `amp = floor + (1 - floor) * d / 200`; grains per second = density * amp,
   grain gain ∝ amp. Lone circles go quiet, meetings bloom.
 - Pan follows x (`stereo` amount). Grain level is normalised by sqrt(density * size).
+- Pitch grid as in Lauki and Slicer (guide §3, "Pitch grid"): Off / Cents / Scale / Harmonic, same
+  scales and ids, same ruler and lines (G), Pitch min / max (-36..+36, default ±12). Adaptation: the
+  circles travel and are never dropped on the pitch axis, so the grid acts on the pitch of the grains,
+  not on positions; Cents rounds the sounding pitch to the ruler's tick (10 or 50 cents). The horizontal
+  axis labels read START · L / END · R (x is the place in the sample and the pan).
 
 ## Port notes (HTML → C++/JUCE)
 - `Engine` (inside the `<script type="text/worklet">`) is the future `dsp/Engine`: no DOM, fixed
@@ -41,4 +46,4 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
 
 ## Ideas not done yet
 - Proximity drone (idea 2) as a second mode on the same field.
-- Grain direction following the head's direction; grain size by proximity; scale quantisation.
+- Grain direction following the head's direction; grain size by proximity.

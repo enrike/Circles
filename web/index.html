@@ -113,7 +113,8 @@
     <div class="card">
       <h3>GRAINS</h3>
       <div id="grainSliders"></div>
-      <div class="row"><label>Pitch steps</label><div class="seg" id="quantSeg"></div></div>
+      <div class="row"><label style="width:auto">Grid</label><select id="gridMenu" style="flex:none;width:84px" title="What the heads' pitch sticks to. Scale and Harmonic keep every head on the grid."></select>
+        <select id="scaleMenu" title="Scale for the Scale grid. Its root is the sample's own pitch (0 st)."></select></div>
     </div>
     <div class="card">
       <h3>MOTION</h3>
@@ -172,7 +173,11 @@
   <ul>
     <li><b>Density</b>: grains per second of a head at full size. <b>Grain size</b>: length of each grain.</li>
     <li><b>Spray</b>: random offset of each grain around the head's place.</li>
-    <li><b>Pitch range</b>: transposition at the top and bottom edges; <b>Pitch steps</b> rounds it to semitones.</li>
+    <li><b>Pitch min / max</b>: transposition at the bottom and top edges (−36 to +36 st; double-click a slider to reset it).</li>
+    <li><b>Grid</b>: what the pitch sticks to. Off = free; Cents = the tick marks on the left; Scale = the notes of the chosen
+        scale (its root is the sample's own pitch, 0 st); Harmonic = the harmonic series (h1, h2, h3…) of the lowest pitch
+        of the range. The circles keep moving freely: only the pitch of their grains is put on the grid.
+        <kbd>G</kbd> shows or hides the grid, the ruler and the axis labels.</li>
     <li><b>Floor</b>: how much a lone circle still plays (0 = silent until another comes near).</li>
     <li><b>Stereo</b>: how far the heads pan with their horizontal place.</li>
   </ul>
@@ -193,6 +198,61 @@
 <input type="file" id="fileSession" accept=".json,application/json" multiple hidden>
 
 <!-- ======================================================================
+     PITCH GRID — shared by the engine (audio thread) and the UI. Same design,
+     names, scales and maths as Lauki's dsp/PitchGrid.h (and Slicer's).
+     ====================================================================== -->
+<script id="pitchgrid">
+'use strict';
+const PITCH_GRIDS = [['off', 'Off'], ['cents', 'Cents'], ['scale', 'Scale'], ['harmonic', 'Harmonic']];
+const GRID_OFF = 0, GRID_CENTS = 1, GRID_SCALE = 2, GRID_HARMONIC = 3;
+const SCALES = [   // same ids, names and steps as Lauki, Slicer and SonicPen
+  ['chromatic', 'Chromatic',        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]],
+  ['major',     'Major',            [0, 2, 4, 5, 7, 9, 11]],
+  ['minor',     'Minor',            [0, 2, 3, 5, 7, 8, 10]],
+  ['dorian',    'Dorian',           [0, 2, 3, 5, 7, 9, 10]],
+  ['lydian',    'Lydian',           [0, 2, 4, 6, 7, 9, 11]],
+  ['penta',     'Pentatonic',       [0, 2, 4, 7, 9]],
+  ['minpenta',  'Minor pentatonic', [0, 3, 5, 7, 10]],
+  ['hirajoshi', 'Hirajoshi',        [0, 2, 3, 7, 8]],
+  ['whole',     'Whole tone',       [0, 2, 4, 6, 8, 10]],
+];
+const DEFAULT_SCALE = 6, MAX_HARMONIC = 64;
+const clampScale = s => Math.max(0, Math.min(SCALES.length - 1, s | 0));
+function inScale (st, scale) {
+  const pc = ((st % 12) + 12) % 12;                // the root is the sample's own pitch (0 st)
+  return SCALES[clampScale(scale)][2].includes(pc);
+}
+// Nearest scale note inside [lo, hi] (tie: the one closer to the real value, then the upper one).
+function snapToScale (st, scale, lo, hi) {
+  const lowest = Math.ceil(lo - 1e-9), highest = Math.floor(hi + 1e-9);
+  const r = Math.max(lowest, Math.min(highest, Math.round(st)));
+  for (let k = 0; k <= highest - lowest; k++) {
+    let best = 0, found = false;
+    for (const c of [r + k, r - k])
+      if (c >= lowest && c <= highest && inScale(c, scale) && (!found || Math.abs(c - st) < Math.abs(best - st))) { best = c; found = true; }
+    if (found) return best;
+  }
+  return r;
+}
+const harmonicSemitones = (lo, h) => lo + 12 * Math.log2(h);
+const harmonicCount = (lo, hi) => Math.max(1, Math.min(MAX_HARMONIC, Math.floor(Math.pow(2, (hi - lo) / 12) + 1e-9)));
+function snapToHarmonic (st, lo, hi) {
+  const n = harmonicCount(lo, hi), f = Math.pow(2, (st - lo) / 12);
+  const a = Math.max(1, Math.min(n, Math.floor(f))), b = Math.max(1, Math.min(n, Math.ceil(f)));
+  const sa = harmonicSemitones(lo, a), sb = harmonicSemitones(lo, b);
+  return Math.abs(sb - st) < Math.abs(sa - st) ? sb : sa;
+}
+// The pitch that sounds. In Circles nothing is dropped on the pitch axis (the circles travel),
+// so Cents also acts on the sounding pitch: it rounds it to the ruler's tick (10 or 50 cents).
+function quantisePitch (grid, scale, st, lo, hi, centsStep) {
+  if (grid === GRID_CENTS)    return Math.max(lo, Math.min(hi, Math.round(st * 100 / centsStep) * centsStep / 100));
+  if (grid === GRID_SCALE)    return snapToScale(st, scale, lo, hi);
+  if (grid === GRID_HARMONIC) return snapToHarmonic(st, lo, hi);
+  return st;
+}
+</script>
+
+<!-- ======================================================================
      ENGINE — runs on the audio thread (AudioWorklet). No DOM, no allocations
      in process() apart from the snapshot/record messages. Ports 1:1 to the
      C++ engine (dsp/), see docs/DECISIONS.md.
@@ -209,7 +269,8 @@ class Engine {
     this.sr = sr;
     this.aspect = 4 / 3;
     this.bounce = false; this.freeze = false; this.playing = false;
-    this.p = { density:20, size:0.12, spray:0.02, range:7, quantize:false, floor:0.1, stereo:0.6, speed:1, vol:0.8 };
+    this.p = { density:20, size:0.12, spray:0.02, pitchMin:-12, pitchMax:12, grid:0, scale:6, centsStep:10,
+                floor:0.1, stereo:0.6, speed:1, vol:0.8 };
     this.heads = [];
     for (let i = 0; i < N_HEADS; i++)
       this.heads.push({ hx:.5, hy:.5, x:.5, y:.5, sx:1, sy:1, muted:false, d:0, amp:0, next:0, fired:0 });
@@ -262,8 +323,8 @@ class Engine {
     for (let i = 0; i < MAX_GRAINS; i++) if (!this.grains[i].on) { g = this.grains[i]; break; }
     if (!g) return;                      // pool full: drop the grain
     const p = this.p, len = this.src.length;
-    let st = (0.5 - h.y) * 2 * p.range;
-    if (p.quantize) st = Math.round(st);
+    const lo = p.pitchMin, hi = Math.max(p.pitchMax, lo);   // y: bottom = min, top = max
+    const st = quantisePitch(p.grid, p.scale, lo + (1 - h.y) * (hi - lo), lo, hi, p.centsStep);
     g.inc = Math.pow(2, st / 12) * this.srcSr / this.sr;
     g.pos = h.x * len + (this.rand() * 2 - 1) * p.spray * this.srcSr;
     g.len = Math.max(16, Math.round(p.size * this.sr));
@@ -381,7 +442,8 @@ registerProcessor('circles-engine', CirclesProcessor);
 const VERSION = '0.1.0';
 const N_HEADS = 8, UNITS_H = 600, MAX_D = 200, HANDLE = 15;
 const COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#be123c', '#0891b2', '#65a30d', '#db2777'];
-const DEFAULTS = { density:20, size:0.12, spray:0.02, range:7, quantize:false, floor:0.1, stereo:0.6, speed:1 };
+const DEFAULTS = { density:20, size:0.12, spray:0.02, pitchMin:-12, pitchMax:12, grid:GRID_OFF, scale:DEFAULT_SCALE,
+                   floor:0.1, stereo:0.6, speed:1 };
 const $ = id => document.getElementById(id);
 
 // ---------------------------------------------------------------- state
@@ -470,7 +532,7 @@ function ensureAudio () {
   audioStarting = (async () => {
     try {
       ac = new AudioContext({ latencyHint: 'interactive' });
-      const url = 'data:application/javascript;charset=utf-8,' + encodeURIComponent($('worklet').textContent);
+      const url = 'data:application/javascript;charset=utf-8,' + encodeURIComponent($('pitchgrid').textContent + $('worklet').textContent);
       await ac.audioWorklet.addModule(url);
       node = new AudioWorkletNode(ac, 'circles-engine', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
       node.connect(ac.destination);
@@ -488,7 +550,7 @@ function ensureAudio () {
   return audioStarting;
 }
 function pushSample () { const s = currentSample(); if (s) post({ type: 'sample', data: s.data, sr: s.sr }); }
-function pushParams () { post({ type: 'params', p: { ...st.settings, vol: st.vol } }); }
+function pushParams () { post({ type: 'params', p: { ...st.settings, vol: st.vol, centsStep: pitchStepCents() } }); }
 function pushHeads () {
   post({ type: 'heads', heads: st.heads.map(h => ({ hx: h.hx, hy: h.hy, x: h.x, y: h.y, sx: h.sx, sy: h.sy, muted: h.muted })) });
 }
@@ -603,6 +665,98 @@ function resize () {
   canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   post({ type: 'set', key: 'aspect', value: view.aspect });
+  pushParams();               // the cents step follows the field height
+}
+// Pitch grid, ruler and axis labels (G). Same drawing as Lauki's ArenaComponent::buildGrid,
+// cached in an offscreen canvas and rebuilt only when something it shows changes.
+function pitchStepCents () {
+  const span = Math.max(1, st.settings.pitchMax - st.settings.pitchMin);
+  return view.h / span / 10 >= 2 ? 10 : 50;
+}
+const fmtSt = v => (v > 0 ? '+' : '') + v;
+let gridCache = null, gridKey = '';
+function gridLayer () {
+  const S = st.settings, dpr = window.devicePixelRatio || 1;
+  const key = [view.w, view.h, dpr, S.pitchMin, S.pitchMax, S.grid, S.scale, st.guides].join();
+  if (gridCache && key === gridKey) return gridCache;
+  gridKey = key;
+  const W = view.w, H = view.h;
+  gridCache = gridCache || document.createElement('canvas');
+  gridCache.width = Math.round(W * dpr); gridCache.height = Math.round(H * dpr);
+  const g = gridCache.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  if (!st.guides) return gridCache;
+  const lo = S.pitchMin, hi = Math.max(S.pitchMax, lo + 1), span = hi - lo, pxPerSt = H / span;
+  const yOfCents = c => H - ((c / 100 - lo) / span) * H;
+  const minC = Math.round(lo * 100), maxC = Math.round(hi * 100), tick = pitchStepCents();
+  let labelSemi = 24;
+  for (const s of [1, 2, 3, 6, 12, 24]) if (pxPerSt * s >= 14) { labelSemi = s; break; }
+  const mono = getComputedStyle(document.body).getPropertyValue('--mono');
+  // dashed line on every semitone
+  g.setLineDash([3, 3]); g.lineWidth = 1;
+  for (let k = Math.ceil(minC / 100) * 100; k <= maxC; k += 100) {
+    const y = Math.round(yOfCents(k)) + 0.5;
+    if (y < 0 || y >= H) continue;
+    g.strokeStyle = `rgba(148,163,184,${k === 0 ? 0.55 : 0.30})`;
+    g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
+  }
+  g.setLineDash([]);
+  // ticks on the left (cents, half semitones, semitones)
+  for (let k = Math.ceil(minC / tick) * tick; k <= maxC; k += tick) {
+    const y = Math.round(yOfCents(k)), semi = k % 100 === 0, half = k % 50 === 0;
+    const tw = semi ? 11 : half ? 7 : 4, th = semi ? 1.5 : 1;
+    g.fillStyle = semi ? '#94a3b8' : '#cbd5e1'; g.fillRect(0, y - th / 2, tw, th);
+  }
+  // Scale / Harmonic grids: solid lines where the heads sound (root / octaves stronger)
+  const gridLine = (stv, strong) => {
+    const y = Math.round(yOfCents(stv * 100));
+    if (y < 0 || y >= H) return -1;
+    g.fillStyle = `rgba(71,85,105,${strong ? 0.70 : 0.38})`; g.fillRect(0, y, W, 1);
+    return y;
+  };
+  if (S.grid === GRID_SCALE) {
+    for (let k = Math.ceil(lo); k <= Math.floor(hi); k++) if (inScale(k, S.scale)) gridLine(k, k % 12 === 0);
+  } else if (S.grid === GRID_HARMONIC) {
+    g.font = 'bold 9px ' + mono; g.textAlign = 'right'; g.textBaseline = 'bottom';
+    let lastLabel = 1e9;
+    for (let k = 1, n = harmonicCount(lo, hi); k <= n; k++) {
+      const octave = (k & (k - 1)) === 0, y = gridLine(harmonicSemitones(lo, k), octave);
+      if (y < 34 || y > H - 34 || Math.abs(y - H / 2) < 16 || lastLabel - y < 12) continue;
+      lastLabel = y; g.fillStyle = '#64748b'; g.fillText('h' + k, W - 12, y - 1);
+    }
+  }
+  // semitone labels on the ruler
+  g.fillStyle = '#64748b'; g.font = 'bold 10px ' + mono; g.textAlign = 'left'; g.textBaseline = 'middle';
+  const step = labelSemi * 100;
+  for (let k = Math.ceil(minC / step) * step; k <= maxC; k += step) {
+    const y = Math.round(yOfCents(k));
+    if (y < 22 || y > H - 22) continue;
+    g.fillText(fmtSt(k / 100), 16, y);
+  }
+  if (lo < 0 && hi > 0) {
+    const y0 = Math.round(yOfCents(0));
+    if (Math.abs(y0 - H / 2) > 0.01 * H && y0 >= 22 && y0 <= H - 22) { g.font = 'bold 9px ' + mono; g.fillText('0 st', 76, y0); }
+  }
+  g.fillStyle = '#94a3b8'; g.font = 'bold 9px ' + mono; g.textBaseline = 'top'; g.fillText('st', 8, 6);
+  // axis labels
+  const pill = (t, cx, cy) => {
+    g.font = '11px ' + mono;
+    const tw = g.measureText(t).width + 16, th = 19, x = Math.round(cx - tw / 2) + .5, y = Math.round(cy - th / 2) + .5;
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.strokeStyle = '#cbd5e1'; g.lineWidth = 1;
+    g.beginPath(); g.roundRect(x, y, tw, th, 3); g.fill(); g.stroke();
+    g.fillStyle = '#475569'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + tw / 2, y + th / 2 + 0.5);
+  };
+  const fmtAxis = v => fmtSt(Math.round(v)) + ' st (' + fmtSt(Math.round(v) * 100) + ' ct)';
+  pill('+ PITCH (' + fmtAxis(hi) + ')', W / 2, 12 + 9.5);
+  pill('- PITCH (' + fmtAxis(lo) + ')', W / 2, H - 12 - 9.5);
+  g.font = '11px ' + mono; const sw = g.measureText('START · L').width + 16;
+  pill('START · L', 64 + sw / 2, H / 2);
+  g.font = '11px ' + mono; const ew = g.measureText('END · R').width + 16;
+  pill('END · R', W - 12 - ew / 2, H / 2);
+  const mid = Math.round((lo + span / 2) * 100) / 100;
+  g.fillStyle = '#94a3b8'; g.font = '10px ' + mono; g.textAlign = 'left'; g.textBaseline = 'top';
+  g.fillText(fmtSt(mid) + ' st', W / 2 + 10, H / 2 + 6);
+  return gridCache;
 }
 function draw () {
   const W = view.w, H = view.h, u = H / UNITS_H;   // px per unit
@@ -620,18 +774,11 @@ function draw () {
     ctx.fillText(s.name + ' · ' + (s.data.length / s.sr).toFixed(1) + ' s', 8, H - 8);
   }
   if (st.guides) {
-    ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 1;            // the original's centre cross
     ctx.strokeRect(W / 2 - 28 * u, -1, 56 * u, H + 2);
     ctx.strokeRect(-1, H / 2 - 28 * u, W + 2, 56 * u);
-    ctx.setLineDash([2, 4]); ctx.strokeStyle = 'rgba(0,0,0,.15)';
-    const r = st.settings.range;
-    if (st.settings.quantize && r > 0 && r <= 24) {           // semitone lines
-      for (let k = -r; k <= r; k++) { const y = (0.5 - k / (2 * r)) * H; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-    }
-    ctx.setLineDash([]);
-    ctx.fillStyle = '#94a3b8'; ctx.font = '10px ' + getComputedStyle(document.body).getPropertyValue('--mono');
-    ctx.fillText('+' + r + ' st', W - 44, 14); ctx.fillText('−' + r + ' st', W - 44, H - 8);
   }
+  ctx.drawImage(gridLayer(), 0, 0, W, H);
   // play heads
   for (const h of st.heads) {
     if (h.muted || !playing) continue;
@@ -747,7 +894,16 @@ function slider (parent, key, label, min, max, step, fmt, tip) {
   const row = document.createElement('div'); row.className = 'row'; row.title = tip;
   row.innerHTML = `<label>${label}</label><input type="range" min="${min}" max="${max}" step="${step}"><span class="val"></span>`;
   const input = row.querySelector('input'), val = row.querySelector('.val');
-  input.oninput = () => { st.settings[key] = +input.value; val.textContent = fmt(+input.value); pushParams(); dirty = true; };
+  const set = v => {
+    st.settings[key] = v;
+    if (key === 'pitchMin' && st.settings.pitchMax < v + 1) st.settings.pitchMax = Math.min(36, v + 1);
+    if (key === 'pitchMax' && st.settings.pitchMin > v - 1) st.settings.pitchMin = Math.max(-36, v - 1);
+    if (key === 'pitchMin' && v > 35) st.settings.pitchMin = 35;
+    if (key === 'pitchMax' && v < -35) st.settings.pitchMax = -35;
+    refresh(); pushParams(); dirty = true;
+  };
+  input.oninput = () => set(+input.value);
+  input.ondblclick = () => set(DEFAULTS[key]);
   parent.appendChild(row);
   controls.push(() => { input.value = st.settings[key]; val.textContent = fmt(st.settings[key]); });
 }
@@ -773,11 +929,21 @@ const ms = v => Math.round(v * 1000) + ' ms', pct = v => Math.round(v * 100) + '
 slider($('grainSliders'), 'density', 'Density', 1, 100, 1, v => v + ' /s', 'Grains per second of a head at full size');
 slider($('grainSliders'), 'size', 'Grain size', 0.01, 0.5, 0.005, ms, 'Length of each grain');
 slider($('grainSliders'), 'spray', 'Spray', 0, 0.5, 0.005, ms, 'Random offset of each grain around the head');
-slider($('grainSliders'), 'range', 'Pitch range', 0, 24, 1, v => '±' + v + ' st', 'Transposition at the top and bottom edges');
+slider($('grainSliders'), 'pitchMin', 'Pitch min', -36, 36, 1, v => fmtSt(v) + ' st', 'Pitch at the bottom edge (double-click: -12)');
+slider($('grainSliders'), 'pitchMax', 'Pitch max', -36, 36, 1, v => fmtSt(v) + ' st', 'Pitch at the top edge (double-click: +12)');
 slider($('grainSliders'), 'floor', 'Floor', 0, 1, 0.01, pct, 'How much a lone circle still plays (0 = silent until another one comes near)');
 slider($('grainSliders'), 'stereo', 'Stereo', 0, 1, 0.01, pct, 'How far the heads pan with their horizontal place');
 slider($('motionSliders'), 'speed', 'Speed', 0, 3, 0.05, v => v.toFixed(2) + '×', 'Speed of every circle');
-seg($('quantSeg'), [['Free', false], ['Semitones', true]], () => st.settings.quantize, v => { st.settings.quantize = v; pushParams(); });
+PITCH_GRIDS.forEach(([, name], i) => $('gridMenu').add(new Option(name, i)));
+SCALES.forEach(([, name], i) => $('scaleMenu').add(new Option(name, i)));
+const GRID_TOASTS = ['Pitch grid off: heads play at any pitch.',
+                     'Heads play on the cent marks.',
+                     "Every head plays in the scale (root = the sample's own pitch).",
+                     'Every head plays on the harmonic series of the lowest pitch of the range.'];
+$('gridMenu').onchange = e => { st.settings.grid = +e.target.value; pushParams(); refresh(); toast(GRID_TOASTS[st.settings.grid]); dirty = true; };
+$('scaleMenu').onchange = e => { st.settings.scale = +e.target.value; pushParams(); toast('Scale: ' + SCALES[st.settings.scale][1] + '.'); dirty = true; };
+controls.push(() => { $('gridMenu').value = st.settings.grid; $('scaleMenu').value = st.settings.scale;
+                      $('scaleMenu').disabled = st.settings.grid !== GRID_SCALE; });
 seg($('edgeSeg'), [['Wrap', false], ['Bounce', true]], () => st.bounce, setBounce);
 seg($('freezeSeg'), [['OFF', false], ['ON', true]], () => st.freeze, setFreeze);
 seg($('guideSeg'), [['OFF', false], ['ON', true]], () => st.guides, v => { st.guides = v; dirty = true; });
@@ -846,12 +1012,19 @@ window.addEventListener('drop', e => {
 // ---------------------------------------------------------------- sessions
 function sessionData () {
   return { app: 'Circles', schema: 1, version: VERSION, sample: currentSample() ? currentSample().name : '',
-           settings: { ...st.settings }, vol: st.vol, bounce: st.bounce, freeze: st.freeze,
+           settings: { ...st.settings, grid: PITCH_GRIDS[st.settings.grid][0], scale: SCALES[st.settings.scale][0] }, vol: st.vol, bounce: st.bounce, freeze: st.freeze,
            heads: st.heads.map(h => ({ hx: +h.hx.toFixed(5), hy: +h.hy.toFixed(5), x: +h.x.toFixed(5), y: +h.y.toFixed(5),
                                        sx: h.sx, sy: h.sy, muted: h.muted })) };
 }
 function applySession (d, quiet) {
-  st.settings = { ...DEFAULTS, ...(d.settings || {}) };
+  const s = { ...(d.settings || {}) };
+  if (typeof s.range === 'number') { s.pitchMin = -s.range; s.pitchMax = s.range; }       // first prototype
+  if (s.quantize === true && s.grid === undefined) { s.grid = 'scale'; s.scale = 'chromatic'; }
+  delete s.range; delete s.quantize;
+  const gi = PITCH_GRIDS.findIndex(([id]) => id === s.grid), si = SCALES.findIndex(([id]) => id === s.scale);
+  s.grid = gi >= 0 ? gi : typeof s.grid === 'number' ? s.grid : GRID_OFF;
+  s.scale = si >= 0 ? si : typeof s.scale === 'number' ? clampScale(s.scale) : DEFAULT_SCALE;
+  st.settings = { ...DEFAULTS, ...s };
   if (typeof d.vol === 'number') st.vol = d.vol;
   st.bounce = !!d.bounce; st.freeze = !!d.freeze;
   if (Array.isArray(d.heads) && d.heads.length === N_HEADS)
