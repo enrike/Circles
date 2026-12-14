@@ -1063,7 +1063,7 @@ function draw () {
   }
   // pads
   ctx.font = 'bold 10px ' + mono; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  for (const p of pads) {
+  for (const p of [...pads.filter(q => !q.selected), ...pads.filter(q => q.selected)]) {   // selected on top (guide §3)
     const [x, y] = px(p), b = BOX, x0 = Math.round(x - b / 2) + .5, y0 = Math.round(y - b / 2) + .5, col = colorOf(p);
     const sounding = playing && p.sampleId && !p.muted && p.pg > 0.002;
     // trigger feedback: ring 1 -> 1.75 over 420 ms (guide §3)
@@ -1087,7 +1087,10 @@ function draw () {
     ctx.strokeStyle = sounding ? '#059669' : p.muted ? '#94a3b8' : '#1f242d';
     if (!p.sampleId) { ctx.setLineDash([3, 2]); ctx.strokeStyle = '#94a3b8'; }
     ctx.strokeRect(x0, y0, b, b); ctx.setLineDash([]); ctx.lineWidth = 1;
-    if (p.selected) { ctx.strokeStyle = '#2563eb'; ctx.strokeRect(x0 - 3, y0 - 3, b + 6, b + 6); }
+    if (p.selected) {                                  // selection mark (guide §3): blue 1 px frame + white inner line
+      ctx.strokeStyle = '#2563eb'; ctx.strokeRect(x0 - 3, y0 - 3, b + 6, b + 6);
+      ctx.strokeStyle = '#fff'; ctx.strokeRect(x0 - 2, y0 - 2, b + 4, b + 4);
+    }
     ctx.fillStyle = p.muted || !p.sampleId ? '#94a3b8' : '#0f172a';
     ctx.fillText(String(padNum(p)), x + .5, y + 1);
     if (p.locked) { ctx.fillStyle = '#64748b'; ctx.fillRect(x0 + b - 6, y0 + 2, 4, 4); }       // lock mark
