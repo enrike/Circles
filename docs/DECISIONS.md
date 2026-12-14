@@ -9,8 +9,8 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
   transport plays, every pad loops its region all the time. The circles do the mixing.
 - Square position = Lauki's: x = pan (-1..1, equal power), y = pitch (Vertical Pitch Range, ±12 default).
   The same offset from the centre is also the circle's velocity, as in the original Circles.
-- Circle size (200 - distance to the nearest circle) = pad volume: `gain = vol(dB) * (floor + (1 - floor) * d / 200)`,
-  smoothed (~20 ms). Muted pads go to 0. A pad that is silent keeps its playhead where it is.
+- Circle size (200 - distance to the nearest circle) = pad volume: `gain = vol(dB) * d / 200`, smoothed
+  (~20 ms). No circle, no sound (owner): there is no floor level in this version. Muted pads go to 0. A pad that is silent keeps its playhead where it is.
 - Dragging a square moves it at once (no Move mode); it snaps on y with the grid (Lauki's snapNormY),
   with dashed guides and the formatPitch · formatPan label. Locked pads do not move (toast).
 - Scale / Harmonic also quantise every pad's sounding pitch (Lauki); Off / Cents leave it as placed.
@@ -24,8 +24,9 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
   sound is armed for the next pad clicked.
 - SAMPLING as Lauki's (sources Input / Circles output / Input + Circles output, Start at with ~10 ms
   pre-roll, 1-minute limit, rec-NNN.wav, Into selected). Recordings are mixed to mono like every sample.
-- SETTINGS: Loop crossfade (5 ms equal power, at most 10 % of the region) and Pad animation (colour fill,
-  red playhead) as in Lauki. Sessions schema 2 (`mode: "pads"`): samples by name, pads with position,
+- SETTINGS: Loop crossfade (5 ms equal power, at most 10 % of the region) and Pad animation as in Lauki,
+  but only the red playhead: Lauki's colour fill over each cycle showed the same thing, owner dropped it.
+  Sessions schema 2 (`mode: "pads"`): samples by name, pads with position,
   circle position and direction, volDb, reverse, muted, locked, trim; missing samples link by name.
 - Six built-in loopable sounds (drone, plucks, wind, bells, pulse, glass) on 8 pads in a cluster.
 - Not done: MIDI (nothing to trigger; could map notes to mute/unmute later), per-pad loop crossfade length.

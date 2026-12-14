@@ -246,7 +246,7 @@
       </div>
       <div class="sep"></div>
       <div class="togrow"><label title="5 ms equal-power crossfade at the loop point (max 10% of the region)">Loop crossfade</label><div class="seg" id="xfadeSeg"></div></div>
-      <div class="togrow"><label title="Colour fill and playhead on the pads. Turn off to save CPU on slow computers">Pad animation</label><div class="seg" id="animSeg"></div></div>
+      <div class="togrow"><label title="Playhead on the pads. Turn off to save CPU on slow computers">Pad animation</label><div class="seg" id="animSeg"></div></div>
     </div>
   </aside>
 </div>
@@ -271,7 +271,7 @@
     <li>Click a pad to select it; <kbd>Shift</kbd>/<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+click adds or removes; drag on empty space to box-select.
         Changes in the PAD card apply to every selected pad; selected pads move together.</li>
     <li>A pad without a sample takes the last sample you chose when you click it.</li>
-    <li>A playing pad has a green border, a red playhead and fills with its colour over each cycle; it flashes when its sound starts.</li>
+    <li>A sounding pad has a green border and a red playhead that crosses it once per loop; it flashes when its sound starts.</li>
     <li><b>Region</b>: the part of the sample the pad loops (handles, band, Full or double-click to reset). <b>Vol.</b> −60 to +6 dB,
         then scaled by its circle. <b>Reverse</b>, <b>Mute</b>, <b>Lock</b> (cannot be moved).</li>
     <li>Right-click a pad for its menu: pitch and pan, Mute, Reverse, Lock position, Clone, Kill.</li>
@@ -279,7 +279,7 @@
   </ul>
   <h4>MOTION</h4>
   <ul>
-    <li><b>Speed</b> of every circle; <b>Floor</b>: how loud a lone pad still is (0 = silent until another circle comes near).</li>
+    <li><b>Speed</b> of every circle. A pad with no circle (no other circle near it) is silent.</li>
     <li>Circles leave on one side and come back on the other, or bounce on the edges (<kbd>Space</kbd>). <kbd>F</kbd> freezes them.</li>
   </ul>
   <h4>SAMPLING</h4>
@@ -376,7 +376,7 @@ class Engine {
     this.sr = sr;
     this.aspect = 4 / 3;
     this.bounce = false; this.freeze = false; this.playing = false;
-    this.p = { speed:1, floor:0.1, pitchMin:-12, pitchMax:12, grid:0, scale:6, loopXfade:false, vol:0.8 };
+    this.p = { speed:1, pitchMin:-12, pitchMax:12, grid:0, scale:6, loopXfade:false, vol:0.8 };
     this.samples = new Map();             // id -> { data: Float32Array (mono), sr }
     this.pads = [];
     for (let i = 0; i < MAX_PADS; i++)
@@ -414,14 +414,14 @@ class Engine {
       h.x = x; h.y = y;
     }
     // Proximity in units of the field height: the circle's size is the pad's volume.
-    const W = UNITS_H * this.aspect, H = UNITS_H, floor = this.p.floor;
+    const W = UNITS_H * this.aspect, H = UNITS_H;
     for (const h of this.pads) {
       if (!h.active) continue;
       let nearest = MAX_D;
       for (const o of this.pads)
         if (o !== h && o.active) nearest = Math.min(nearest, Math.hypot((h.x - o.x) * W, (h.y - o.y) * H));
       h.d = MAX_D - nearest;
-      h.prox = h.muted ? 0 : floor + (1 - floor) * h.d / MAX_D;
+      h.prox = h.muted ? 0 : h.d / MAX_D;          // no circle, no sound
     }
   }
   process (L, R, n) {
@@ -597,7 +597,7 @@ registerProcessor('circles-engine', CirclesProcessor);
 const VERSION = '0.2.0';
 const MAX_PADS = 32, UNITS_H = 600, MAX_D = 200, BOX = 24, SNAP = 6;
 const COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#be123c', '#0891b2', '#65a30d', '#db2777'];
-const DEFAULTS = { speed:1, floor:0.1, pitchMin:-12, pitchMax:12, grid:GRID_OFF, scale:DEFAULT_SCALE,
+const DEFAULTS = { speed:1, pitchMin:-12, pitchMax:12, grid:GRID_OFF, scale:DEFAULT_SCALE,
                    loopXfade:false, background:'#ffffff' };
 const DEFAULT_VOL_DB = -1.4, MIN_CLIP_SPAN = 0.01, PAD_GAP = 32;   // units between pads in the start cluster
 const $ = id => document.getElementById(id);
@@ -1071,11 +1071,7 @@ function draw () {
     ctx.fillStyle = '#fff'; ctx.fillRect(x0, y0, b, b);
     if (p.sampleId) {
       ctx.fillStyle = col;
-      if (st.anim && playing && !p.muted) {                  // fills with its colour over each cycle
-        ctx.globalAlpha = 0.25 + 0.5 * Math.min(1, p.pg * 1.5);
-        const fh = b * p.phase; ctx.fillRect(x0, y0 + b - fh, b, fh);
-        ctx.globalAlpha = 0.12; ctx.fillRect(x0, y0, b, b - fh);
-      } else { ctx.globalAlpha = p.muted ? 0.15 : 0.35; ctx.fillRect(x0, y0, b, b); }
+      ctx.globalAlpha = p.muted ? 0.15 : 0.35; ctx.fillRect(x0, y0, b, b);
       ctx.globalAlpha = 1;
       if (p.flash > 0) { ctx.fillStyle = '#fff'; ctx.globalAlpha = p.flash * 0.7; ctx.fillRect(x0, y0, b, b); ctx.globalAlpha = 1; }
       if (st.anim && sounding) {                             // red playhead
@@ -1415,7 +1411,6 @@ $('resetPosBtn').onclick = () => {
 
 // ---------------------------------------------------------------- MOTION
 slider($('motionSliders'), 'speed', 'Speed', 0, 3, 0.05, v => v.toFixed(2) + '×', 'Speed of every circle');
-slider($('motionSliders'), 'floor', 'Floor', 0, 1, 0.01, v => Math.round(v * 100) + ' %', 'How loud a lone pad still is (0 = silent until another circle comes near)');
 seg($('edgeSeg'), [['Wrap', false], ['Bounce', true]], () => st.bounce, setBounce);
 seg($('freezeSeg'), [['OFF', false], ['ON', true]], () => st.freeze, setFreeze);
 function setBounce (v) { st.bounce = v; post({ type: 'set', key: 'bounce', value: v }); dirty = true; refresh(); }
