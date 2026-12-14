@@ -1030,11 +1030,6 @@ function gridLayer () {
 function draw () {
   const W = view.w, H = view.h, u = H / UNITS_H;
   ctx.fillStyle = st.settings.background; ctx.fillRect(0, 0, W, H);
-  if (st.guides) {
-    ctx.strokeStyle = 'rgba(0,0,0,.10)'; ctx.lineWidth = 1;            // the original's centre cross
-    ctx.strokeRect(W / 2 - 28 * u, -1, 56 * u, H + 2);
-    ctx.strokeRect(-1, H / 2 - 28 * u, W + 2, 56 * u);
-  }
   ctx.drawImage(gridLayer(), 0, 0, W, H);
   // circles: their size is the pad's volume
   for (const p of pads) {
