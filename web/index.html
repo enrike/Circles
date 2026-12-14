@@ -122,7 +122,12 @@
       <h3>SAMPLE</h3>
       <div class="row"><select id="sampleMenu" title="The sample the heads read"></select></div>
       <div class="row"><button class="btn dark" id="loadBtn" style="flex:1">Load Sample(s)</button></div>
-      <p class="hint">Or drop audio files on the window. The waveform lies across the field: a circle's x is its place in the sample.</p>
+      <div class="sep"></div>
+      <div class="row" style="margin:0 0 2px"><label style="width:auto">Region (Start / Len)</label></div>
+      <canvas id="region" style="display:block;width:100%;height:26px;touch-action:none"
+              title="Drag the handles to set start / end; drag between handles to shift both; double-click between handles to reset"></canvas>
+      <div class="scale3" style="margin-top:2px"><span id="regIn"></span><span id="regLen" style="color:#1d4ed8"></span><span id="regOut"></span></div>
+      <p class="hint">Or drop audio files on the window. The region lies across the field: a circle's x is its place in it.</p>
     </div>
     <div class="card">
       <h3>GRAINS</h3>
@@ -198,6 +203,12 @@
         <kbd>Shift</kbd>+click adds or removes a square.</li>
     <li>Right-click a square to mute its head (all the selected ones if it is selected).</li>
     <li><kbd>F</kbd> freezes the motion: the heads keep playing where they are.</li>
+  </ul>
+  <h4>REGION</h4>
+  <ul>
+    <li>Under the sample menu, <b>Region (Start / Len)</b> chooses the part of the sample the circles travel over
+        (as in Slicer): drag a handle to set the start or the end, drag between the handles to shift both, double-click
+        between them to go back to the whole sample. The field shows only the region; grains never read outside it.</li>
   </ul>
   <h4>GRAINS</h4>
   <ul>
@@ -301,6 +312,7 @@ class Engine {
     this.aspect = 4 / 3;
     this.bounce = false; this.freeze = false; this.playing = false;
     this.p = { density:20, size:0.12, spray:0.02, pitchMin:-12, pitchMax:12, grid:0, scale:6, centsStep:10,
+                clipStart:0, clipEnd:1,
                 floor:0.1, stereo:0.6, speed:1, vol:0.8 };
     this.heads = [];
     for (let i = 0; i < N_HEADS; i++)
@@ -357,7 +369,8 @@ class Engine {
     const lo = p.pitchMin, hi = Math.max(p.pitchMax, lo);   // y: bottom = min, top = max
     const st = quantisePitch(p.grid, p.scale, lo + (1 - h.y) * (hi - lo), lo, hi, p.centsStep);
     g.inc = Math.pow(2, st / 12) * this.srcSr / this.sr;
-    g.pos = h.x * len + (this.rand() * 2 - 1) * p.spray * this.srcSr;
+    // x is the place inside the region (Slicer's clipStart..clipEnd), not in the whole sample
+    g.pos = (p.clipStart + h.x * (p.clipEnd - p.clipStart)) * len + (this.rand() * 2 - 1) * p.spray * this.srcSr;
     g.len = Math.max(16, Math.round(p.size * this.sr));
     g.age = 0; g.delay = delay;
     // Keep the level steady when density × size (the overlap) changes.
@@ -384,6 +397,8 @@ class Engine {
       }
     }
     const env = this.env, len = src.length;
+    // Grains never read outside the region: positions wrap inside it (a region change pulls them in).
+    const r0 = Math.min(len - 1, Math.floor(p.clipStart * len)), rs = Math.max(2, Math.floor((p.clipEnd - p.clipStart) * len));
     let active = 0;
     for (const g of this.grains) {
       if (!g.on) continue;
@@ -392,8 +407,9 @@ class Engine {
       for (; i < n; i++) {
         if (g.age >= g.len) { g.on = false; break; }
         const ep = g.age / g.len * ENV_SIZE, ei = ep | 0, e = env[ei] + (env[ei + 1] - env[ei]) * (ep - ei);
-        let pp = g.pos % len; if (pp < 0) pp += len;
-        const pi = pp | 0, f = pp - pi, s0 = src[pi], s1 = src[pi + 1 < len ? pi + 1 : 0];
+        let pp = (g.pos - r0) % rs; if (pp < 0) pp += rs;
+        pp += r0;
+        const pi = pp | 0, f = pp - pi, s0 = src[pi], s1 = src[pi + 1 < len ? pi + 1 : pi];
         const s = (s0 + (s1 - s0) * f) * e;
         L[i] += s * g.gl; R[i] += s * g.gr;
         g.pos += g.inc; g.age++;
@@ -474,7 +490,8 @@ const VERSION = '0.1.0';
 const N_HEADS = 8, UNITS_H = 600, MAX_D = 200, HANDLE = 15;
 const COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#be123c', '#0891b2', '#65a30d', '#db2777'];
 const DEFAULTS = { density:20, size:0.12, spray:0.02, pitchMin:-12, pitchMax:12, grid:GRID_OFF, scale:DEFAULT_SCALE,
-                   floor:0.1, stereo:0.6, speed:1, background:'#ffffff' };
+                   floor:0.1, stereo:0.6, speed:1, background:'#ffffff', clipStart:0, clipEnd:1 };
+const MIN_CLIP_SPAN = 0.01;   // as Slicer's kMinClipSpan
 const $ = id => document.getElementById(id);
 
 // ---------------------------------------------------------------- state
@@ -538,7 +555,7 @@ function builtInTexture () {
   return { name: 'built-in texture', data: out, sr };
 }
 function peaksOf (data) {
-  const B = 2048, p = new Float32Array(B), step = data.length / B;
+  const B = Math.min(32768, data.length), p = new Float32Array(B), step = data.length / B;
   for (let b = 0; b < B; b++) {
     let m = 0;
     for (let i = Math.floor(b * step), e = Math.floor((b + 1) * step); i < e; i++) m = Math.max(m, Math.abs(data[i]));
@@ -700,6 +717,7 @@ function resize () {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   post({ type: 'set', key: 'aspect', value: view.aspect });
   pushParams();               // the cents step follows the field height
+  drawRegion();               // the panel may have changed width too
 }
 // Pitch grid, ruler and axis labels (G). Same drawing as Lauki's ArenaComponent::buildGrid,
 // cached in an offscreen canvas and rebuilt only when something it shows changes.
@@ -798,14 +816,22 @@ function draw () {
   // the sample, across the field
   const s = currentSample();
   if (s && s.peaks) {
-    const p = s.peaks, mid = H / 2, amp = H * 0.32;
+    const p = s.peaks, mid = H / 2, amp = H * 0.32, c0 = st.settings.clipStart, c1 = st.settings.clipEnd;
+    const col = new Float32Array(Math.ceil(W) + 1);       // the region's peaks, one per pixel column
+    for (let x = 0; x <= W; x++) {
+      const a = Math.floor((c0 + (c1 - c0) * x / W) * p.length), b = Math.max(a + 1, Math.floor((c0 + (c1 - c0) * (x + 1) / W) * p.length));
+      let m = 0; for (let i = a; i < b && i < p.length; i++) if (p[i] > m) m = p[i];
+      col[x] = m;
+    }
     ctx.fillStyle = '#eef0f3';
     ctx.beginPath(); ctx.moveTo(0, mid);
-    for (let x = 0; x <= W; x++) ctx.lineTo(x, mid - p[Math.min(p.length - 1, Math.floor(x / W * p.length))] * amp);
-    for (let x = W; x >= 0; x--) ctx.lineTo(x, mid + p[Math.min(p.length - 1, Math.floor(x / W * p.length))] * amp);
+    for (let x = 0; x <= W; x++) ctx.lineTo(x, mid - col[x] * amp);
+    for (let x = W; x >= 0; x--) ctx.lineTo(x, mid + col[x] * amp);
     ctx.fill();
+    const dur = s.data.length / s.sr;
     ctx.fillStyle = '#94a3b8'; ctx.font = '11px system-ui,sans-serif';
-    ctx.fillText(s.name + ' · ' + (s.data.length / s.sr).toFixed(1) + ' s', 8, H - 8);
+    ctx.fillText(s.name + ' · ' + (c0 > 0 || c1 < 1 ? (c0 * dur).toFixed(2) + '–' + (c1 * dur).toFixed(2) + ' s of ' : '')
+                 + dur.toFixed(1) + ' s', 8, H - 8);
   }
   if (st.guides) {
     ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 1;            // the original's centre cross
@@ -979,6 +1005,100 @@ controls.push(() => {
   const f = $('pitchFill'), a = (lo + 36) / 72, b = (hi + 36) / 72;
   f.style.left = `calc(6px + (100% - 12px) * ${a})`; f.style.width = `calc((100% - 12px) * ${b - a})`;
 });
+// Region: Slicer's RegionComponent — overview of the whole sample, the part the app works on
+// between two handles; drag a handle, drag the band to shift both, double-click the band to reset.
+const region = { drag: null, x0: 0, orig: 0, span: 1, hover: false };
+const THUMB_W = 13;
+function regionGeom () { const c = $('region'); return { c, W: c.clientWidth, H: c.clientHeight }; }
+const regValueToX = (v, W) => v * (W - THUMB_W) + THUMB_W / 2;
+const regXToValue = (x, W) => (x - THUMB_W / 2) / Math.max(1, W - THUMB_W);
+function regionHit (x) {
+  const { W } = regionGeom(), c0 = st.settings.clipStart, c1 = st.settings.clipEnd;
+  const xs = regValueToX(c0, W), xe = regValueToX(c1, W);
+  const onS = Math.abs(x - xs) <= THUMB_W / 2, onE = Math.abs(x - xe) <= THUMB_W / 2;
+  if (onS && onE) return Math.abs(xe - xs) < 1 ? (c0 > 0.5 ? 'start' : 'end') : (x < (xs + xe) / 2 ? 'start' : 'end');
+  if (onS) return 'start';
+  if (onE) return 'end';
+  return x >= c0 * W && x <= c1 * W ? 'band' : null;
+}
+function setRegion (a, b) {
+  st.settings.clipStart = a; st.settings.clipEnd = b; pushParams(); dirty = true; drawRegion(); updateRegionLabels();
+}
+function drawRegion () {
+  const { c, W, H } = regionGeom(), dpr = window.devicePixelRatio || 1;
+  if (!W) return;
+  if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#f1f5f9'; g.fillRect(0, 0, W, H);
+  const s = currentSample();
+  if (!s || !s.peaks) { g.fillStyle = '#cbd5e1'; g.fillRect(0, Math.floor(H / 2), W, 1); }
+  else {                                                   // 110 bars, violet -> pink -> orange
+    const grad = g.createLinearGradient(0, 0, W, 0);
+    grad.addColorStop(0, '#7c3aed'); grad.addColorStop(0.5, '#ec4899'); grad.addColorStop(1, '#f97316');
+    g.fillStyle = grad;
+    const bars = 110, bw = W / bars, cy = H / 2, pk = s.peaks;
+    for (let i = 0; i < bars; i++) {
+      let m = 0; const a = Math.floor(i / bars * pk.length), e = Math.floor((i + 1) / bars * pk.length);
+      for (let k = a; k < Math.max(e, a + 1); k++) if (pk[k] > m) m = pk[k];
+      const amp = Math.max(0.06, m) * H * 0.82;
+      g.fillRect(i * bw, cy - amp / 2, Math.max(1, bw - 0.6), amp);
+    }
+  }
+  const c0 = st.settings.clipStart, c1 = st.settings.clipEnd, xs = c0 * W, xe = c1 * W;
+  g.fillStyle = 'rgba(15,23,42,.35)'; g.fillRect(0, 0, xs, H); g.fillRect(xe, 0, W - xe, H);
+  g.fillStyle = region.drag === 'band' ? 'rgba(37,99,235,.24)' : region.hover ? 'rgba(37,99,235,.2)' : 'rgba(59,130,246,.12)';
+  g.fillRect(xs, 0, xe - xs, H);
+  g.fillStyle = 'rgba(37,99,235,.45)'; g.fillRect(xs, 0, xe - xs, 1); g.fillRect(xs, H - 1, xe - xs, 1);
+  for (const v of [c0, c1]) {
+    const x = regValueToX(v, W);
+    g.fillStyle = '#0f172a'; g.fillRect(x - THUMB_W / 2, 0, THUMB_W, H);
+    g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(x - THUMB_W / 2 + .5, .5, THUMB_W - 1, H - 1);
+  }
+  g.strokeStyle = '#cbd5e1'; g.strokeRect(.5, .5, W - 1, H - 1);
+}
+function updateRegionLabels () {
+  const s = currentSample(), dur = s ? s.data.length / s.sr : 0, c0 = st.settings.clipStart, c1 = st.settings.clipEnd;
+  $('regIn').textContent = 'In ' + (c0 * dur).toFixed(2) + 's (' + Math.round(c0 * 100) + '%)';
+  $('regLen').textContent = 'Len: ' + ((c1 - c0) * dur).toFixed(2) + 's (' + Math.round((c1 - c0) * 100) + '%)';
+  $('regOut').textContent = 'Out ' + (c1 * dur).toFixed(2) + 's (' + Math.round(c1 * 100) + '%)';
+}
+{
+  const c = $('region'), q = v => Math.round(v * 1000) / 1000;
+  const px = e => e.clientX - c.getBoundingClientRect().left;
+  c.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    region.drag = regionHit(px(e)); if (!region.drag) return;
+    c.setPointerCapture(e.pointerId);
+    region.x0 = px(e); region.orig = st.settings.clipStart; region.span = st.settings.clipEnd - st.settings.clipStart;
+    if (region.drag !== 'band') c.dispatchEvent(new PointerEvent('pointermove', e));
+    drawRegion();
+  });
+  c.addEventListener('pointermove', e => {
+    const x = px(e), { W } = regionGeom();
+    if (!region.drag) {
+      const d = regionHit(x), band = d === 'band';
+      c.style.cursor = d === 'start' || d === 'end' ? 'ew-resize' : band ? 'grab' : 'default';
+      if (band !== region.hover) { region.hover = band; drawRegion(); }
+      return;
+    }
+    const c0 = st.settings.clipStart, c1 = st.settings.clipEnd;
+    if (region.drag === 'start') setRegion(Math.max(0, Math.min(c1 - MIN_CLIP_SPAN, q(regXToValue(x, W)))), c1);
+    else if (region.drag === 'end') setRegion(c0, Math.max(c0 + MIN_CLIP_SPAN, Math.min(1, q(regXToValue(x, W)))));
+    else {
+      const ns = Math.max(0, Math.min(Math.max(0, 1 - region.span), region.orig + (x - region.x0) / Math.max(1, W)));
+      setRegion(ns, ns + region.span);
+    }
+  });
+  const end = () => { if (region.drag) { region.drag = null; drawRegion(); } };
+  c.addEventListener('pointerup', end);
+  c.addEventListener('lostpointercapture', end);
+  c.addEventListener('pointerleave', () => { if (!region.drag && region.hover) { region.hover = false; drawRegion(); } });
+  c.addEventListener('dblclick', e => {
+    if (regionHit(px(e)) !== 'band') return;
+    setRegion(0, 1); toast('Region reset to the whole sample (0% – 100%).');
+  });
+  controls.push(() => { drawRegion(); updateRegionLabels(); });
+}
 // Background colour of the field (a swatch that opens the system colour picker).
 $('bgSwatch').onclick = () => { $('bgPicker').value = st.settings.background; $('bgPicker').click(); };
 $('bgPicker').oninput = e => { st.settings.background = e.target.value; refresh(); dirty = true; };
@@ -1030,7 +1150,7 @@ function refreshSessionMenu () {
   m.value = st.session;
   refresh();
 }
-$('sampleMenu').onchange = e => { st.sample = e.target.value; pushSample(); dirty = true; };
+$('sampleMenu').onchange = e => { st.sample = e.target.value; pushSample(); refresh(); dirty = true; };
 $('vol').oninput = e => { st.vol = +e.target.value; pushParams(); dirty = true; };
 $('play').onclick = () => setPlaying(!playing);
 $('rec').onclick = toggleRec;
@@ -1055,7 +1175,7 @@ async function loadFiles (files) {
       addToLibrary({ name: f.name, data, sr: b.sampleRate }); last = f.name;
     } catch { failed.push(f.name); }
   }
-  if (last) { st.sample = last; refreshSampleMenu(); pushSample(); dirty = true; }
+  if (last) { st.sample = last; refreshSampleMenu(); pushSample(); refresh(); dirty = true; }
   toast((last ? 'Loaded ' + (audio.length - failed.length) + ' sample(s)' : '') + (failed.length ? ' · could not read: ' + failed.join(', ') : ''));
 }
 let dragDepth = 0;
@@ -1073,7 +1193,8 @@ window.addEventListener('drop', e => {
 // ---------------------------------------------------------------- sessions
 function sessionData () {
   return { app: 'Circles', schema: 1, version: VERSION, sample: currentSample() ? currentSample().name : '',
-           settings: (({ background, ...rest }) => ({ ...rest, grid: PITCH_GRIDS[st.settings.grid][0], scale: SCALES[st.settings.scale][0] }))(st.settings),
+           settings: (({ background, clipStart, clipEnd, ...rest }) => ({ ...rest, grid: PITCH_GRIDS[st.settings.grid][0], scale: SCALES[st.settings.scale][0] }))(st.settings),
+           clip: { start: st.settings.clipStart, end: st.settings.clipEnd },   // Slicer's session key
            backgroundColor: st.settings.background, vol: st.vol, bounce: st.bounce, freeze: st.freeze,
            heads: st.heads.map(h => ({ hx: +h.hx.toFixed(5), hy: +h.hy.toFixed(5), x: +h.x.toFixed(5), y: +h.y.toFixed(5),
                                        sx: h.sx, sy: h.sy, muted: h.muted })) };
@@ -1087,6 +1208,10 @@ function applySession (d, quiet) {
   s.grid = gi >= 0 ? gi : typeof s.grid === 'number' ? s.grid : GRID_OFF;
   s.scale = si >= 0 ? si : typeof s.scale === 'number' ? clampScale(s.scale) : DEFAULT_SCALE;
   if (/^#[0-9a-f]{6}$/i.test(d.backgroundColor || '')) s.background = d.backgroundColor.toLowerCase();
+  if (d.clip && typeof d.clip.start === 'number' && typeof d.clip.end === 'number') {
+    s.clipStart = Math.max(0, Math.min(1 - MIN_CLIP_SPAN, d.clip.start));
+    s.clipEnd = Math.max(s.clipStart + MIN_CLIP_SPAN, Math.min(1, d.clip.end));
+  }
   st.settings = { ...DEFAULTS, ...s };
   if (typeof d.vol === 'number') st.vol = d.vol;
   st.bounce = !!d.bounce; st.freeze = !!d.freeze;
