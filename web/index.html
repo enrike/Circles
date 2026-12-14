@@ -1083,11 +1083,11 @@ function draw () {
       }
     }
     // border: green while it sounds, dashed when it has no sample
-    ctx.lineWidth = sounding ? 2 : 1;
+    ctx.lineWidth = 1;
     ctx.strokeStyle = sounding ? '#059669' : p.muted ? '#94a3b8' : '#1f242d';
     if (!p.sampleId) { ctx.setLineDash([3, 2]); ctx.strokeStyle = '#94a3b8'; }
     ctx.strokeRect(x0, y0, b, b); ctx.setLineDash([]); ctx.lineWidth = 1;
-    if (p.selected) { ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2; ctx.strokeRect(x0 - 3, y0 - 3, b + 6, b + 6); ctx.lineWidth = 1; }
+    if (p.selected) { ctx.strokeStyle = '#2563eb'; ctx.strokeRect(x0 - 3, y0 - 3, b + 6, b + 6); }
     ctx.fillStyle = p.muted || !p.sampleId ? '#94a3b8' : '#0f172a';
     ctx.fillText(String(padNum(p)), x + .5, y + 1);
     if (p.locked) { ctx.fillStyle = '#64748b'; ctx.fillRect(x0 + b - 6, y0 + 2, 4, 4); }       // lock mark
