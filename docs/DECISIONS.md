@@ -1,9 +1,36 @@
 # Circles — decisions
 
-Web prototype (`web/index.html`) of a granular Circles, the reference for the JUCE app.
+Web prototype (`web/index.html`), the reference for the JUCE app. Branch `pads` (v0.2.0) holds the
+pads version described first; branch `granular-prototype` (v0.1.0) holds the granular one, kept below.
 Shared rules: https://github.com/enrike/ixi-juce-guide
 
-## The idea (v0.1.0 prototype)
+## The idea (v0.2.0, branch `pads`): every box is a looping pad
+- Every square is a Lauki pad with its own sample. Unlike Lauki, pads are never triggered: while the
+  transport plays, every pad loops its region all the time. The circles do the mixing.
+- Square position = Lauki's: x = pan (-1..1, equal power), y = pitch (Vertical Pitch Range, ±12 default).
+  The same offset from the centre is also the circle's velocity, as in the original Circles.
+- Circle size (200 - distance to the nearest circle) = pad volume: `gain = vol(dB) * (floor + (1 - floor) * d / 200)`,
+  smoothed (~20 ms). Muted pads go to 0. A pad that is silent keeps its playhead where it is.
+- Dragging a square moves it at once (no Move mode); it snaps on y with the grid (Lauki's snapNormY),
+  with dashed guides and the formatPitch · formatPan label. Locked pads do not move (toast).
+- Scale / Harmonic also quantise every pad's sounding pitch (Lauki); Off / Cents leave it as placed.
+  Axis labels L (-1.0) / R (+1.0) as in Lauki.
+- PAD card as Lauki's, adapted: sample menu, Load Sample(s) | delete | delete all, Region (Start / Len) per
+  pad with Full (Slicer's widget, here per pad as Lauki's trim), Vol. -60..+6 dB (default -1.4), Reverse /
+  Mute / Lock. No Loop and no Retrigger (always looping). Right-click menu: pitch · pan header, Mute,
+  Reverse, Lock position, Clone, Kill.
+- PAD CONTROL: New Pad, Kill (Del), Clone, Stop All (Esc), Scramble, Reset Positions (locked pads stay).
+  Up to 32 pads. Empty pads (dashed) take the last sample chosen when clicked; a loaded or sampled
+  sound is armed for the next pad clicked.
+- SAMPLING as Lauki's (sources Input / Circles output / Input + Circles output, Start at with ~10 ms
+  pre-roll, 1-minute limit, rec-NNN.wav, Into selected). Recordings are mixed to mono like every sample.
+- SETTINGS: Loop crossfade (5 ms equal power, at most 10 % of the region) and Pad animation (colour fill,
+  red playhead) as in Lauki. Sessions schema 2 (`mode: "pads"`): samples by name, pads with position,
+  circle position and direction, volDb, reverse, muted, locked, trim; missing samples link by name.
+- Six built-in loopable sounds (drone, plucks, wind, bells, pulse, glass) on 8 pads in a cluster.
+- Not done: MIDI (nothing to trigger; could map notes to mute/unmute later), per-pad loop crossfade length.
+
+## The granular idea (v0.1.0, branch `granular-prototype`)
 - Eight circles = eight granular read heads over one sample. The waveform lies across the field:
   circle x = position in the sample, circle y = pitch (top = +range semitones, bottom = -range).
 - Motion as in the original circles.py: a square's offset from the field centre is its circle's
@@ -24,6 +51,11 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
   axis labels read START · L / END · R (x is the place in the sample and the pan).
 
 ## Port notes (HTML → C++/JUCE)
+- Pads version: `Engine` holds 32 pad slots (fixed pool), each with sample id, region, reverse, mute,
+  volume, playhead, 3 ms start envelope and the smoothed circle gain; `Sampler` is Lauki's
+  SampleRecorder simplified. The node has one input for the sampling source, never sent to the output.
+  Commands: `pad` (slot + changed fields), `sample` / `unsample`, `params`, `set`, `sampler*`, `rec`.
+  Snapshot per pad: x, y, d, gain, phase, starts.
 - `Engine` (inside the `<script type="text/worklet">`) is the future `dsp/Engine`: no DOM, fixed
   pools (8 heads, 512 grains, 1024-point Hann table), xorshift RNG, sample-accurate grain starts.
   It runs on the audio thread and owns the motion (guide §6), so motion works with the editor closed.

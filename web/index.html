@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- Circles — granular prototype (web reference for the JUCE app).
+<!-- Circles — pads prototype (web reference for the JUCE app).
+     Every box is a looping pad as in Lauki; its circle sets its volume.
      ixi audio · www.ixi-audio.net · SPDX-License-Identifier: GPL-3.0-or-later -->
 <html lang="en">
 <meta charset="utf-8">
@@ -94,14 +95,37 @@
           align-items:center; justify-content:center; color:var(--blue); background:rgba(37,99,235,.05); pointer-events:none }
   #drop.show { display:flex }
 </style>
+<style>
+  .ptitle { font-size:11px; letter-spacing:.06em; color:var(--muted) }
+  .pmulti { font:10px var(--mono); color:var(--blue) }
+  .tag { font:9px var(--mono); border-radius:3px; padding:1px 4px; border:1px solid var(--border2); color:var(--muted); background:var(--s50) }
+  .tag.green { color:var(--green); border-color:#a7f3d0; background:#ecfdf5 }
+  .tag.amber { color:var(--amber); border-color:#fde68a; background:#fffbeb }
+  .tag.violet { color:var(--violet); border-color:#ddd6fe; background:#f5f3ff }
+  .togrow { display:flex; align-items:center; gap:6px; height:24px }
+  .togrow label { font-size:11px; color:var(--text2); flex:1 }
+  .togrow .seg { flex:none; width:76px }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:5px 6px }
+  .grid2 .btn { width:100% }
+  .card.disabled .needpad { opacity:.45; pointer-events:none }
+  #menu { position:absolute; display:none; z-index:5; background:#fff; border:1px solid var(--border); border-radius:5px;
+          box-shadow:0 6px 20px rgba(15,23,42,.15); min-width:210px; padding:4px 0; font-size:12px }
+  #menu .head { font:10px var(--mono); color:var(--muted); padding:4px 10px 6px; border-bottom:1px solid var(--sep); margin-bottom:3px }
+  #menu div.item { padding:4px 10px 4px 26px; cursor:pointer; position:relative; color:var(--text2) }
+  #menu div.item:hover { background:var(--s100) }
+  #menu div.item.on::before { content:'✓'; position:absolute; left:10px; color:var(--green) }
+  #menu div.item.danger { color:var(--rose) }
+  #menu .msep { border-top:1px solid var(--sep); margin:3px 0 }
+  #recMeter { width:100%; height:10px; display:block }
+</style>
 
 <div id="app">
   <header>
-    <span class="name">Circles</span><span class="ver">v0.1.0</span>
+    <span class="name">Circles</span><span class="ver">v0.2.0</span>
     <a href="https://www.ixi-audio.net" target="_blank" rel="noopener">www.ixi-audio.net</a>
-    <img class="logo" title="ixi audio" alt="ixi" width="44" height="28" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAcCAYAAAAa/l2sAAABHElEQVR4nLWYQRKDQAgEgcpffZOvJSeNklFhQE7JZmm6qM1Kqe4ueyx6+JKM1bW0v1oj8I0GMXlMjZCj7n5eXAFz0ev1X959p59q4Jw/vlEgtP+ue2wNwDf4YyWepDsNAXy73slD4We2ISH3w1MAdDtzsdMd2RAzHd4CiTF/sJvICyeBJ8FhWZFqhyvSL8iKMEeiWGCaxZ3hCWmSURM+Ps060pUnZIh6h7vSDVkR9kiw0k1ZEf4Mj80G1WBuidHZoJpevYfHZ4OqNHuGqbQJBnNLUIWmWNV7OLdvUW72SEROmJ0NXpCeHS+R4OTsIZPC8aEw9RgP+YYWO8CT6IR0YNvrs0GHD9i6v/lhX6QgMVyc5x/YhhY7wNaeRN4XsTufLvR8eJsAAAAASUVORK5CYII=">
+        <img class="logo" title="ixi audio" alt="ixi" width="44" height="28" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAcCAYAAAAa/l2sAAABHElEQVR4nLWYQRKDQAgEgcpffZOvJSeNklFhQE7JZmm6qM1Kqe4ueyx6+JKM1bW0v1oj8I0GMXlMjZCj7n5eXAFz0ev1X959p59q4Jw/vlEgtP+ue2wNwDf4YyWepDsNAXy73slD4We2ISH3w1MAdDtzsdMd2RAzHd4CiTF/sJvICyeBJ8FhWZFqhyvSL8iKMEeiWGCaxZ3hCWmSURM+Ps060pUnZIh6h7vSDVkR9kiw0k1ZEf4Mj80G1WBuidHZoJpevYfHZ4OqNHuGqbQJBnNLUIWmWNV7OLdvUW72SEROmJ0NXpCeHS+R4OTsIZPC8aEw9RgP+YYWO8CT6IR0YNvrs0GHD9i6v/lhX6QgMVyc5x/YhhY7wNaeRN4XsTufLvR8eJsAAAAASUVORK5CYII=">
     <span class="spacer"></span>
-    <button class="btn play" id="play" title="Start / stop the sound (Esc stops)">▶ Play</button>
+    <button class="btn play" id="play" title="Start / stop every pad (Esc stops)">▶ Play</button>
     <div class="master">
       <span class="badge" id="engine" title="Audio engine">off</span>
       <canvas id="meter" title="Output level, dBFS (click to reset the peaks)"></canvas>
@@ -113,32 +137,76 @@
     <button class="btn" id="panelBtn">Hide Panel</button>
   </header>
   <div id="field">
-    <canvas id="canvas" aria-label="Circles field. Drag the squares to move the circles."></canvas>
+    <canvas id="canvas" aria-label="Circles field. Every square is a looping pad; its circle sets its volume."></canvas>
+    <div id="menu"></div>
     <div id="toast"></div>
-    <div id="drop">Drop audio files to load them</div>
+    <div id="drop">Drop audio files (or Circles sessions) to load them</div>
   </div>
   <aside id="panel">
-    <div class="card">
-      <h3>SAMPLE</h3>
-      <div class="row"><select id="sampleMenu" title="The sample the heads read"></select></div>
-      <div class="row"><button class="btn dark" id="loadBtn" style="flex:1">Load Sample(s)</button></div>
-      <div class="sep"></div>
-      <div class="row" style="margin:0 0 2px"><label style="width:auto">Region (Start / Len)</label></div>
-      <canvas id="region" style="display:block;width:100%;height:26px;touch-action:none"
-              title="Drag the handles to set start / end; drag between handles to shift both; double-click between handles to reset"></canvas>
-      <div class="scale3" style="margin-top:2px"><span id="regIn"></span><span id="regLen" style="color:#1d4ed8"></span><span id="regOut"></span></div>
-      <p class="hint">Or drop audio files on the window. The region lies across the field: a circle's x is its place in it.</p>
+    <!-- ======================== PAD (as Lauki's) ======================== -->
+    <div class="card" id="padCard">
+      <div class="row" style="margin:0 0 6px;gap:4px">
+        <span class="ptitle" id="padTitle">PAD #-</span><span class="pmulti" id="padMulti"></span>
+        <span id="padTags" style="display:flex;gap:4px"></span><span class="spacer"></span>
+        <span class="badge" id="padSource" style="max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+      </div>
+      <div class="row"><label style="width:46px">Sample</label>
+        <select id="sampleMenu" title="The sound of the selected pad(s). Several selected: every one takes it."></select></div>
+      <div class="row">
+        <button class="btn dark" id="loadBtn" style="flex:1" title="Load audio files into the library (also: drop them on the window)">Load Sample(s)</button>
+        <button class="btn danger small" id="delBtn" style="width:24%;height:24px" title="Remove the sample shown in the menu from the library (the pads that use it become empty)">delete</button>
+        <button class="btn danger small" id="delAllBtn" style="width:24%;height:24px" title="Empty the sample library (every pad becomes empty)">delete all</button>
+      </div>
+      <div class="needpad">
+        <div class="sep"></div>
+        <div class="row" style="margin:0 0 3px"><label style="width:auto;flex:1">Region (Start / Len)</label>
+          <button class="btn small" id="fullBtn" title="The whole sample (also: double-click the band)">Full</button></div>
+        <canvas id="region" style="display:block;width:100%;height:26px;touch-action:none"
+                title="Drag the handles to set start / end; drag between handles to shift both; double-click between handles to reset"></canvas>
+        <div class="scale3" style="margin-top:2px"><span id="regIn"></span><span id="regLen" style="color:#1d4ed8"></span><span id="regOut"></span></div>
+        <div class="sep"></div>
+        <div class="row" style="margin:0"><label style="width:32px">Vol.</label>
+          <input type="range" id="padVol" min="-60" max="6" step="0.1" title="Pad volume, -60 to +6 dB (double-click: -1.4 dB). Its circle scales it.">
+          <span class="val" id="padVolVal"></span></div>
+        <div class="sep"></div>
+        <div class="togrow"><label title="Play the region backwards">Reverse</label><div class="seg" id="revSeg"></div></div>
+        <div class="togrow"><label title="Silence this pad (its circle keeps moving)">Mute</label><div class="seg" id="muteSeg"></div></div>
+        <div class="togrow"><label title="The pad cannot be moved by accident">Lock</label><div class="seg" id="lockSeg"></div></div>
+      </div>
     </div>
+    <!-- ======================== PAD CONTROL ======================== -->
     <div class="card">
-      <h3>GRAINS</h3>
-      <div id="grainSliders"></div>
+      <h3>PAD CONTROL</h3>
+      <div class="grid2">
+        <button class="btn" id="newBtn" title="Add a pad near the centre with the last sample chosen">New Pad</button>
+        <button class="btn" id="killBtn" title="Remove the selected pads (Del)">Kill</button>
+        <button class="btn" id="cloneBtn" title="Copy the selected pads next to them">Clone</button>
+        <button class="btn" id="stopAllBtn" title="Stop every pad (Esc)">Stop All</button>
+        <button class="btn" id="scrambleBtn" title="Shuffle the selected pads inside the area they cover (or all pads across the field if none are selected). Locked pads stay.">Scramble</button>
+        <button class="btn" id="resetPosBtn" title="Put the selected pads (or all) back together in the middle, with their circles. Locked pads stay.">Reset Positions</button>
+      </div>
     </div>
+    <!-- ======================== MOTION ======================== -->
     <div class="card">
       <h3>MOTION</h3>
       <div id="motionSliders"></div>
       <div class="row"><label>Edges (Space)</label><div class="seg" id="edgeSeg"></div></div>
       <div class="row"><label>Freeze (F)</label><div class="seg" id="freezeSeg"></div></div>
     </div>
+    <!-- ======================== SAMPLING (as Lauki's) ======================== -->
+    <div class="card">
+      <div class="row" style="margin:0 0 7px;gap:8px"><h3 style="margin:0">SAMPLING</h3>
+        <div style="flex:1"><canvas id="recMeter" title="Level of the source (amber mark = Start at)"></canvas></div>
+        <span class="badge" id="recBadge">READY</span></div>
+      <div class="row"><label style="width:52px">Source</label><select id="recSource"></select></div>
+      <div class="row"><label style="width:52px">Start at</label>
+        <input type="range" id="recThr" min="-61" max="0" step="1" title="Wait until the source reaches this level (all the way left: off, record at once)">
+        <span class="val" id="recThrVal"></span></div>
+      <div class="sep"></div>
+      <div class="togrow"><label>Into selected</label><span class="tag" id="intoTag"></span><div class="seg" id="intoSeg"></div></div>
+      <button class="btn dark" id="recBtn" style="width:100%;height:26px;margin-top:4px">● Sample (R)</button>
+    </div>
+    <!-- ======================== SETTINGS & SESSIONS ======================== -->
     <div class="card">
       <h3>SETTINGS &amp; SESSIONS</h3>
       <div class="row" style="height:22px">
@@ -147,15 +215,15 @@
         <button class="btn danger small" id="sessDel" style="width:22px;padding:0;height:22px"
                 title="Remove the selected session from the list (its file is not deleted)">×</button>
         <button class="btn dark small" id="sessSave" style="width:40px;height:22px"
-                title="Save the session (settings, heads and sample name) to a JSON file">Save</button>
+                title="Save the session (settings, pads and the names of their samples) to a JSON file">Save</button>
         <button class="btn small" id="sessImport" style="width:50px;height:22px"
                 title="Import Circles JSON session(s): select one or several files">Import</button>
       </div>
       <div class="row" style="justify-content:space-between;margin-top:4px">
         <button class="btn small" id="sessNew" style="width:84px"
-                title="Start from scratch: heads back together in the middle, default settings (keeps the samples)">new session</button>
+                title="Start from scratch: empty pads together in the middle and default settings (keeps the samples)">new session</button>
         <button class="btn danger small" id="sessReset" style="width:104px"
-                title="Back to the default settings (keeps the heads, the samples and the session list)">reset to default</button>
+                title="Back to the default settings and pad layout (keeps the samples, the pad sounds and the session list)">reset to default</button>
       </div>
       <div class="sep"></div>
       <div class="row" style="margin:0"><label style="width:auto;flex:1">Vertical Pitch Range</label>
@@ -166,16 +234,19 @@
       </div>
       <div class="scale3"><span>-36</span><span>0 st</span><span>+36</span></div>
       <div class="row" style="margin-top:6px"><label style="width:auto">Grid</label>
-        <select id="gridMenu" style="flex:none;width:92px" title="What the heads' pitch sticks to. Scale and Harmonic keep every head on the grid."></select>
-        <select id="scaleMenu" title="Scale for the Scale grid. Its root is the sample's own pitch (0 st)."></select></div>
+        <select id="gridMenu" style="flex:none;width:92px" title="What a dragged pad sticks to. Scale and Harmonic also keep every pad's pitch on the grid."></select>
+        <select id="scaleMenu" title="Scale for the Scale grid. Its root is each sample's own pitch (0 st)."></select></div>
       <div class="sep"></div>
       <div class="row" style="margin:0">
         <div style="flex:1;display:flex;align-items:center;gap:8px"><label style="width:auto">Background</label>
           <button class="swatch" id="bgSwatch"><span></span></button>
           <input type="color" id="bgPicker" style="position:absolute;opacity:0;width:0;height:0;pointer-events:none"></div>
         <button class="btn small" id="guidesBtn" style="flex:1;height:22px"
-                title="Show or hide the pitch grid, the ruler and the axis labels (G)">Hide Guides (G)</button>
+                title="Show or hide the pitch grid, the ruler and the pitch/pan labels (G)">Hide Guides (G)</button>
       </div>
+      <div class="sep"></div>
+      <div class="togrow"><label title="5 ms equal-power crossfade at the loop point (max 10% of the region)">Loop crossfade</label><div class="seg" id="xfadeSeg"></div></div>
+      <div class="togrow"><label title="Colour fill and playhead on the pads. Turn off to save CPU on slow computers">Pad animation</label><div class="seg" id="animSeg"></div></div>
     </div>
   </aside>
 </div>
@@ -183,66 +254,60 @@
 <div id="help"><div class="box">
   <h2>Circles</h2>
   <h4>THE IDEA</h4>
-  <p>Eight circles travel over a sample. Each circle is a <b>granular read head</b>: it keeps firing short grains
-     taken from the part of the sample under it. The waveform lies across the field, so the circle's horizontal
-     place is its place in the sample, and its height is the pitch of its grains (top = higher).</p>
-  <p>A circle grows when another circle comes near it, as in the original Circles. Its size is how much it plays:
-     big circles fire more and louder grains, lone circles go quiet. Meetings make the sound bloom.</p>
+  <p>Every square is a <b>pad</b> that loops a sound, as in Lauki. Its place sets how it sounds: left ↔ right = stereo pan
+     (−1 to +1), bottom ↔ top = pitch (the Vertical Pitch Range, ±12 semitones by default).</p>
+  <p>Every pad also has a <b>circle</b>, as in the original Circles: the farther the square is from the centre of the field, the
+     faster its circle travels in that direction. A circle grows when another circle comes near it, and <b>its size is the pad's
+     volume</b>: lone circles fade away, meetings bring their pads up. All pads loop all the time; the circles do the mixing.</p>
   <h4>GET STARTED</h4>
   <ul>
-    <li>Press <b>Play</b> (or just drag a square: the sound starts with the first touch).</li>
-    <li>Drag a <b>square</b> away from the centre of the field: its circle starts to travel in that direction, faster
-        the farther the square is from the centre. A square in the middle cross stays almost still.</li>
-    <li>Load your own sounds with <b>Load Sample(s)</b> or by dropping files on the window.</li>
+    <li>Press <b>Play</b> (or click anywhere on the field). The pads start with the built-in sounds.</li>
+    <li>Drag a square away from the centre: its pitch and pan change at once, and its circle starts to travel.</li>
+    <li>Load your own sounds with <b>Load Sample(s)</b> or by dropping files. One file goes to the selected pad(s) and to the next pad
+        you click; several files go, in order, to the pads that have no sample.</li>
   </ul>
-  <h4>THE FIELD</h4>
+  <h4>PADS</h4>
   <ul>
-    <li>Circles leave on one side and come back on the other (the head loops over the sample), or bounce on the
-        edges (the head goes back and forth). <kbd>Space</kbd> switches.</li>
-    <li>Drag on empty space to select several squares; dragging one of them moves them together.
-        <kbd>Shift</kbd>+click adds or removes a square.</li>
-    <li>Right-click a square to mute its head (all the selected ones if it is selected).</li>
-    <li><kbd>F</kbd> freezes the motion: the heads keep playing where they are.</li>
+    <li>Click a pad to select it; <kbd>Shift</kbd>/<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+click adds or removes; drag on empty space to box-select.
+        Changes in the PAD card apply to every selected pad; selected pads move together.</li>
+    <li>A pad without a sample takes the last sample you chose when you click it.</li>
+    <li>A playing pad has a green border, a red playhead and fills with its colour over each cycle; it flashes when its sound starts.</li>
+    <li><b>Region</b>: the part of the sample the pad loops (handles, band, Full or double-click to reset). <b>Vol.</b> −60 to +6 dB,
+        then scaled by its circle. <b>Reverse</b>, <b>Mute</b>, <b>Lock</b> (cannot be moved).</li>
+    <li>Right-click a pad for its menu: pitch and pan, Mute, Reverse, Lock position, Clone, Kill.</li>
+    <li>PAD CONTROL: New Pad, Kill (<kbd>Del</kbd>), Clone, Stop All (<kbd>Esc</kbd>), Scramble, Reset Positions. Up to 32 pads.</li>
   </ul>
-  <h4>REGION</h4>
+  <h4>MOTION</h4>
   <ul>
-    <li>Under the sample menu, <b>Region (Start / Len)</b> chooses the part of the sample the circles travel over
-        (as in Slicer): drag a handle to set the start or the end, drag between the handles to shift both, double-click
-        between them to go back to the whole sample. The field shows only the region; grains never read outside it.</li>
+    <li><b>Speed</b> of every circle; <b>Floor</b>: how loud a lone pad still is (0 = silent until another circle comes near).</li>
+    <li>Circles leave on one side and come back on the other, or bounce on the edges (<kbd>Space</kbd>). <kbd>F</kbd> freezes them.</li>
   </ul>
-  <h4>GRAINS</h4>
+  <h4>SAMPLING</h4>
   <ul>
-    <li><b>Density</b>: grains per second of a head at full size. <b>Grain size</b>: length of each grain.</li>
-    <li><b>Spray</b>: random offset of each grain around the head's place.</li>
-    <li><b>Vertical Pitch Range</b>: the pitch at the bottom and top edges (−36 to +36 st; double-click to reset to ±12).</li>
-    <li><b>Grid</b>: what the pitch sticks to. Off = free; Cents = the tick marks on the left; Scale = the notes of the chosen
-        scale (its root is the sample's own pitch, 0 st); Harmonic = the harmonic series (h1, h2, h3…) of the lowest pitch
-        of the range. The circles keep moving freely: only the pitch of their grains is put on the grid.
-        <kbd>G</kbd> shows or hides the grid, the ruler and the axis labels.</li>
-    <li>These live in <b>SETTINGS &amp; SESSIONS</b>, with <b>Background</b> (the field's colour, saved with the session).</li>
-    <li><b>Floor</b>: how much a lone circle still plays (0 = silent until another comes near).</li>
-    <li><b>Stereo</b>: how far the heads pan with their horizontal place.</li>
+    <li>Records a sound into the library. Source: Input (the browser's microphone / audio input, mono), Circles output, or Input +
+        Circles output (stereo). The input is never heard through Circles.</li>
+    <li><b>Start at</b> (off all the way left) waits until the source reaches that level, keeping ~10 ms before it.
+        <b>Sample</b> (<kbd>R</kbd>) starts and stops; recordings stop by themselves after 1 minute and are called rec-001, rec-002…</li>
+    <li><b>Into selected</b> off: the recording goes to the next pad you click. On: straight to the selected pad(s).</li>
   </ul>
-  <h4>SETTINGS &amp; TOP BAR</h4>
+  <h4>SETTINGS &amp; SESSIONS, TOP BAR</h4>
   <ul>
-    <li>Sessions save the settings, the heads and the sample name as JSON; the sample is found by name among the loaded ones.</li>
-    <li>The meter shows the output in dBFS with peak hold (red above 0 dB, click to reset). <b>Rec WAV</b> records the output
-        and downloads a 24-bit stereo WAV.</li>
+    <li>Sessions save the settings, every pad and the names of their samples as JSON. Missing samples are listed and link by themselves
+        when you load a file with that name.</li>
+    <li><b>Vertical Pitch Range</b> and <b>Grid</b> (Off / Cents / Scale / Harmonic, as in Lauki): what a dragged pad sticks to; with Scale and
+        Harmonic every pad also plays on the grid. <b>Background</b>, <b>Guides</b> (<kbd>G</kbd>), <b>Loop crossfade</b>, <b>Pad animation</b>.</li>
+    <li>Meters in dBFS with peak hold (click to reset); <b>Rec WAV</b> records the output to a 24-bit stereo WAV.</li>
   </ul>
   <h4>SHORTCUTS</h4>
-  <p><kbd>Space</kbd> wrap / bounce · <kbd>F</kbd> freeze · <kbd>G</kbd> guides · <kbd>H</kbd> / <kbd>?</kbd> help ·
-     <kbd>Esc</kbd> close help / stop · right-click mute · <kbd>Shift</kbd>+click select</p>
+  <p><kbd>Space</kbd> wrap / bounce · <kbd>F</kbd> freeze · <kbd>G</kbd> guides · <kbd>R</kbd> sampling · <kbd>Del</kbd> kill selected ·
+     <kbd>H</kbd> / <kbd>?</kbd> help · <kbd>Esc</kbd> close help or menu / stop all · right-click pad menu</p>
   <p class="about">Circles · ixi audio · www.ixi-audio.net — free software under the GPL-3.0-or-later.
-     Based on Circles, a Python / Mirra app by ixi software.</p>
+     Based on Circles, a Python / Mirra app by ixi software, and on Lauki.</p>
 </div></div>
 
-<input type="file" id="fileSample" accept="audio/*,.wav,.aif,.aiff,.flac,.ogg,.mp3" multiple hidden>
-<input type="file" id="fileSession" accept=".json,application/json" multiple hidden>
+<input type="file" id="fileSample" accept="audio/*,.wav,.aif,.aiff,.flac,.ogg,.mp3,.WAV,.AIF,.AIFF,.FLAC,.OGG,.MP3" multiple hidden>
+<input type="file" id="fileSession" accept=".json,.JSON,application/json" multiple hidden>
 
-<!-- ======================================================================
-     PITCH GRID — shared by the engine (audio thread) and the UI. Same design,
-     names, scales and maths as Lauki's dsp/PitchGrid.h (and Slicer's).
-     ====================================================================== -->
 <script id="pitchgrid">
 'use strict';
 const PITCH_GRIDS = [['off', 'Off'], ['cents', 'Cents'], ['scale', 'Scale'], ['harmonic', 'Harmonic']];
@@ -295,128 +360,112 @@ function quantisePitch (grid, scale, st, lo, hi, centsStep) {
 </script>
 
 <!-- ======================================================================
-     ENGINE — runs on the audio thread (AudioWorklet). No DOM, no allocations
-     in process() apart from the snapshot/record messages. Ports 1:1 to the
-     C++ engine (dsp/), see docs/DECISIONS.md.
+     ENGINE — audio thread (AudioWorklet). No DOM, fixed pools. Ports 1:1 to
+     the C++ engine (dsp/), see docs/DECISIONS.md.
      ====================================================================== -->
 <script type="text/worklet" id="worklet">
 'use strict';
-const N_HEADS = 8, MAX_GRAINS = 512, ENV_SIZE = 1024;
+const MAX_PADS = 32;
 const UNITS_H = 600;      // field height in units (the original's stage height)
 const MAX_D = 200;        // original: diameter = 200 - distance to the nearest circle
 const SPEED_K = 0.3;      // original: dx = offset/50 px per frame at 15 fps -> 0.3 * offset per second
+const SNAP = 6;           // floats per pad in the snapshot
 
 class Engine {
   constructor (sr) {
     this.sr = sr;
     this.aspect = 4 / 3;
     this.bounce = false; this.freeze = false; this.playing = false;
-    this.p = { density:20, size:0.12, spray:0.02, pitchMin:-12, pitchMax:12, grid:0, scale:6, centsStep:10,
-                clipStart:0, clipEnd:1,
-                floor:0.1, stereo:0.6, speed:1, vol:0.8 };
-    this.heads = [];
-    for (let i = 0; i < N_HEADS; i++)
-      this.heads.push({ hx:.5, hy:.5, x:.5, y:.5, sx:1, sy:1, muted:false, d:0, amp:0, next:0, fired:0 });
-    this.src = null; this.srcSr = sr;
-    this.grains = [];
-    for (let i = 0; i < MAX_GRAINS; i++)
-      this.grains.push({ on:false, delay:0, pos:0, inc:1, len:1, age:0, gl:0, gr:0 });
-    this.env = new Float32Array(ENV_SIZE + 1);
-    for (let i = 0; i <= ENV_SIZE; i++) this.env[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / ENV_SIZE);
-    this.gain = 0;                       // master fade (start/stop, 30 ms)
+    this.p = { speed:1, floor:0.1, pitchMin:-12, pitchMax:12, grid:0, scale:6, loopXfade:false, vol:0.8 };
+    this.samples = new Map();             // id -> { data: Float32Array (mono), sr }
+    this.pads = [];
+    for (let i = 0; i < MAX_PADS; i++)
+      this.pads.push({ active:false, hx:.5, hy:.5, x:.5, y:.5, sx:1, sy:1, d:0, prox:0, pg:0,
+                       sample:0, t0:0, t1:1, reverse:false, muted:false, vol:0.85, pos:-1, env:0, starts:0 });
+    this.gain = 0;                        // master start/stop fade (30 ms)
     this.fadeStep = 1 / (0.03 * sr);
-    this.seed = 0x9e3779b9;
-    this.active = 0;
+    this.envStep = 1 / (0.003 * sr);      // 3 ms fade-in when a pad's sound (re)starts
+    this.smooth = 1 - Math.exp(-1 / (0.02 * sr));   // circle -> volume smoothing, ~20 ms
   }
-  rand () {                              // xorshift32, [0,1)
-    let s = this.seed; s ^= s << 13; s ^= s >>> 17; s ^= s << 5; this.seed = s >>> 0;
-    return this.seed / 4294967296;
+  region (pd, len) {
+    const a = Math.max(0, Math.min(len - 2, Math.floor(pd.t0 * len)));
+    return [a, Math.max(a + 2, Math.min(len, Math.floor(pd.t1 * len)))];
   }
-  setHandle (i, hx, hy) {                // dragging a square gives its circle a fresh velocity
-    const h = this.heads[i]; h.hx = hx; h.hy = hy; h.sx = 1; h.sy = 1;
+  restart (pd) { pd.pos = -1; pd.env = 0; pd.starts++; }
+  setPad (i, f) {
+    const pd = this.pads[i], oldSample = pd.sample, wasActive = pd.active;
+    Object.assign(pd, f);
+    if (f.hx !== undefined || f.hy !== undefined) { if (f.sx === undefined) { pd.sx = 1; pd.sy = 1; } }
+    if ((f.sample !== undefined && f.sample !== oldSample) || (f.active && !wasActive)) this.restart(pd);
+    if (f.reverse !== undefined) pd.env = Math.min(pd.env, 0.0);   // declick the turn
   }
-  // Positions are normalised (0..1). Velocity comes from the square's offset from the centre.
   move (dt) {
-    if (!this.freeze) {
-      const k = SPEED_K * this.p.speed * dt;
-      for (const h of this.heads) {
-        let x = h.x + (h.hx - 0.5) * k * h.sx, y = h.y + (h.hy - 0.5) * k * h.sy;
-        if (this.bounce) {
-          if (x <= 0 || x >= 1) { x = Math.min(1, Math.max(0, x)); h.sx = -h.sx; }
-          if (y <= 0 || y >= 1) { y = Math.min(1, Math.max(0, y)); h.sy = -h.sy; }
-        } else {
-          x = x < 0 ? x + 1 : x >= 1 ? x - 1 : x;
-          y = y < 0 ? y + 1 : y >= 1 ? y - 1 : y;
-        }
-        h.x = x; h.y = y;
+    const k = SPEED_K * this.p.speed * dt;
+    if (!this.freeze) for (const h of this.pads) {
+      if (!h.active) continue;
+      let x = h.x + (h.hx - 0.5) * k * h.sx, y = h.y + (h.hy - 0.5) * k * h.sy;
+      if (this.bounce) {
+        if (x <= 0 || x >= 1) { x = Math.min(1, Math.max(0, x)); h.sx = -h.sx; }
+        if (y <= 0 || y >= 1) { y = Math.min(1, Math.max(0, y)); h.sy = -h.sy; }
+      } else {
+        x = x < 0 ? x + 1 : x >= 1 ? x - 1 : x;
+        y = y < 0 ? y + 1 : y >= 1 ? y - 1 : y;
       }
+      h.x = x; h.y = y;
     }
-    // Proximity: distances in units of the field height, so circles stay round on any window.
+    // Proximity in units of the field height: the circle's size is the pad's volume.
     const W = UNITS_H * this.aspect, H = UNITS_H, floor = this.p.floor;
-    for (const h of this.heads) {
+    for (const h of this.pads) {
+      if (!h.active) continue;
       let nearest = MAX_D;
-      for (const o of this.heads)
-        if (o !== h) nearest = Math.min(nearest, Math.hypot((h.x - o.x) * W, (h.y - o.y) * H));
+      for (const o of this.pads)
+        if (o !== h && o.active) nearest = Math.min(nearest, Math.hypot((h.x - o.x) * W, (h.y - o.y) * H));
       h.d = MAX_D - nearest;
-      h.amp = h.muted ? 0 : floor + (1 - floor) * h.d / MAX_D;
+      h.prox = h.muted ? 0 : floor + (1 - floor) * h.d / MAX_D;
     }
-  }
-  spawn (h, delay) {
-    let g = null;
-    for (let i = 0; i < MAX_GRAINS; i++) if (!this.grains[i].on) { g = this.grains[i]; break; }
-    if (!g) return;                      // pool full: drop the grain
-    const p = this.p, len = this.src.length;
-    const lo = p.pitchMin, hi = Math.max(p.pitchMax, lo);   // y: bottom = min, top = max
-    const st = quantisePitch(p.grid, p.scale, lo + (1 - h.y) * (hi - lo), lo, hi, p.centsStep);
-    g.inc = Math.pow(2, st / 12) * this.srcSr / this.sr;
-    // x is the place inside the region (Slicer's clipStart..clipEnd), not in the whole sample
-    g.pos = (p.clipStart + h.x * (p.clipEnd - p.clipStart)) * len + (this.rand() * 2 - 1) * p.spray * this.srcSr;
-    g.len = Math.max(16, Math.round(p.size * this.sr));
-    g.age = 0; g.delay = delay;
-    // Keep the level steady when density × size (the overlap) changes.
-    const a = 0.5 * h.amp / Math.sqrt(Math.max(1, p.density * p.size));
-    const pan = Math.max(-1, Math.min(1, (h.x * 2 - 1) * p.stereo)), th = (pan + 1) * Math.PI / 4;
-    g.gl = a * Math.cos(th); g.gr = a * Math.sin(th);
-    g.on = true; h.fired++;
   }
   process (L, R, n) {
     this.move(n / this.sr);
     L.fill(0); R.fill(0);
-    const p = this.p, src = this.src;
-    if (!src || !src.length) return;
-    if (this.playing) {
-      for (const h of this.heads) {
-        if (h.amp <= 1e-4) { h.next = 0; continue; }
-        const period = this.sr / (p.density * h.amp);
-        if (h.next > period) h.next = period * this.rand();       // density went up: don't wait
-        while (h.next < n) {                                      // sample-accurate grain starts
-          this.spawn(h, Math.max(0, Math.floor(h.next)));
-          h.next += period * (0.75 + 0.5 * this.rand());          // a little jitter avoids combing
+    const p = this.p, lo = p.pitchMin, hi = Math.max(p.pitchMax, lo + 1);
+    for (const pd of this.pads) {
+      if (!pd.active) continue;
+      const s = this.samples.get(pd.sample);
+      if (!s) { pd.pg = 0; continue; }
+      const target = this.playing ? pd.prox : 0;
+      if (target === 0 && pd.pg < 1e-5) { pd.pg = 0; continue; }     // silent: the playhead waits
+      const src = s.data, len = src.length, [a, b] = this.region(pd, len), span = b - a;
+      // Lauki's crossfade: 5 ms, at most 10 % of the region
+      const X = p.loopXfade ? Math.min(Math.floor(0.005 * s.sr), Math.floor(span * 0.1)) : 0;
+      if (pd.pos < a || pd.pos >= b) { pd.pos = pd.reverse ? b - 1 : a; pd.env = 0; }   // never outside its region
+      // pitch from the square's height (Scale / Harmonic quantise it), pan from its x
+      let st = lo + (1 - pd.hy) * (hi - lo);
+      if (p.grid === GRID_SCALE || p.grid === GRID_HARMONIC) st = quantisePitch(p.grid, p.scale, st, lo, hi, 10);
+      const inc = Math.pow(2, st / 12) * s.sr / this.sr;
+      const pan = Math.max(-1, Math.min(1, pd.hx * 2 - 1)), th = (pan + 1) * Math.PI / 4;
+      const gl = Math.cos(th) * pd.vol * 0.5, gr = Math.sin(th) * pd.vol * 0.5;
+      const lerp = q => { const i = q | 0, f = q - i, s0 = src[i], s1 = src[i + 1 < len ? i + 1 : i]; return s0 + (s1 - s0) * f; };
+      let pos = pd.pos, pg = pd.pg, env = pd.env;
+      for (let i = 0; i < n; i++) {
+        pg += (target - pg) * this.smooth;
+        if (env < 1) env = Math.min(1, env + this.envStep);
+        let v;
+        if (!pd.reverse) {
+          v = lerp(pos);
+          if (X > 0 && pos >= b - X) { const t = (pos - (b - X)) / X; v = Math.cos(t * Math.PI / 2) * v + Math.sin(t * Math.PI / 2) * lerp(a + (pos - (b - X))); }
+          pos += inc;
+          if (pos >= b - 1) pos = (X > 0 ? a + X : a) + (pos - (b - 1)) % Math.max(1, span - 1 - X);
+        } else {
+          v = lerp(pos);
+          if (X > 0 && pos < a + X) { const t = (a + X - pos) / X; v = Math.cos(t * Math.PI / 2) * v + Math.sin(t * Math.PI / 2) * lerp(b - 1 - (a + X - pos)); }
+          pos -= inc;
+          if (pos < a) pos = (X > 0 ? b - 1 - X : b - 1) - (a - pos) % Math.max(1, span - 1 - X);
         }
-        h.next -= n;
+        const g = v * pg * env;
+        L[i] += g * gl; R[i] += g * gr;
       }
+      pd.pos = pos; pd.pg = pg; pd.env = env;
     }
-    const env = this.env, len = src.length;
-    // Grains never read outside the region: positions wrap inside it (a region change pulls them in).
-    const r0 = Math.min(len - 1, Math.floor(p.clipStart * len)), rs = Math.max(2, Math.floor((p.clipEnd - p.clipStart) * len));
-    let active = 0;
-    for (const g of this.grains) {
-      if (!g.on) continue;
-      active++;
-      let i = g.delay; g.delay = 0;
-      for (; i < n; i++) {
-        if (g.age >= g.len) { g.on = false; break; }
-        const ep = g.age / g.len * ENV_SIZE, ei = ep | 0, e = env[ei] + (env[ei + 1] - env[ei]) * (ep - ei);
-        let pp = (g.pos - r0) % rs; if (pp < 0) pp += rs;
-        pp += r0;
-        const pi = pp | 0, f = pp - pi, s0 = src[pi], s1 = src[pi + 1 < len ? pi + 1 : pi];
-        const s = (s0 + (s1 - s0) * f) * e;
-        L[i] += s * g.gl; R[i] += s * g.gr;
-        g.pos += g.inc; g.age++;
-      }
-    }
-    this.active = active;
-    // Master: start/stop fade, volume, soft clip.
     const target = this.playing ? 1 : 0;
     for (let i = 0; i < n; i++) {
       if (this.gain < target) this.gain = Math.min(target, this.gain + this.fadeStep);
@@ -425,55 +474,114 @@ class Engine {
       L[i] = Math.tanh(L[i] * g); R[i] = Math.tanh(R[i] * g);
     }
   }
+  phase (pd) {                             // 0..1 through the region, for the pad's fill and playhead
+    const s = this.samples.get(pd.sample);
+    if (!s || pd.pos < 0) return 0;
+    const [a, b] = this.region(pd, s.data.length);
+    const f = (pd.pos - a) / Math.max(1, b - a);
+    return pd.reverse ? 1 - f : f;
+  }
+}
+
+// SAMPLING (Lauki's SampleRecorder, simplified): source level, Start at threshold with ~10 ms of
+// pre-roll, 1-minute limit. Chunks go to the UI, which builds the sample.
+class Sampler {
+  constructor (sr) {
+    this.sr = sr; this.source = 1; this.thr = -61; this.state = 'idle';
+    this.pre = { l: new Float32Array(Math.ceil(0.01 * sr)), r: new Float32Array(Math.ceil(0.01 * sr)), i: 0, full: false };
+    this.chunk = null; this.frames = 0; this.pkL = 0; this.pkR = 0;
+  }
+  start () { this.state = this.thr <= -61 ? 'rec' : 'wait'; this.frames = 0; this.pre.i = 0; this.pre.full = false; this.newChunk(); }
+  newChunk () { this.chunk = { l: new Float32Array(16384), r: new Float32Array(16384), n: 0 }; }
+  push (l, r, port) {
+    const c = this.chunk; c.l[c.n] = l; c.r[c.n] = r; c.n++; this.frames++;
+    if (c.n === c.l.length) { port.postMessage({ type: 'samp', l: c.l, r: c.r }, [c.l.buffer, c.r.buffer]); this.newChunk(); }
+  }
+  // source: 0 = input (mono), 1 = Circles output, 2 = input + output
+  run (inL, inR, outL, outR, n, port) {
+    for (let i = 0; i < n; i++) {
+      const im = inL ? (inR ? (inL[i] + inR[i]) * 0.5 : inL[i]) : 0;
+      let l, r;
+      if (this.source === 0) { l = r = im; }
+      else if (this.source === 1) { l = outL[i]; r = outR[i]; }
+      else { l = outL[i] + im; r = outR[i] + im; }
+      const al = Math.abs(l), ar = Math.abs(r);
+      if (al > this.pkL) this.pkL = al;
+      if (ar > this.pkR) this.pkR = ar;
+      if (this.state === 'wait') {
+        const pr = this.pre; pr.l[pr.i] = l; pr.r[pr.i] = r; pr.i = (pr.i + 1) % pr.l.length; if (pr.i === 0) pr.full = true;
+        if (20 * Math.log10(Math.max(al, ar) + 1e-9) >= this.thr) {
+          this.state = 'rec';
+          const m = pr.full ? pr.l.length : pr.i, s0 = pr.full ? pr.i : 0;
+          for (let k = 0; k < m; k++) { const j = (s0 + k) % pr.l.length; this.push(pr.l[j], pr.r[j], port); }
+          port.postMessage({ type: 'sampState', state: 'rec' });
+        }
+      } else if (this.state === 'rec') {
+        this.push(l, r, port);
+        if (this.frames >= 60 * this.sr) { this.stop(port, 'limit'); return; }
+      }
+    }
+  }
+  stop (port, why) {
+    if (this.state === 'idle') return;
+    const c = this.chunk, recorded = this.state === 'rec';
+    this.state = 'idle';
+    if (recorded && c.n) port.postMessage({ type: 'samp', l: c.l.slice(0, c.n), r: c.r.slice(0, c.n) });
+    port.postMessage({ type: 'sampEnd', why, recorded, mono: this.source === 0 });
+  }
 }
 
 class CirclesProcessor extends AudioWorkletProcessor {
   constructor () {
     super();
     this.e = new Engine(sampleRate);
-    this.tick = 0; this.pkL = 0; this.pkR = 0;
-    this.rec = null;
+    this.sm = new Sampler(sampleRate);
+    this.tick = 0; this.pkL = 0; this.pkR = 0; this.rec = null;
     this.port.onmessage = ev => this.message(ev.data);
   }
   message (m) {
     const e = this.e;
     switch (m.type) {
-      case 'sample': e.src = m.data; e.srcSr = m.sr; break;
+      case 'sample': e.samples.set(m.id, { data: m.data, sr: m.sr }); break;
+      case 'unsample': e.samples.delete(m.id); break;
       case 'params': Object.assign(e.p, m.p); break;
-      case 'handle': e.setHandle(m.i, m.hx, m.hy); break;
-      case 'heads': m.heads.forEach((s, i) => Object.assign(e.heads[i], s)); break;
+      case 'pad': e.setPad(m.i, m.f); break;
       case 'set': e[m.key] = m.value; break;
+      case 'samplerSet': Object.assign(this.sm, m.f); break;
+      case 'samplerStart': this.sm.start(); this.port.postMessage({ type: 'sampState', state: this.sm.state }); break;
+      case 'samplerStop': this.sm.stop(this.port, 'user'); break;
       case 'rec':
-        if (m.on) this.rec = { l:new Float32Array(16384), r:new Float32Array(16384), n:0 };
-        else if (this.rec) { this.flush(); this.port.postMessage({ type:'recEnd' }); this.rec = null; }
+        if (m.on) this.rec = { l: new Float32Array(16384), r: new Float32Array(16384), n: 0 };
+        else if (this.rec) { this.flush(); this.port.postMessage({ type: 'recEnd' }); this.rec = null; }
         break;
     }
   }
   flush () {
     const r = this.rec;
-    this.port.postMessage({ type:'rec', l:r.l.slice(0, r.n), r:r.r.slice(0, r.n) });
+    this.port.postMessage({ type: 'rec', l: r.l.slice(0, r.n), r: r.r.slice(0, r.n) });
     r.n = 0;
   }
   process (inputs, outputs) {
     const o = outputs[0], L = o[0], R = o[1] || o[0], n = L.length, e = this.e;
     e.process(L, R, n);
+    const inp = inputs[0] || [];
+    this.sm.run(inp[0], inp[1], L, R, n, this.port);   // the input never reaches the output
     for (let i = 0; i < n; i++) {
       const a = Math.abs(L[i]), b = Math.abs(R[i]);
       if (a > this.pkL) this.pkL = a;
       if (b > this.pkR) this.pkR = b;
     }
     const r = this.rec;
-    if (r) {
-      for (let i = 0; i < n; i++) { r.l[r.n] = L[i]; r.r[r.n] = R[i]; r.n++; if (r.n === r.l.length) this.flush(); }
-    }
+    if (r) for (let i = 0; i < n; i++) { r.l[r.n] = L[i]; r.r[r.n] = R[i]; r.n++; if (r.n === r.l.length) this.flush(); }
     this.tick += n;
     if (this.tick >= sampleRate / 60) {           // state snapshot for the UI, ~60 per second
       this.tick = 0;
-      const s = new Float32Array(N_HEADS * 5);
-      e.heads.forEach((h, i) => { s.set([h.x, h.y, h.d, h.amp, h.fired], i * 5); h.fired = 0; });
-      this.port.postMessage({ type:'snap', heads:s, sx:e.heads.map(h => h.sx), sy:e.heads.map(h => h.sy),
-                              pkL:this.pkL, pkR:this.pkR, grains:e.active }, [s.buffer]);
-      this.pkL = this.pkR = 0;
+      const s = new Float32Array(MAX_PADS * SNAP);
+      e.pads.forEach((h, i) => { if (h.active) s.set([h.x, h.y, h.d, h.pg, e.phase(h), h.starts], i * SNAP); });
+      this.port.postMessage({ type: 'snap', pads: s, sx: e.pads.map(h => h.sx), sy: e.pads.map(h => h.sy),
+                              pkL: this.pkL, pkR: this.pkR, smL: this.sm.pkL, smR: this.sm.pkR,
+                              recFrames: this.sm.state === 'rec' ? this.sm.frames : 0 }, [s.buffer]);
+      this.pkL = this.pkR = 0; this.sm.pkL = this.sm.pkR = 0;
     }
     return true;
   }
@@ -486,76 +594,78 @@ registerProcessor('circles-engine', CirclesProcessor);
      ====================================================================== -->
 <script>
 'use strict';
-const VERSION = '0.1.0';
-const N_HEADS = 8, UNITS_H = 600, MAX_D = 200, HANDLE = 15;
+const VERSION = '0.2.0';
+const MAX_PADS = 32, UNITS_H = 600, MAX_D = 200, BOX = 24, SNAP = 6;
 const COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#be123c', '#0891b2', '#65a30d', '#db2777'];
-const DEFAULTS = { density:20, size:0.12, spray:0.02, pitchMin:-12, pitchMax:12, grid:GRID_OFF, scale:DEFAULT_SCALE,
-                   floor:0.1, stereo:0.6, speed:1, background:'#ffffff', clipStart:0, clipEnd:1 };
-const MIN_CLIP_SPAN = 0.01;   // as Slicer's kMinClipSpan
+const DEFAULTS = { speed:1, floor:0.1, pitchMin:-12, pitchMax:12, grid:GRID_OFF, scale:DEFAULT_SCALE,
+                   loopXfade:false, background:'#ffffff' };
+const DEFAULT_VOL_DB = -1.4, MIN_CLIP_SPAN = 0.01, PAD_GAP = 32;   // units between pads in the start cluster
 const $ = id => document.getElementById(id);
 
 // ---------------------------------------------------------------- state
 const st = {
-  settings: { ...DEFAULTS }, vol: 0.8, bounce: false, freeze: false, guides: true, panel: true,
-  heads: [], sample: '', sessions: [], session: -1,
+  settings: { ...DEFAULTS }, vol: 0.8, bounce: false, freeze: false, guides: true, panel: true, anim: true,
+  sessions: [], session: -1,
 };
-let library = [];                 // [{name, data: Float32Array (mono), sr, peaks}]
+let pads = [];                     // [{id, slot, sampleId, pending, hx, hy, x, y, sx, sy, volDb, reverse, muted, locked, t0, t1, ...}]
+let library = [];                  // [{id, name, data (mono), sr, peaks}]
+let nextPadId = 1, nextSampleId = 1;
+let primaryId = -1;                // the pad shown in the PAD card
+let lastSampleId = 0, armedSampleId = 0;
 let playing = false;
 const view = { w: 1, h: 1, aspect: 4 / 3 };
 const meter = { l: -Infinity, r: -Infinity, holdL: -Infinity, holdR: -Infinity, tL: 0, tR: 0 };
+const dbToGain = db => db <= -60 ? 0 : Math.pow(10, db / 20);
+const getPad = id => pads.find(p => p.id === id);
+const selectedPads = () => pads.filter(p => p.selected);
+const getSample = id => library.find(s => s.id === id);
+const padNum = p => pads.indexOf(p) + 1;
+const colorOf = p => COLORS[(p.id - 1) % COLORS.length];
 
-function clusterHeads (aspect) {  // the original's start: 4 × 2 squares, 15 apart, around the centre
-  const W = UNITS_H * aspect;
-  return Array.from({ length: N_HEADS }, (_, i) => {
-    const hx = 0.5 + (-23 + (i % 4) * 15 + 7.5) / W, hy = 0.5 + (-9 + Math.floor(i / 4) * 15 + 7.5) / UNITS_H;
-    return { hx, hy, x: hx, y: hy, sx: 1, sy: 1, muted: false, d: 0, amp: 0, flash: 0, selected: false };
-  });
-}
-
-// ---------------------------------------------------------------- built-in sample
-function builtInTexture () {
-  const sr = 48000, seg = 2 * sr, n = 4 * seg, out = new Float32Array(n);
-  const TAU = 2 * Math.PI;
-  // 0–2 s: a slow chord with vibrato
-  [110, 164.81, 196, 261.63, 329.63].forEach((f, k) => {
-    for (let i = 0; i < seg; i++) {
-      const t = i / sr, v = 1 + 0.004 * Math.sin(TAU * (4.5 + k * 0.3) * t);
-      out[i] += 0.16 * Math.sin(TAU * f * v * t + k) * Math.min(1, t * 2) * (0.7 + 0.3 * Math.sin(TAU * 0.4 * t + k));
+// ---------------------------------------------------------------- built-in sounds (loopable)
+function builtInSounds () {
+  const sr = 48000, TAU = 2 * Math.PI, out = [];
+  const make = (name, secs, fn, edge = 0.004) => {
+    const n = Math.round(secs * sr), d = new Float32Array(n);
+    fn(d, n);
+    let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(d[i]));
+    const e = Math.floor(edge * sr);
+    for (let i = 0; i < n; i++) { let g = 0.8 / (pk || 1); if (i < e) g *= i / e; if (i > n - e) g *= (n - i) / e; d[i] *= g; }
+    out.push({ name, data: d, sr });
+  };
+  // whole numbers of cycles in each loop, so they loop without a click
+  make('drone.wav', 4, (d, n) => [110, 165, 220, 275.5, 330].forEach((f, k) => {
+    for (let i = 0; i < n; i++) { const t = i / sr; d[i] += Math.sin(TAU * f * t + k) * (0.6 + 0.4 * Math.sin(TAU * 0.25 * t + k * 1.3)) / (k + 1.5); }
+  }), 0);
+  make('plucks.wav', 2, (d, n) => {
+    const notes = [220, 261.63, 329.63, 392, 440, 523.25, 659.26, 783.99];
+    for (let k = 0; k < 16; k++) {
+      const s0 = Math.floor(k * sr / 8), f = notes[(k * 3) % 8];
+      for (let i = 0; s0 + i < n; i++) { const t = i / sr; d[s0 + i] += Math.exp(-t * 9) * (Math.sin(TAU * f * t) + 0.4 * Math.exp(-t * 12) * Math.sin(TAU * 2 * f * t)); }
     }
   });
-  // 2–4 s: plucked arpeggio
-  const notes = [220, 261.63, 329.63, 392, 440, 523.25, 659.26, 783.99];
-  for (let k = 0; k < 16; k++) {
-    const start = seg + Math.floor(k * sr / 8), f = notes[(k * 3) % notes.length];
-    for (let i = 0; i < sr && start + i < 2 * seg; i++) {
-      const t = i / sr, e = Math.exp(-t * 7);
-      out[start + i] += 0.28 * e * (Math.sin(TAU * f * t) + 0.5 * Math.exp(-t * 10) * Math.sin(TAU * 2 * f * t)
-                                    + 0.25 * Math.exp(-t * 18) * Math.sin(TAU * 3 * f * t));
+  make('wind.wav', 4, (d, n) => {
+    let low = 0, band = 0, seed = 7;
+    for (let i = 0; i < n; i++) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const x = seed / 2147483648 - 1, fc = 300 * Math.pow(8, 0.5 - 0.5 * Math.cos(TAU * i / n)), f = 2 * Math.sin(Math.PI * fc / sr);
+      low += f * band; const high = x - low - 0.12 * band; band += f * high; d[i] = band;
     }
-  }
-  // 4–6 s: noise through a sweeping band-pass
-  let low = 0, band = 0, seed = 1;
-  for (let i = 0; i < seg; i++) {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    const x = seed / 2147483648 - 1, fc = 150 * Math.pow(40, i / seg), f = 2 * Math.sin(Math.PI * fc / sr);
-    low += f * band; const high = x - low - 0.15 * band; band += f * high;
-    out[2 * seg + i] += 0.12 * band;
-  }
-  // 6–8 s: FM bells
-  [[0, 440], [0.5, 587.33], [1, 349.23], [1.5, 523.25]].forEach(([t0, f]) => {
-    const start = 3 * seg + Math.floor(t0 * sr);
-    for (let i = 0; start + i < n; i++) {
-      const t = i / sr, e = Math.exp(-t * 2.2), idx = 4 * Math.exp(-t * 3);
-      out[start + i] += 0.22 * e * Math.sin(TAU * f * t + idx * Math.sin(TAU * f * 1.4 * t));
-    }
-  });
-  let peak = 0;
-  for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(out[i]));
-  for (let i = 0; i < n; i++) out[i] *= 0.8 / peak;
-  return { name: 'built-in texture', data: out, sr };
+  }, 0.03);
+  make('bells.wav', 4, (d, n) => [[0, 440], [1, 587.33], [2, 349.23], [3, 523.25]].forEach(([t0, f]) => {
+    const s0 = Math.floor(t0 * sr);
+    for (let i = 0; s0 + i < n; i++) { const t = i / sr; d[s0 + i] += Math.exp(-t * 2.4) * Math.sin(TAU * f * t + 4 * Math.exp(-t * 3) * Math.sin(TAU * f * 1.4 * t)); }
+  }), 0.02);
+  make('pulse.wav', 2, (d, n) => {
+    for (let i = 0; i < n; i++) { const t = i / sr, ph = (t * 4) % 1; d[i] = Math.sin(TAU * 55 * t) * Math.exp(-ph * 6) + 0.3 * Math.sin(TAU * 110 * t) * Math.exp(-ph * 9); }
+  }, 0);
+  make('glass.wav', 4, (d, n) => [880, 1320, 1760.5, 2200.25].forEach((f, k) => {
+    for (let i = 0; i < n; i++) { const t = i / sr; d[i] += Math.sin(TAU * f * t) * (0.5 + 0.5 * Math.sin(TAU * (k + 1) * 0.25 * t)) / (k + 2); }
+  }), 0);
+  return out;
 }
 function peaksOf (data) {
-  const B = Math.min(32768, data.length), p = new Float32Array(B), step = data.length / B;
+  const B = Math.min(4096, data.length), p = new Float32Array(B), step = data.length / B;
   for (let b = 0; b < B; b++) {
     let m = 0;
     for (let i = Math.floor(b * step), e = Math.floor((b + 1) * step); i < e; i++) m = Math.max(m, Math.abs(data[i]));
@@ -564,25 +674,93 @@ function peaksOf (data) {
   return p;
 }
 function addToLibrary (s) {
-  s.peaks = peaksOf(s.data);
-  const i = library.findIndex(x => x.name === s.name);
-  if (i >= 0) library[i] = s; else library.push(s);
-  refreshSampleMenu();
+  const old = library.find(x => x.name === s.name);
+  if (old) { old.data = s.data; old.sr = s.sr; old.peaks = peaksOf(s.data); postSample(old); return old; }
+  const item = { id: nextSampleId++, name: s.name, data: s.data, sr: s.sr, peaks: peaksOf(s.data) };
+  library.push(item); postSample(item);
+  for (const p of pads) if (p.pending === item.name) { p.pending = null; setPadSample(p, item.id); }   // sessions link by name
+  return item;
 }
-function currentSample () { return library.find(s => s.name === st.sample) || library[0]; }
+
+// ---------------------------------------------------------------- pads
+function clusterPos (k, aspect) {    // the original's start: 4 per row around the centre
+  const W = UNITS_H * aspect, cols = 4;
+  const row = Math.floor(k / cols), col = k % cols;
+  return [0.5 + ((col - 1.5) * PAD_GAP) / W, 0.5 + ((row - 0.5) * PAD_GAP) / UNITS_H];
+}
+function freeSlot () { for (let s = 0; s < MAX_PADS; s++) if (!pads.some(p => p.slot === s)) return s; return -1; }
+function createPad (props) {
+  if (pads.length >= MAX_PADS) { toast('Up to ' + MAX_PADS + ' pads'); return null; }
+  const p = { id: nextPadId++, slot: freeSlot(), sampleId: 0, pending: null, hx: .5, hy: .5, x: .5, y: .5, sx: 1, sy: 1,
+              volDb: DEFAULT_VOL_DB, reverse: false, muted: false, locked: false, t0: 0, t1: 1,
+              d: 0, pg: 0, phase: 0, starts: 0, flash: 0, ring: 0, selected: false, ...props };
+  pads.push(p);
+  pushPad(p, true);
+  return p;
+}
+function pushPad (p, all) {
+  const f = all ? { active: true, hx: p.hx, hy: p.hy, x: p.x, y: p.y, sx: p.sx, sy: p.sy, sample: p.sampleId, t0: p.t0, t1: p.t1,
+                    reverse: p.reverse, muted: p.muted, vol: dbToGain(p.volDb) } : {};
+  post({ type: 'pad', i: p.slot, f });
+}
+function padField (p, f) { Object.assign(p, f); post({ type: 'pad', i: p.slot, f: engineFields(f) }); dirty = true; }
+function engineFields (f) {
+  const o = {};
+  for (const k in f) {
+    if (k === 'volDb') o.vol = dbToGain(f.volDb);
+    else if (k === 'sampleId') o.sample = f.sampleId;
+    else if (['hx', 'hy', 'x', 'y', 'sx', 'sy', 't0', 't1', 'reverse', 'muted'].includes(k)) o[k] = f[k];
+  }
+  return o;
+}
+function setPadSample (p, id) {
+  const changed = p.sampleId !== id;
+  padField(p, { sampleId: id, pending: null, t0: changed ? 0 : p.t0, t1: changed ? 1 : p.t1 });
+  if (changed && id) { p.flash = 1; p.ring = 1; }
+}
+function killPads (list) {
+  if (!list.length) return;
+  for (const p of list) post({ type: 'pad', i: p.slot, f: { active: false } });
+  pads = pads.filter(p => !list.includes(p));
+  if (!getPad(primaryId)) primaryId = pads.find(p => p.selected) ? pads.find(p => p.selected).id : -1;
+  toast(list.length === 1 ? 'Pad removed' : list.length + ' pads removed');
+  refreshPanel(); dirty = true;
+}
+function clonePads (list) {
+  const made = [];
+  for (const p of list) {
+    const c = createPad({ sampleId: p.sampleId, pending: p.pending, volDb: p.volDb, reverse: p.reverse, muted: p.muted, t0: p.t0, t1: p.t1,
+                          hx: Math.min(1, p.hx + (BOX + 6) / view.w), hy: p.hy, x: Math.min(1, p.hx + (BOX + 6) / view.w), y: p.hy });
+    if (!c) break;
+    made.push(c);
+  }
+  if (made.length) { pads.forEach(p => { p.selected = made.includes(p); }); primaryId = made[made.length - 1].id; refreshPanel(); }
+  dirty = true;
+}
+function defaultPads () {
+  pads.forEach(p => post({ type: 'pad', i: p.slot, f: { active: false } }));
+  pads = []; nextPadId = 1;
+  for (let k = 0; k < 8; k++) {
+    const [hx, hy] = clusterPos(k, view.aspect), s = library[k % Math.max(1, library.length)];
+    createPad({ hx, hy, x: hx, y: hy, sampleId: s ? s.id : 0 });
+  }
+  primaryId = pads[0].id; pads[0].selected = true;
+}
 
 // ---------------------------------------------------------------- audio
-let ac = null, node = null, audioStarting = null;
+let ac = null, node = null, audioStarting = null, micNode = null;
 function post (m, transfer) { if (node) node.port.postMessage(m, transfer || []); }
+function postSample (s) { post({ type: 'sample', id: s.id, data: s.data, sr: s.sr }); }
 function ensureAudio () {
   if (ac) { if (ac.state === 'suspended') ac.resume(); return Promise.resolve(true); }
   if (audioStarting) return audioStarting;
   audioStarting = (async () => {
     try {
       ac = new AudioContext({ latencyHint: 'interactive' });
+      // a data: URL, not a blob: one: Chrome refuses a blob: worklet on file:// (guide §13)
       const url = 'data:application/javascript;charset=utf-8,' + encodeURIComponent($('pitchgrid').textContent + $('worklet').textContent);
       await ac.audioWorklet.addModule(url);
-      node = new AudioWorkletNode(ac, 'circles-engine', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
+      node = new AudioWorkletNode(ac, 'circles-engine', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] });
       node.connect(ac.destination);
       node.port.onmessage = ev => onEngine(ev.data);
       $('engine').textContent = (ac.sampleRate / 1000).toFixed(1).replace('.0', '') + ' kHz';
@@ -597,25 +775,26 @@ function ensureAudio () {
   })();
   return audioStarting;
 }
-function pushSample () { const s = currentSample(); if (s) post({ type: 'sample', data: s.data, sr: s.sr }); }
-function pushParams () {             // the background is UI only: it never goes to the engine
+function pushParams () {              // the background is UI only
   const { background, ...p } = st.settings;
-  post({ type: 'params', p: { ...p, vol: st.vol, centsStep: pitchStepCents() } });
-}
-function pushHeads () {
-  post({ type: 'heads', heads: st.heads.map(h => ({ hx: h.hx, hy: h.hy, x: h.x, y: h.y, sx: h.sx, sy: h.sy, muted: h.muted })) });
+  post({ type: 'params', p: { ...p, vol: st.vol } });
 }
 function pushAll () {
-  pushSample(); pushParams(); pushHeads();
+  library.forEach(postSample);
+  pushParams();
+  for (let s = 0; s < MAX_PADS; s++) if (!pads.some(p => p.slot === s)) post({ type: 'pad', i: s, f: { active: false } });
+  pads.forEach(p => pushPad(p, true));
   post({ type: 'set', key: 'aspect', value: view.aspect });
   post({ type: 'set', key: 'bounce', value: st.bounce });
   post({ type: 'set', key: 'freeze', value: st.freeze });
   post({ type: 'set', key: 'playing', value: playing });
+  pushSampler();
 }
 async function setPlaying (on) {
   if (on && !(await ensureAudio())) return;
   playing = on;
   post({ type: 'set', key: 'playing', value: on });
+  if (on) pads.forEach(p => { if (p.sampleId) { p.flash = 1; p.ring = 1; } });
   const b = $('play');
   b.textContent = on ? '■ Stop' : '▶ Play';
   b.className = 'btn ' + (on ? 'stop' : 'play');
@@ -624,27 +803,31 @@ let lastSnap = 0;
 function onEngine (m) {
   if (m.type === 'snap') {
     lastSnap = performance.now();
-    st.heads.forEach((h, i) => {
-      h.x = m.heads[i * 5]; h.y = m.heads[i * 5 + 1]; h.d = m.heads[i * 5 + 2]; h.amp = m.heads[i * 5 + 3];
-      if (m.heads[i * 5 + 4] > 0 && playing) h.flash = 1;
-      h.sx = m.sx[i]; h.sy = m.sy[i];
-    });
+    for (const p of pads) {
+      const o = p.slot * SNAP;
+      p.x = m.pads[o]; p.y = m.pads[o + 1]; p.d = m.pads[o + 2]; p.pg = m.pads[o + 3]; p.phase = m.pads[o + 4];
+      if (m.pads[o + 5] !== p.starts) { if (p.starts && p.sampleId) { p.flash = 1; p.ring = 1; } p.starts = m.pads[o + 5]; }
+      p.sx = m.sx[p.slot]; p.sy = m.sy[p.slot];
+    }
     meterIn(m.pkL, m.pkR);
+    samplerLevel(m.smL, m.smR, m.recFrames);
   } else if (m.type === 'rec') recChunks.push([m.l, m.r]);
   else if (m.type === 'recEnd') saveRecording();
+  else if (m.type === 'samp') sampChunks.push([m.l, m.r]);
+  else if (m.type === 'sampState') { sampler.state = m.state; refreshSampler(); }
+  else if (m.type === 'sampEnd') samplerDone(m);
 }
-// Without the engine running (before the first gesture) the UI computes the sizes itself.
+// Before the engine runs (before the first gesture) the UI computes the sizes itself.
 function localProximity () {
   const W = UNITS_H * view.aspect;
-  for (const h of st.heads) {
+  for (const h of pads) {
     let nearest = MAX_D;
-    for (const o of st.heads) if (o !== h) nearest = Math.min(nearest, Math.hypot((h.x - o.x) * W, (h.y - o.y) * UNITS_H));
+    for (const o of pads) if (o !== h) nearest = Math.min(nearest, Math.hypot((h.x - o.x) * W, (h.y - o.y) * UNITS_H));
     h.d = MAX_D - nearest;
-    h.amp = h.muted ? 0 : st.settings.floor + (1 - st.settings.floor) * h.d / MAX_D;
   }
 }
 
-// ---------------------------------------------------------------- recording
+// ---------------------------------------------------------------- Rec WAV (master)
 let recChunks = [], recording = false;
 async function toggleRec () {
   if (!recording) {
@@ -656,22 +839,25 @@ async function toggleRec () {
     $('rec').className = 'btn rec'; $('rec').textContent = '● Rec WAV';
   }
 }
-function saveRecording () {
-  const frames = recChunks.reduce((a, c) => a + c[0].length, 0);
-  if (!frames) { toast('Nothing recorded'); return; }
-  const sr = ac.sampleRate, bytes = frames * 6, buf = new ArrayBuffer(44 + bytes), v = new DataView(buf);
+function wav24 (chunks, sr) {
+  const frames = chunks.reduce((a, c) => a + c[0].length, 0), bytes = frames * 6, buf = new ArrayBuffer(44 + bytes), v = new DataView(buf);
   const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
   str(0, 'RIFF'); v.setUint32(4, 36 + bytes, true); str(8, 'WAVE'); str(12, 'fmt ');
   v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, sr, true);
   v.setUint32(28, sr * 6, true); v.setUint16(32, 6, true); v.setUint16(34, 24, true); str(36, 'data'); v.setUint32(40, bytes, true);
   let o = 44;
-  for (const [l, r] of recChunks) for (let i = 0; i < l.length; i++) for (const s of [l[i], r[i]]) {
+  for (const [l, r] of chunks) for (let i = 0; i < l.length; i++) for (const s of [l[i], r[i]]) {
     const x = Math.round(Math.max(-1, Math.min(1, s)) * 8388607);
     v.setUint8(o, x & 255); v.setUint8(o + 1, (x >> 8) & 255); v.setUint8(o + 2, (x >> 16) & 255); o += 3;
   }
+  return { blob: new Blob([buf], { type: 'audio/wav' }), frames };
+}
+function saveRecording () {
+  const { blob, frames } = wav24(recChunks, ac.sampleRate);
+  if (!frames) { toast('Nothing recorded'); return; }
   const name = 'circles-rec-' + stamp() + '.wav';
-  download(new Blob([buf], { type: 'audio/wav' }), name);
-  toast('Saved ' + name + ' (' + (frames / sr).toFixed(1) + ' s)');
+  download(blob, name);
+  toast('Saved ' + name + ' (' + (frames / ac.sampleRate).toFixed(1) + ' s)');
   recChunks = [];
 }
 function stamp () {
@@ -705,6 +891,31 @@ function drawMeter () {
   g.fillStyle = '#94a3b8'; g.fillRect(pos(0), 0, 1, h);
 }
 
+// ---------------------------------------------------------------- formats (Lauki's)
+function formatPitch (stv) {
+  const c = Math.round(stv * 100);
+  return (stv > 0 ? '+' : '') + stv.toFixed(1) + ' st (' + (c > 0 ? '+' : '') + c + ' ct)';
+}
+function formatPan (pan) {
+  if (Math.abs(pan) < 0.02) return 'C (0.00)';
+  const pct = Math.round(Math.abs(pan) * 100);
+  return pan < 0 ? 'L ' + pct + '% (' + pan.toFixed(2) + ')' : 'R ' + pct + '% (+' + pan.toFixed(2) + ')';
+}
+const padSemitones = p => { const lo = st.settings.pitchMin, hi = Math.max(st.settings.pitchMax, lo + 1); return lo + (1 - p.hy) * (hi - lo); };
+function soundingSemitones (p) {
+  const lo = st.settings.pitchMin, hi = Math.max(st.settings.pitchMax, lo + 1), s = padSemitones(p), g = st.settings.grid;
+  return g === GRID_SCALE || g === GRID_HARMONIC ? quantisePitch(g, st.settings.scale, s, lo, hi, 10) : s;
+}
+const padPan = p => Math.max(-1, Math.min(1, p.hx * 2 - 1));
+// A dragged pad sticks to the grid (pitch only, never pan), as Lauki's Model::snapNormY.
+function snapHy (hy) {
+  const lo = st.settings.pitchMin, hi = Math.max(st.settings.pitchMax, lo + 1), g = st.settings.grid;
+  if (g === GRID_OFF) return hy;
+  const s = lo + (1 - hy) * (hi - lo), step = pitchStepCents();
+  const q = g === GRID_CENTS ? Math.max(lo, Math.min(hi, Math.round(s * 100 / step) * step / 100)) : quantisePitch(g, st.settings.scale, s, lo, hi, step);
+  return 1 - (q - lo) / (hi - lo);
+}
+
 // ---------------------------------------------------------------- field
 const canvas = $('canvas'), ctx = canvas.getContext('2d');
 const px = h => [h.hx * view.w, h.hy * view.h];
@@ -716,11 +927,8 @@ function resize () {
   canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   post({ type: 'set', key: 'aspect', value: view.aspect });
-  pushParams();               // the cents step follows the field height
-  drawRegion();               // the panel may have changed width too
+  drawRegion();
 }
-// Pitch grid, ruler and axis labels (G). Same drawing as Lauki's ArenaComponent::buildGrid,
-// cached in an offscreen canvas and rebuilt only when something it shows changes.
 function pitchStepCents () {
   const span = Math.max(1, st.settings.pitchMax - st.settings.pitchMin);
   return view.h / span / 10 >= 2 ? 10 : 50;
@@ -801,167 +1009,209 @@ function gridLayer () {
   const fmtAxis = v => fmtSt(Math.round(v)) + ' st (' + fmtSt(Math.round(v) * 100) + ' ct)';
   pill('+ PITCH (' + fmtAxis(hi) + ')', W / 2, 12 + 9.5);
   pill('- PITCH (' + fmtAxis(lo) + ')', W / 2, H - 12 - 9.5);
-  g.font = '11px ' + mono; const sw = g.measureText('START · L').width + 16;
-  pill('START · L', 64 + sw / 2, H / 2);
-  g.font = '11px ' + mono; const ew = g.measureText('END · R').width + 16;
-  pill('END · R', W - 12 - ew / 2, H / 2);
+  g.font = '11px ' + mono; const sw = g.measureText('L (-1.0)').width + 16;
+  pill('L (-1.0)', 64 + sw / 2, H / 2);
+  g.font = '11px ' + mono; const ew = g.measureText('R (+1.0)').width + 16;
+  pill('R (+1.0)', W - 12 - ew / 2, H / 2);
   const mid = Math.round((lo + span / 2) * 100) / 100;
   g.fillStyle = '#94a3b8'; g.font = '10px ' + mono; g.textAlign = 'left'; g.textBaseline = 'top';
   g.fillText(fmtSt(mid) + ' st', W / 2 + 10, H / 2 + 6);
   return gridCache;
 }
 function draw () {
-  const W = view.w, H = view.h, u = H / UNITS_H;   // px per unit
+  const W = view.w, H = view.h, u = H / UNITS_H;
   ctx.fillStyle = st.settings.background; ctx.fillRect(0, 0, W, H);
-  // the sample, across the field
-  const s = currentSample();
-  if (s && s.peaks) {
-    const p = s.peaks, mid = H / 2, amp = H * 0.32, c0 = st.settings.clipStart, c1 = st.settings.clipEnd;
-    const col = new Float32Array(Math.ceil(W) + 1);       // the region's peaks, one per pixel column
-    for (let x = 0; x <= W; x++) {
-      const a = Math.floor((c0 + (c1 - c0) * x / W) * p.length), b = Math.max(a + 1, Math.floor((c0 + (c1 - c0) * (x + 1) / W) * p.length));
-      let m = 0; for (let i = a; i < b && i < p.length; i++) if (p[i] > m) m = p[i];
-      col[x] = m;
-    }
-    ctx.fillStyle = '#eef0f3';
-    ctx.beginPath(); ctx.moveTo(0, mid);
-    for (let x = 0; x <= W; x++) ctx.lineTo(x, mid - col[x] * amp);
-    for (let x = W; x >= 0; x--) ctx.lineTo(x, mid + col[x] * amp);
-    ctx.fill();
-    const dur = s.data.length / s.sr;
-    ctx.fillStyle = '#94a3b8'; ctx.font = '11px system-ui,sans-serif';
-    ctx.fillText(s.name + ' · ' + (c0 > 0 || c1 < 1 ? (c0 * dur).toFixed(2) + '–' + (c1 * dur).toFixed(2) + ' s of ' : '')
-                 + dur.toFixed(1) + ' s', 8, H - 8);
-  }
   if (st.guides) {
-    ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = 1;            // the original's centre cross
+    ctx.strokeStyle = 'rgba(0,0,0,.10)'; ctx.lineWidth = 1;            // the original's centre cross
     ctx.strokeRect(W / 2 - 28 * u, -1, 56 * u, H + 2);
     ctx.strokeRect(-1, H / 2 - 28 * u, W + 2, 56 * u);
   }
   ctx.drawImage(gridLayer(), 0, 0, W, H);
-  // play heads
-  for (const h of st.heads) {
-    if (h.muted || !playing) continue;
-    ctx.strokeStyle = h.color; ctx.globalAlpha = 0.12 + 0.35 * h.amp * h.flash; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(h.x * W, 0); ctx.lineTo(h.x * W, H); ctx.stroke();
+  // circles: their size is the pad's volume
+  for (const p of pads) {
+    const r = Math.max(1, p.d / 2) * u;
+    const audible = !p.muted && p.sampleId;
+    ctx.fillStyle = audible ? colorOf(p) : 'rgba(148,163,184,.5)';
+    ctx.globalAlpha = audible ? 0.18 + 0.32 * Math.min(1, p.pg * (playing ? 1 : 0) + (playing ? 0 : 0.6)) : 0.25;
+    ctx.beginPath(); ctx.arc(p.x * W, p.y * H, r, 0, 2 * Math.PI); ctx.fill();
   }
   ctx.globalAlpha = 1;
-  // circles (diameter in units)
-  for (const h of st.heads) {
-    const r = Math.max(1, h.d / 2) * u;
-    ctx.fillStyle = h.muted ? 'rgba(148,163,184,.25)' : h.color;
-    ctx.globalAlpha = h.muted ? 1 : 0.42 + 0.12 * h.flash;
-    ctx.beginPath(); ctx.arc(h.x * W, h.y * H, r, 0, 2 * Math.PI); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-  // handles
-  ctx.font = '10px ' + getComputedStyle(document.body).getPropertyValue('--mono');
-  for (const h of st.heads) {
-    const [x, y] = px(h), cx = h.x * W, cy = h.y * H;
-    const col = h.muted ? '#94a3b8' : h.color;
-    ctx.strokeStyle = col; ctx.globalAlpha = .5; ctx.lineWidth = 1;
+  const mono = getComputedStyle(document.body).getPropertyValue('--mono');
+  // links and circle centres
+  for (const p of pads) {
+    const [x, y] = px(p), cx = p.x * W, cy = p.y * H;
+    ctx.strokeStyle = colorOf(p); ctx.globalAlpha = .45; ctx.lineWidth = 1;
     ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(cx, cy); ctx.stroke(); ctx.setLineDash([]);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = h.muted ? '#fff' : col; ctx.globalAlpha = h.muted ? 1 : .65;
-    ctx.fillRect(x - HANDLE / 2, y - HANDLE / 2, HANDLE, HANDLE); ctx.globalAlpha = 1;
-    ctx.strokeStyle = h.selected ? '#ef4444' : h.muted ? '#94a3b8' : '#1f242d';
-    ctx.lineWidth = h.selected ? 2 : 1;
-    ctx.strokeRect(x - HANDLE / 2, y - HANDLE / 2, HANDLE, HANDLE);
-    ctx.lineWidth = 1; ctx.strokeStyle = '#ef4444';
+    ctx.globalAlpha = 1; ctx.strokeStyle = '#ef4444';
     ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, 2 * Math.PI); ctx.stroke();
-    if (h.label) { ctx.fillStyle = '#64748b'; ctx.fillText(h.label, x + 10, y + 18); }
+  }
+  // guide lines and label of the pad being dragged (Lauki)
+  if (gesture && gesture.target && gesture.moved) {
+    const p = gesture.target, [x, y] = px(p);
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(37,99,235,.55)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); ctx.stroke();
+    ctx.setLineDash([]);
+    const t = formatPitch(soundingSemitones(p)) + ' · ' + formatPan(padPan(p));
+    ctx.font = '11px ' + mono;
+    const tw = ctx.measureText(t).width + 12, lx = Math.min(W - tw - 4, x + BOX), ly = Math.max(4, y - BOX - 18);
+    ctx.fillStyle = 'rgba(15,23,42,.88)'; ctx.beginPath(); ctx.roundRect(lx, ly, tw, 18, 3); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, lx + 6, ly + 9.5);
+  }
+  // pads
+  ctx.font = 'bold 10px ' + mono; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const p of pads) {
+    const [x, y] = px(p), b = BOX, x0 = Math.round(x - b / 2) + .5, y0 = Math.round(y - b / 2) + .5, col = colorOf(p);
+    const sounding = playing && p.sampleId && !p.muted && p.pg > 0.002;
+    // trigger feedback: ring 1 -> 1.75 over 420 ms (guide §3)
+    if (p.ring > 0) {
+      const k = 1 - p.ring, s = b * (1 + 0.75 * k);
+      ctx.strokeStyle = col; ctx.globalAlpha = p.ring * 0.8; ctx.lineWidth = 2;
+      ctx.strokeRect(x - s / 2, y - s / 2, s, s); ctx.globalAlpha = 1; ctx.lineWidth = 1;
+    }
+    ctx.fillStyle = '#fff'; ctx.fillRect(x0, y0, b, b);
+    if (p.sampleId) {
+      ctx.fillStyle = col;
+      if (st.anim && playing && !p.muted) {                  // fills with its colour over each cycle
+        ctx.globalAlpha = 0.25 + 0.5 * Math.min(1, p.pg * 1.5);
+        const fh = b * p.phase; ctx.fillRect(x0, y0 + b - fh, b, fh);
+        ctx.globalAlpha = 0.12; ctx.fillRect(x0, y0, b, b - fh);
+      } else { ctx.globalAlpha = p.muted ? 0.15 : 0.35; ctx.fillRect(x0, y0, b, b); }
+      ctx.globalAlpha = 1;
+      if (p.flash > 0) { ctx.fillStyle = '#fff'; ctx.globalAlpha = p.flash * 0.7; ctx.fillRect(x0, y0, b, b); ctx.globalAlpha = 1; }
+      if (st.anim && sounding) {                             // red playhead
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(Math.round(x0 + p.phase * (b - 1)), y0, 1.5, b);
+      }
+    }
+    // border: green while it sounds, dashed when it has no sample
+    ctx.lineWidth = sounding ? 2 : 1;
+    ctx.strokeStyle = sounding ? '#059669' : p.muted ? '#94a3b8' : '#1f242d';
+    if (!p.sampleId) { ctx.setLineDash([3, 2]); ctx.strokeStyle = '#94a3b8'; }
+    ctx.strokeRect(x0, y0, b, b); ctx.setLineDash([]); ctx.lineWidth = 1;
+    if (p.selected) { ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2; ctx.strokeRect(x0 - 3, y0 - 3, b + 6, b + 6); ctx.lineWidth = 1; }
+    ctx.fillStyle = p.muted || !p.sampleId ? '#94a3b8' : '#0f172a';
+    ctx.fillText(String(padNum(p)), x + .5, y + 1);
+    if (p.locked) { ctx.fillStyle = '#64748b'; ctx.fillRect(x0 + b - 6, y0 + 2, 4, 4); }       // lock mark
+    if (p.muted) { ctx.strokeStyle = '#94a3b8'; ctx.beginPath(); ctx.moveTo(x0 + 3, y0 + b - 3); ctx.lineTo(x0 + b - 3, y0 + 3); ctx.stroke(); }
   }
   if (gesture && !gesture.target && gesture.moved) {
     const { x, y, endX, endY } = gesture;
     ctx.fillStyle = 'rgba(37,99,235,.08)'; ctx.strokeStyle = 'rgba(37,99,235,.6)';
     ctx.fillRect(x, y, endX - x, endY - y); ctx.strokeRect(x + .5, y + .5, endX - x, endY - y);
   }
-}
-function labelFor (h) {           // the original's label: the circle's velocity (offset / 50, in units)
-  const W = UNITS_H * view.aspect;
-  return ((h.hx - 0.5) * W / 50).toFixed(1) + ', ' + ((h.hy - 0.5) * UNITS_H / 50).toFixed(1);
+  if (!library.length && !pads.some(p => p.sampleId)) {
+    ctx.fillStyle = '#94a3b8'; ctx.font = '12px system-ui,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('No samples: Load Sample(s) or drop audio files', W / 2, H - 40);
+  }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }
 
 // ---------------------------------------------------------------- pointer
 let gesture = null;
 function point (e) { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
 function hit (x, y) {
-  for (let i = st.heads.length - 1; i >= 0; i--) {
-    const [hx, hy] = px(st.heads[i]);
-    if (Math.abs(x - hx) <= HANDLE / 2 + 1 && Math.abs(y - hy) <= HANDLE / 2 + 1) return st.heads[i];
+  for (let i = pads.length - 1; i >= 0; i--) {
+    const [hx, hy] = px(pads[i]);
+    if (Math.abs(x - hx) <= BOX / 2 + 2 && Math.abs(y - hy) <= BOX / 2 + 2) return pads[i];
   }
 }
-function dragHead (h, x, y) {
-  h.hx = Math.max(0, Math.min(1, x / view.w)); h.hy = Math.max(0, Math.min(1, y / view.h));
-  h.sx = h.sy = 1; h.label = labelFor(h);
-  post({ type: 'handle', i: st.heads.indexOf(h), hx: h.hx, hy: h.hy });
-  dirty = true;
+function movePad (p, x, y) {
+  const hx = Math.max(0, Math.min(1, x / view.w)), hy = snapHy(Math.max(0, Math.min(1, y / view.h)));
+  padField(p, { hx, hy, sx: 1, sy: 1 });
 }
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
+  closeMenu();
   const [x, y] = point(e), target = hit(x, y);
-  if (e.button === 2) {                                        // right-click: mute
-    if (target) {
-      const group = target.selected ? st.heads.filter(h => h.selected) : [target], m = !target.muted;
-      group.forEach(h => { h.muted = m; });
-      post({ type: 'heads', heads: st.heads.map(h => ({ muted: h.muted })) });
-      if (!ac) localProximity();
-      dirty = true;
-    }
-    return;
-  }
+  if (e.button === 2) { if (target) openMenu(target, x, y); return; }
   if (e.button !== 0) return;
   if (gesture) endGesture();
-  if (!playing && !ac) setPlaying(true);                       // the first touch starts the sound
+  if (!ac) setPlaying(true);                                   // the first touch starts the sound
   canvas.setPointerCapture(e.pointerId);
-  if (target && e.shiftKey) { target.selected = !target.selected; }
-  else if (!target && !e.shiftKey) st.heads.forEach(h => { h.selected = false; });
-  const sel = st.heads.filter(h => h.selected);
+  const add = e.shiftKey || e.ctrlKey || e.metaKey;
+  if (target) {
+    if (add) target.selected = !target.selected;
+    else if (!target.selected) pads.forEach(p => { p.selected = p === target; });
+    if (target.selected) primaryId = target.id;
+    // armed sound (just loaded or sampled), or the last one chosen for an empty pad (Lauki)
+    if (armedSampleId && getSample(armedSampleId)) { setPadSample(target, armedSampleId); toast('Pad ' + padNum(target) + ': ' + getSample(armedSampleId).name); armedSampleId = 0; }
+    else if (!target.sampleId && lastSampleId && getSample(lastSampleId)) setPadSample(target, lastSampleId);
+    refreshPanel();
+  } else if (!add) { pads.forEach(p => { p.selected = false; }); refreshPanel(); }
+  const sel = selectedPads();
   const group = target && target.selected && sel.length > 1
-    ? sel.filter(h => h !== target).map(h => ({ h, ox: h.hx * view.w - target.hx * view.w, oy: h.hy * view.h - target.hy * view.h })) : [];
+    ? sel.filter(p => p !== target && !p.locked).map(p => ({ p, ox: (p.hx - target.hx) * view.w, oy: (p.hy - target.hy) * view.h })) : [];
   const [tx, ty] = target ? px(target) : [0, 0];
-  gesture = { id: e.pointerId, x, y, endX: x, endY: y, target, group, ox: tx - x, oy: ty - y, moved: false, shift: e.shiftKey };
-  canvas.style.cursor = target ? 'grabbing' : 'crosshair';
+  gesture = { id: e.pointerId, x, y, endX: x, endY: y, target, group, ox: tx - x, oy: ty - y, moved: false, add, warned: false };
+  canvas.style.cursor = target ? (target.locked ? 'not-allowed' : 'grabbing') : 'crosshair';
 });
 canvas.addEventListener('pointermove', e => {
   const [x, y] = point(e);
-  if (!gesture) { canvas.style.cursor = hit(x, y) ? 'grab' : 'default'; return; }
+  if (!gesture) { const h = hit(x, y); canvas.style.cursor = h ? (h.locked ? 'pointer' : 'grab') : 'default'; return; }
   if (gesture.id !== e.pointerId) return;
-  if (!e.buttons) { endGesture(); return; }                    // lost pointerup
-  const g = gesture; g.endX = x; g.endY = y; g.moved = true;
+  if (!e.buttons) { endGesture(); return; }
+  const g = gesture;
+  if (!g.moved && Math.hypot(x - g.x, y - g.y) < 3) return;
+  g.endX = x; g.endY = y; g.moved = true;
   if (g.target) {
-    dragHead(g.target, x + g.ox, y + g.oy);
+    if (g.target.locked) { if (!g.warned) { toast('Pad ' + padNum(g.target) + ' is locked'); g.warned = true; } return; }
+    movePad(g.target, x + g.ox, y + g.oy);
     const [tx, ty] = px(g.target);
-    for (const { h, ox, oy } of g.group) dragHead(h, tx + ox, ty + oy);
+    for (const { p, ox, oy } of g.group) movePad(p, tx + ox, ty + oy);
   }
 });
 function endGesture () {
   const g = gesture; if (!g) return;
   if (!g.target && g.moved) {
     const x0 = Math.min(g.x, g.endX), x1 = Math.max(g.x, g.endX), y0 = Math.min(g.y, g.endY), y1 = Math.max(g.y, g.endY);
-    for (const h of st.heads) {
-      const [hx, hy] = px(h), inside = hx >= x0 && hx <= x1 && hy >= y0 && hy <= y1;
-      h.selected = g.shift ? h.selected || inside : inside;
+    for (const p of pads) {
+      const [hx, hy] = px(p), inside = hx >= x0 && hx <= x1 && hy >= y0 && hy <= y1;
+      p.selected = g.add ? p.selected || inside : inside;
     }
+    const sel = selectedPads(); if (sel.length && !sel.some(p => p.id === primaryId)) primaryId = sel[0].id;
+    refreshPanel();
   }
   gesture = null; canvas.style.cursor = 'default';
 }
 canvas.addEventListener('pointerup', e => { if (gesture && gesture.id === e.pointerId) endGesture(); });
 canvas.addEventListener('lostpointercapture', e => { if (gesture && gesture.id === e.pointerId) endGesture(); });
 
-// ---------------------------------------------------------------- panel
+// ---------------------------------------------------------------- pad menu (right-click)
+function openMenu (p, x, y) {
+  if (!p.selected) { pads.forEach(q => { q.selected = q === p; }); }
+  primaryId = p.id; refreshPanel();
+  const targets = () => selectedPads().length ? selectedPads() : [p];
+  const m = $('menu');
+  const items = [
+    ['Mute', p.muted, () => { const v = !p.muted; targets().forEach(q => padField(q, { muted: v })); }],
+    ['Reverse', p.reverse, () => { const v = !p.reverse; targets().forEach(q => padField(q, { reverse: v })); }],
+    ['Lock position', p.locked, () => { const v = !p.locked; targets().forEach(q => { q.locked = v; }); dirty = true; }],
+    null,
+    ['Clone', null, () => clonePads(targets())],
+    ['Kill', null, () => killPads(targets()), 'danger'],
+  ];
+  m.innerHTML = `<div class="head">PAD #${padNum(p)} · ${formatPitch(soundingSemitones(p))} · ${formatPan(padPan(p))}</div>`;
+  for (const it of items) {
+    if (!it) { const s = document.createElement('div'); s.className = 'msep'; m.appendChild(s); continue; }
+    const d = document.createElement('div');
+    d.className = 'item' + (it[1] ? ' on' : '') + (it[3] ? ' ' + it[3] : '');
+    d.textContent = it[0];
+    d.onclick = () => { it[2](); closeMenu(); refreshPanel(); };
+    m.appendChild(d);
+  }
+  m.style.display = 'block';
+  m.style.left = Math.min(x + 4, view.w - m.offsetWidth - 4) + 'px';
+  m.style.top = Math.min(y + 4, view.h - m.offsetHeight - 4) + 'px';
+}
+function closeMenu () { $('menu').style.display = 'none'; }
+document.addEventListener('pointerdown', e => { if (!$('menu').contains(e.target) && e.target !== canvas) closeMenu(); });
+
+// ---------------------------------------------------------------- panel helpers
+const controls = [];
 function slider (parent, key, label, min, max, step, fmt, tip) {
   const row = document.createElement('div'); row.className = 'row'; row.title = tip;
   row.innerHTML = `<label>${label}</label><input type="range" min="${min}" max="${max}" step="${step}"><span class="val"></span>`;
   const input = row.querySelector('input'), val = row.querySelector('.val');
-  const set = v => {
-    st.settings[key] = v;
-    if (key === 'pitchMin' && st.settings.pitchMax < v + 1) st.settings.pitchMax = Math.min(36, v + 1);
-    if (key === 'pitchMax' && st.settings.pitchMin > v - 1) st.settings.pitchMin = Math.max(-36, v - 1);
-    if (key === 'pitchMin' && v > 35) st.settings.pitchMin = 35;
-    if (key === 'pitchMax' && v < -35) st.settings.pitchMax = -35;
-    refresh(); pushParams(); dirty = true;
-  };
+  const set = v => { st.settings[key] = v; refresh(); pushParams(); dirty = true; };
   input.oninput = () => set(+input.value);
   input.ondblclick = () => set(DEFAULTS[key]);
   parent.appendChild(row);
@@ -979,17 +1229,276 @@ function seg (el, options, get, set) {
 function confirmButton (b, action) {          // first click: "Sure?" for 3 s, second click confirms
   const text = b.textContent, cls = b.className; let timer = null;
   b.onclick = () => {
+    if (b.disabled) return;
     if (timer) { clearTimeout(timer); timer = null; b.textContent = text; b.className = cls; action(); return; }
     b.textContent = 'Sure?'; b.className = cls.replace('danger', '') + ' armed';
     timer = setTimeout(() => { timer = null; b.textContent = text; b.className = cls; }, 3000);
   };
 }
-const controls = [];
-const ms = v => Math.round(v * 1000) + ' ms', pct = v => Math.round(v * 100) + ' %';
-slider($('grainSliders'), 'density', 'Density', 1, 100, 1, v => v + ' /s', 'Grains per second of a head at full size');
-slider($('grainSliders'), 'size', 'Grain size', 0.01, 0.5, 0.005, ms, 'Length of each grain');
-slider($('grainSliders'), 'spray', 'Spray', 0, 0.5, 0.005, ms, 'Random offset of each grain around the head');
-// Vertical Pitch Range: one slider with two thumbs (min, max), as in Lauki and Slicer.
+function refresh () {
+  controls.forEach(f => f());
+  $('vol').value = st.vol;
+  $('sessDel').disabled = st.session < 0;
+  $('panelBtn').textContent = st.panel ? 'Hide Panel' : 'Show Panel';
+  $('app').classList.toggle('nopanel', !st.panel);
+  refreshPanel();
+}
+
+// ---------------------------------------------------------------- PAD card
+const primary = () => { const p = getPad(primaryId); return p && p.selected ? p : selectedPads()[0] || null; };
+const targets = () => selectedPads();
+function refreshPanel () {
+  const p = primary(), sel = targets();
+  $('padCard').classList.toggle('disabled', !p);
+  $('padTitle').textContent = 'PAD #' + (p ? padNum(p) : '-');
+  $('padMulti').textContent = sel.length > 1 ? '+' + (sel.length - 1) : '';
+  const s = p && getSample(p.sampleId);
+  $('padSource').textContent = s ? s.name + ' · ' + (s.data.length / s.sr).toFixed(2) + 's' : p && p.pending ? 'missing: ' + p.pending : p ? 'no sample' : '';
+  $('padSource').style.display = p ? '' : 'none';
+  const tags = [];
+  if (p && playing && p.sampleId && !p.muted) tags.push(['LOOPING', 'green']);
+  if (p && p.reverse) tags.push(['REVERSE', 'violet']);
+  if (p && p.muted) tags.push(['MUTED', 'amber']);
+  if (p && p.locked) tags.push(['LOCKED', '']);
+  $('padTags').innerHTML = tags.map(([t, c]) => `<span class="tag ${c}">${t}</span>`).join('');
+  // sample menu: the primary pad's sample, else the last chosen
+  const m = $('sampleMenu'); m.innerHTML = '';
+  if (!library.length) m.add(new Option('No samples', 0));
+  else { if (p && !p.sampleId) m.add(new Option('— empty pad —', 0)); library.forEach(x => m.add(new Option(x.name, x.id))); }
+  m.value = String(p && p.sampleId ? p.sampleId : p ? 0 : lastSampleId || (library[0] ? library[0].id : 0));
+  if (m.selectedIndex < 0) m.selectedIndex = 0;
+  $('delBtn').disabled = !library.length; $('delAllBtn').disabled = !library.length;
+  $('padVol').value = p ? p.volDb : DEFAULT_VOL_DB;
+  $('padVolVal').textContent = p ? (p.volDb <= -60 ? '-∞ dB' : (p.volDb > 0 ? '+' : '') + p.volDb.toFixed(1) + ' dB') : '';
+  for (const [id, key] of [['revSeg', 'reverse'], ['muteSeg', 'muted'], ['lockSeg', 'locked']])
+    $(id).querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', !!(p && p[key]) === (i === 1)));
+  $('killBtn').disabled = $('cloneBtn').disabled = !sel.length;
+  drawRegion(); updateRegionLabels();
+}
+function padToggle (key) {
+  const seg = $(key + 'Seg');
+  seg.innerHTML = '<button>OFF</button><button>ON</button>';
+  const field = { rev: 'reverse', mute: 'muted', lock: 'locked' }[key];
+  seg.querySelectorAll('button').forEach((b, i) => b.onclick = () => {
+    for (const p of targets()) { if (field === 'locked') { p.locked = i === 1; dirty = true; } else padField(p, { [field]: i === 1 }); }
+    refreshPanel();
+  });
+}
+['rev', 'mute', 'lock'].forEach(padToggle);
+$('padVol').oninput = e => { const v = +e.target.value; targets().forEach(p => padField(p, { volDb: v })); refreshPanel(); };
+$('padVol').ondblclick = () => { targets().forEach(p => padField(p, { volDb: DEFAULT_VOL_DB })); refreshPanel(); };
+// Several selected pads take a new sound; they all keep looping with it (guide §3).
+$('sampleMenu').onchange = e => {
+  const id = +e.target.value; if (!id) return;
+  lastSampleId = id;
+  const t = targets();
+  t.forEach(p => setPadSample(p, id));
+  if (!t.length) toast(getSample(id).name + ': click a pad to give it this sound');
+  refreshPanel();
+};
+
+// ---------------------------------------------------------------- region (per pad, Slicer's RegionComponent)
+const region = { drag: null, x0: 0, orig: 0, span: 1, hover: false };
+const THUMB_W = 13;
+function regionGeom () { const c = $('region'); return { c, W: c.clientWidth, H: c.clientHeight }; }
+const regValueToX = (v, W) => v * (W - THUMB_W) + THUMB_W / 2;
+const regXToValue = (x, W) => (x - THUMB_W / 2) / Math.max(1, W - THUMB_W);
+function regionOf () { const p = primary(); return p ? [p.t0, p.t1] : [0, 1]; }
+function regionHit (x) {
+  const { W } = regionGeom(), [c0, c1] = regionOf();
+  const xs = regValueToX(c0, W), xe = regValueToX(c1, W);
+  const onS = Math.abs(x - xs) <= THUMB_W / 2, onE = Math.abs(x - xe) <= THUMB_W / 2;
+  if (onS && onE) return Math.abs(xe - xs) < 1 ? (c0 > 0.5 ? 'start' : 'end') : (x < (xs + xe) / 2 ? 'start' : 'end');
+  if (onS) return 'start';
+  if (onE) return 'end';
+  return x >= c0 * W && x <= c1 * W ? 'band' : null;
+}
+function setRegion (a, b) {               // every selected pad takes the region
+  for (const p of targets()) padField(p, { t0: a, t1: b });
+  drawRegion(); updateRegionLabels();
+}
+function drawRegion () {
+  const { c, W, H } = regionGeom(), dpr = window.devicePixelRatio || 1;
+  if (!W) return;
+  if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#f1f5f9'; g.fillRect(0, 0, W, H);
+  const p = primary(), s = p && getSample(p.sampleId);
+  if (!s) { g.fillStyle = '#cbd5e1'; g.fillRect(0, Math.floor(H / 2), W, 1); }
+  else {                                                   // 110 bars, violet -> pink -> orange
+    const grad = g.createLinearGradient(0, 0, W, 0);
+    grad.addColorStop(0, '#7c3aed'); grad.addColorStop(0.5, '#ec4899'); grad.addColorStop(1, '#f97316');
+    g.fillStyle = grad;
+    const bars = 110, bw = W / bars, cy = H / 2, pk = s.peaks;
+    for (let i = 0; i < bars; i++) {
+      let m = 0; const a = Math.floor(i / bars * pk.length), e = Math.floor((i + 1) / bars * pk.length);
+      for (let k = a; k < Math.max(e, a + 1); k++) if (pk[k] > m) m = pk[k];
+      const amp = Math.max(0.06, m) * H * 0.82;
+      g.fillRect(i * bw, cy - amp / 2, Math.max(1, bw - 0.6), amp);
+    }
+  }
+  const [c0, c1] = regionOf(), xs = c0 * W, xe = c1 * W;
+  g.fillStyle = 'rgba(15,23,42,.35)'; g.fillRect(0, 0, xs, H); g.fillRect(xe, 0, W - xe, H);
+  g.fillStyle = region.drag === 'band' ? 'rgba(37,99,235,.24)' : region.hover ? 'rgba(37,99,235,.2)' : 'rgba(59,130,246,.12)';
+  g.fillRect(xs, 0, xe - xs, H);
+  g.fillStyle = 'rgba(37,99,235,.45)'; g.fillRect(xs, 0, xe - xs, 1); g.fillRect(xs, H - 1, xe - xs, 1);
+  if (s && playing && !p.muted) { g.fillStyle = '#ef4444'; g.fillRect(xs + p.phase * (xe - xs), 0, 1.5, H); }   // the pad's playhead
+  for (const v of [c0, c1]) {
+    const x = regValueToX(v, W);
+    g.fillStyle = '#0f172a'; g.fillRect(x - THUMB_W / 2, 0, THUMB_W, H);
+    g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(x - THUMB_W / 2 + .5, .5, THUMB_W - 1, H - 1);
+  }
+  g.strokeStyle = '#cbd5e1'; g.strokeRect(.5, .5, W - 1, H - 1);
+}
+function updateRegionLabels () {
+  const p = primary(), s = p && getSample(p.sampleId), dur = s ? s.data.length / s.sr : 0, [c0, c1] = regionOf();
+  $('regIn').textContent = 'In ' + (c0 * dur).toFixed(2) + 's (' + Math.round(c0 * 100) + '%)';
+  $('regLen').textContent = 'Len: ' + ((c1 - c0) * dur).toFixed(2) + 's (' + Math.round((c1 - c0) * 100) + '%)';
+  $('regOut').textContent = 'Out ' + (c1 * dur).toFixed(2) + 's (' + Math.round(c1 * 100) + '%)';
+}
+{
+  const c = $('region'), q = v => Math.round(v * 1000) / 1000;
+  const rx = e => e.clientX - c.getBoundingClientRect().left;
+  c.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || !primary()) return;
+    region.drag = regionHit(rx(e)); if (!region.drag) return;
+    c.setPointerCapture(e.pointerId);
+    const [c0, c1] = regionOf(); region.x0 = rx(e); region.orig = c0; region.span = c1 - c0;
+    drawRegion();
+  });
+  c.addEventListener('pointermove', e => {
+    const x = rx(e), { W } = regionGeom();
+    if (!region.drag) {
+      const d = regionHit(x), band = d === 'band';
+      c.style.cursor = d === 'start' || d === 'end' ? 'ew-resize' : band ? 'grab' : 'default';
+      if (band !== region.hover) { region.hover = band; drawRegion(); }
+      return;
+    }
+    const [c0, c1] = regionOf();
+    if (region.drag === 'start') setRegion(Math.max(0, Math.min(c1 - MIN_CLIP_SPAN, q(regXToValue(x, W)))), c1);
+    else if (region.drag === 'end') setRegion(c0, Math.max(c0 + MIN_CLIP_SPAN, Math.min(1, q(regXToValue(x, W)))));
+    else { const ns = Math.max(0, Math.min(Math.max(0, 1 - region.span), region.orig + (x - region.x0) / Math.max(1, W))); setRegion(ns, ns + region.span); }
+  });
+  const end = () => { if (region.drag) { region.drag = null; drawRegion(); } };
+  c.addEventListener('pointerup', end);
+  c.addEventListener('lostpointercapture', end);
+  c.addEventListener('pointerleave', () => { if (!region.drag && region.hover) { region.hover = false; drawRegion(); } });
+  c.addEventListener('dblclick', e => { if (regionHit(rx(e)) === 'band') { setRegion(0, 1); toast('Region reset to the whole sample (0% – 100%).'); } });
+}
+$('fullBtn').onclick = () => { setRegion(0, 1); toast('Region reset to the whole sample (0% – 100%).'); };
+
+// ---------------------------------------------------------------- PAD CONTROL
+$('newBtn').onclick = () => {
+  const W = UNITS_H * view.aspect, a = Math.random() * 2 * Math.PI, r = PAD_GAP * (1 + Math.random());
+  const hx = 0.5 + Math.cos(a) * r / W, hy = 0.5 + Math.sin(a) * r / UNITS_H;
+  const s = getSample(lastSampleId) || library[0];
+  const p = createPad({ hx, hy, x: hx, y: hy, sampleId: s ? s.id : 0 });
+  if (p) { pads.forEach(q => { q.selected = q === p; }); primaryId = p.id; p.flash = p.ring = 1; refreshPanel(); dirty = true; }
+};
+$('killBtn').onclick = () => killPads(targets());
+$('cloneBtn').onclick = () => clonePads(targets());
+$('stopAllBtn').onclick = () => setPlaying(false);
+$('scrambleBtn').onclick = () => {
+  const sel = targets(), list = (sel.length ? sel : pads).filter(p => !p.locked);
+  if (!list.length) return;
+  let x0 = 0.08, x1 = 0.92, y0 = 0.08, y1 = 0.92;
+  if (sel.length > 1) { x0 = Math.min(...list.map(p => p.hx)); x1 = Math.max(...list.map(p => p.hx)); y0 = Math.min(...list.map(p => p.hy)); y1 = Math.max(...list.map(p => p.hy)); }
+  list.forEach(p => padField(p, { hx: x0 + Math.random() * (x1 - x0), hy: snapHy(y0 + Math.random() * (y1 - y0)), sx: 1, sy: 1 }));
+  toast(sel.length ? 'Scrambled the selected pads' : 'Scrambled every pad');
+};
+$('resetPosBtn').onclick = () => {
+  const sel = targets(), list = sel.length ? sel : pads;
+  list.forEach(p => { if (p.locked) return; const [hx, hy] = clusterPos(pads.indexOf(p), view.aspect); padField(p, { hx, hy, x: hx, y: hy, sx: 1, sy: 1 }); });
+  if (!ac) localProximity();
+  toast('Pads back together in the middle');
+};
+
+// ---------------------------------------------------------------- MOTION
+slider($('motionSliders'), 'speed', 'Speed', 0, 3, 0.05, v => v.toFixed(2) + '×', 'Speed of every circle');
+slider($('motionSliders'), 'floor', 'Floor', 0, 1, 0.01, v => Math.round(v * 100) + ' %', 'How loud a lone pad still is (0 = silent until another circle comes near)');
+seg($('edgeSeg'), [['Wrap', false], ['Bounce', true]], () => st.bounce, setBounce);
+seg($('freezeSeg'), [['OFF', false], ['ON', true]], () => st.freeze, setFreeze);
+function setBounce (v) { st.bounce = v; post({ type: 'set', key: 'bounce', value: v }); dirty = true; refresh(); }
+function setFreeze (v) { st.freeze = v; post({ type: 'set', key: 'freeze', value: v }); dirty = true; refresh(); }
+
+// ---------------------------------------------------------------- SAMPLING
+const SOURCES = ['Input', 'Circles output', 'Input + Circles output'];
+const sampler = { source: 1, thr: -61, into: false, state: 'idle', frames: 0, l: -Infinity, r: -Infinity };
+let sampChunks = [];
+SOURCES.forEach((s, i) => $('recSource').add(new Option(s, i)));
+function pushSampler () { post({ type: 'samplerSet', f: { source: sampler.source, thr: sampler.thr } }); }
+$('recSource').onchange = e => { if (sampler.state !== 'idle') return; sampler.source = +e.target.value; pushSampler(); refreshSampler(); dirty = true; };
+$('recThr').oninput = e => { sampler.thr = +e.target.value; pushSampler(); refreshSampler(); dirty = true; };
+seg($('intoSeg'), [['OFF', false], ['ON', true]], () => sampler.into, v => { sampler.into = v; dirty = true; refreshSampler(); });
+async function ensureInput () {
+  if (micNode) return true;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    micNode = ac.createMediaStreamSource(stream); micNode.connect(node);
+    return true;
+  } catch (err) { toast('No audio input: ' + err.message); return false; }
+}
+async function toggleSampling () {
+  if (sampler.state !== 'idle') { post({ type: 'samplerStop' }); return; }
+  if (!(await ensureAudio())) return;
+  if (sampler.source !== 1 && !(await ensureInput())) return;
+  sampChunks = []; sampler.state = 'starting'; pushSampler(); post({ type: 'samplerStart' }); refreshSampler();
+}
+function samplerLevel (l, r, frames) {
+  sampler.l = Math.max(toDb(l), sampler.l - 1.5); sampler.r = Math.max(toDb(r), sampler.r - 1.5); sampler.frames = frames;
+  drawRecMeter(); if (sampler.state === 'rec') refreshSampler();
+}
+function drawRecMeter () {
+  const c = $('recMeter'), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (!w) return;
+  if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const pos = db => Math.max(0, Math.min(1, (db + 60) / 66)) * w;
+  const bars = sampler.source === 0 ? [[sampler.l, 0, h]] : [[sampler.l, 0, h / 2 - 0.5], [sampler.r, h / 2 + 0.5, h / 2 - 0.5]];
+  for (const [v, y, bh] of bars) { g.fillStyle = '#e2e8f0'; g.fillRect(0, y, w, bh); g.fillStyle = v > 0 ? '#ef4444' : '#059669'; g.fillRect(0, y, pos(v), bh); }
+  if (sampler.thr > -61) { g.fillStyle = '#d97706'; g.fillRect(pos(sampler.thr) - 1, 0, 2, h); }
+}
+function refreshSampler () {
+  const s = sampler.state, b = $('recBadge');
+  b.className = 'badge' + (s === 'rec' ? ' on' : '');
+  b.style.color = s === 'rec' ? '#dc2626' : s === 'wait' || s === 'starting' ? '#d97706' : '';
+  b.style.borderColor = s === 'rec' ? '#dc2626' : s === 'wait' || s === 'starting' ? '#d97706' : '';
+  if (s === 'rec') { const t = sampler.frames / (ac ? ac.sampleRate : 48000); b.textContent = '● REC ' + Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0'); }
+  else b.textContent = s === 'wait' || s === 'starting' ? 'WAITING' : 'READY';
+  $('recBtn').textContent = s === 'idle' ? '● Sample (R)' : '■ Stop (R)';
+  $('recBtn').className = 'btn ' + (s === 'idle' ? 'dark' : 'recording');
+  $('recSource').value = sampler.source; $('recSource').disabled = s !== 'idle';
+  $('recThr').value = sampler.thr; $('recThrVal').textContent = sampler.thr <= -61 ? 'off' : sampler.thr + ' dB';
+  $('intoTag').textContent = sampler.into ? 'SELECTED PAD' : 'NEXT PAD CLICKED';
+  $('intoTag').className = 'tag' + (sampler.into ? ' violet' : '');
+  drawRecMeter();
+}
+function samplerDone (m) {
+  sampler.state = 'idle'; refreshSampler();
+  if (!m.recorded) { toast('Sampling stopped: nothing reached the Start at level'); return; }
+  const frames = sampChunks.reduce((a, c) => a + c[0].length, 0);
+  if (!frames) { toast('Nothing recorded'); return; }
+  const data = new Float32Array(frames); let o = 0;
+  for (const [l, r] of sampChunks) for (let i = 0; i < l.length; i++) data[o++] = (l[i] + r[i]) * 0.5;
+  let k = 1; while (library.some(s => s.name === 'rec-' + String(k).padStart(3, '0') + '.wav')) k++;
+  const item = addToLibrary({ name: 'rec-' + String(k).padStart(3, '0') + '.wav', data, sr: ac.sampleRate });
+  lastSampleId = item.id;
+  const t = targets(), dur = (frames / ac.sampleRate).toFixed(1) + ' s';
+  if (sampler.into && t.length) { t.forEach(p => setPadSample(p, item.id)); toast(item.name + ' (' + dur + ') → ' + t.length + ' selected pad(s)' + (m.why === 'limit' ? ' · 1-minute limit' : '')); }
+  else { armedSampleId = item.id; toast(item.name + ' (' + dur + ') added · click a pad to give it this sound' + (m.why === 'limit' ? ' · 1-minute limit' : '')); }
+  sampChunks = []; refreshPanel(); dirty = true;
+}
+$('recBtn').onclick = toggleSampling;
+
+// ---------------------------------------------------------------- SETTINGS
+PITCH_GRIDS.forEach(([, name], i) => $('gridMenu').add(new Option(name, i)));
+SCALES.forEach(([, name], i) => $('scaleMenu').add(new Option(name, i)));
+const GRID_TOASTS = ['Pitch grid off: pads move freely.', 'Pads snap to the cent marks.',
+                     "Every pad plays in the scale (root = each sample's own pitch).",
+                     'Every pad plays on the harmonic series of the lowest pitch of the range.'];
+$('gridMenu').onchange = e => { st.settings.grid = +e.target.value; pushParams(); refresh(); toast(GRID_TOASTS[st.settings.grid]); dirty = true; };
+$('scaleMenu').onchange = e => { st.settings.scale = +e.target.value; pushParams(); toast('Scale: ' + SCALES[st.settings.scale][1] + '.'); dirty = true; };
+controls.push(() => { $('gridMenu').value = st.settings.grid; $('scaleMenu').value = st.settings.scale; $('scaleMenu').disabled = st.settings.grid !== GRID_SCALE; });
 function setPitchRange (lo, hi, moved) {
   lo = Math.max(-36, Math.min(35, lo)); hi = Math.max(-35, Math.min(36, hi));
   if (hi < lo + 1) { if (moved === 'lo') hi = lo + 1; else lo = hi - 1; }
@@ -1005,152 +1514,15 @@ controls.push(() => {
   const f = $('pitchFill'), a = (lo + 36) / 72, b = (hi + 36) / 72;
   f.style.left = `calc(6px + (100% - 12px) * ${a})`; f.style.width = `calc((100% - 12px) * ${b - a})`;
 });
-// Region: Slicer's RegionComponent — overview of the whole sample, the part the app works on
-// between two handles; drag a handle, drag the band to shift both, double-click the band to reset.
-const region = { drag: null, x0: 0, orig: 0, span: 1, hover: false };
-const THUMB_W = 13;
-function regionGeom () { const c = $('region'); return { c, W: c.clientWidth, H: c.clientHeight }; }
-const regValueToX = (v, W) => v * (W - THUMB_W) + THUMB_W / 2;
-const regXToValue = (x, W) => (x - THUMB_W / 2) / Math.max(1, W - THUMB_W);
-function regionHit (x) {
-  const { W } = regionGeom(), c0 = st.settings.clipStart, c1 = st.settings.clipEnd;
-  const xs = regValueToX(c0, W), xe = regValueToX(c1, W);
-  const onS = Math.abs(x - xs) <= THUMB_W / 2, onE = Math.abs(x - xe) <= THUMB_W / 2;
-  if (onS && onE) return Math.abs(xe - xs) < 1 ? (c0 > 0.5 ? 'start' : 'end') : (x < (xs + xe) / 2 ? 'start' : 'end');
-  if (onS) return 'start';
-  if (onE) return 'end';
-  return x >= c0 * W && x <= c1 * W ? 'band' : null;
-}
-function setRegion (a, b) {
-  st.settings.clipStart = a; st.settings.clipEnd = b; pushParams(); dirty = true; drawRegion(); updateRegionLabels();
-}
-function drawRegion () {
-  const { c, W, H } = regionGeom(), dpr = window.devicePixelRatio || 1;
-  if (!W) return;
-  if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
-  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.fillStyle = '#f1f5f9'; g.fillRect(0, 0, W, H);
-  const s = currentSample();
-  if (!s || !s.peaks) { g.fillStyle = '#cbd5e1'; g.fillRect(0, Math.floor(H / 2), W, 1); }
-  else {                                                   // 110 bars, violet -> pink -> orange
-    const grad = g.createLinearGradient(0, 0, W, 0);
-    grad.addColorStop(0, '#7c3aed'); grad.addColorStop(0.5, '#ec4899'); grad.addColorStop(1, '#f97316');
-    g.fillStyle = grad;
-    const bars = 110, bw = W / bars, cy = H / 2, pk = s.peaks;
-    for (let i = 0; i < bars; i++) {
-      let m = 0; const a = Math.floor(i / bars * pk.length), e = Math.floor((i + 1) / bars * pk.length);
-      for (let k = a; k < Math.max(e, a + 1); k++) if (pk[k] > m) m = pk[k];
-      const amp = Math.max(0.06, m) * H * 0.82;
-      g.fillRect(i * bw, cy - amp / 2, Math.max(1, bw - 0.6), amp);
-    }
-  }
-  const c0 = st.settings.clipStart, c1 = st.settings.clipEnd, xs = c0 * W, xe = c1 * W;
-  g.fillStyle = 'rgba(15,23,42,.35)'; g.fillRect(0, 0, xs, H); g.fillRect(xe, 0, W - xe, H);
-  g.fillStyle = region.drag === 'band' ? 'rgba(37,99,235,.24)' : region.hover ? 'rgba(37,99,235,.2)' : 'rgba(59,130,246,.12)';
-  g.fillRect(xs, 0, xe - xs, H);
-  g.fillStyle = 'rgba(37,99,235,.45)'; g.fillRect(xs, 0, xe - xs, 1); g.fillRect(xs, H - 1, xe - xs, 1);
-  for (const v of [c0, c1]) {
-    const x = regValueToX(v, W);
-    g.fillStyle = '#0f172a'; g.fillRect(x - THUMB_W / 2, 0, THUMB_W, H);
-    g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(x - THUMB_W / 2 + .5, .5, THUMB_W - 1, H - 1);
-  }
-  g.strokeStyle = '#cbd5e1'; g.strokeRect(.5, .5, W - 1, H - 1);
-}
-function updateRegionLabels () {
-  const s = currentSample(), dur = s ? s.data.length / s.sr : 0, c0 = st.settings.clipStart, c1 = st.settings.clipEnd;
-  $('regIn').textContent = 'In ' + (c0 * dur).toFixed(2) + 's (' + Math.round(c0 * 100) + '%)';
-  $('regLen').textContent = 'Len: ' + ((c1 - c0) * dur).toFixed(2) + 's (' + Math.round((c1 - c0) * 100) + '%)';
-  $('regOut').textContent = 'Out ' + (c1 * dur).toFixed(2) + 's (' + Math.round(c1 * 100) + '%)';
-}
-{
-  const c = $('region'), q = v => Math.round(v * 1000) / 1000;
-  const px = e => e.clientX - c.getBoundingClientRect().left;
-  c.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return;
-    region.drag = regionHit(px(e)); if (!region.drag) return;
-    c.setPointerCapture(e.pointerId);
-    region.x0 = px(e); region.orig = st.settings.clipStart; region.span = st.settings.clipEnd - st.settings.clipStart;
-    if (region.drag !== 'band') c.dispatchEvent(new PointerEvent('pointermove', e));
-    drawRegion();
-  });
-  c.addEventListener('pointermove', e => {
-    const x = px(e), { W } = regionGeom();
-    if (!region.drag) {
-      const d = regionHit(x), band = d === 'band';
-      c.style.cursor = d === 'start' || d === 'end' ? 'ew-resize' : band ? 'grab' : 'default';
-      if (band !== region.hover) { region.hover = band; drawRegion(); }
-      return;
-    }
-    const c0 = st.settings.clipStart, c1 = st.settings.clipEnd;
-    if (region.drag === 'start') setRegion(Math.max(0, Math.min(c1 - MIN_CLIP_SPAN, q(regXToValue(x, W)))), c1);
-    else if (region.drag === 'end') setRegion(c0, Math.max(c0 + MIN_CLIP_SPAN, Math.min(1, q(regXToValue(x, W)))));
-    else {
-      const ns = Math.max(0, Math.min(Math.max(0, 1 - region.span), region.orig + (x - region.x0) / Math.max(1, W)));
-      setRegion(ns, ns + region.span);
-    }
-  });
-  const end = () => { if (region.drag) { region.drag = null; drawRegion(); } };
-  c.addEventListener('pointerup', end);
-  c.addEventListener('lostpointercapture', end);
-  c.addEventListener('pointerleave', () => { if (!region.drag && region.hover) { region.hover = false; drawRegion(); } });
-  c.addEventListener('dblclick', e => {
-    if (regionHit(px(e)) !== 'band') return;
-    setRegion(0, 1); toast('Region reset to the whole sample (0% – 100%).');
-  });
-  controls.push(() => { drawRegion(); updateRegionLabels(); });
-}
-// Background colour of the field (a swatch that opens the system colour picker).
 $('bgSwatch').onclick = () => { $('bgPicker').value = st.settings.background; $('bgPicker').click(); };
 $('bgPicker').oninput = e => { st.settings.background = e.target.value; refresh(); dirty = true; };
-controls.push(() => {
-  $('bgSwatch').firstChild.style.background = st.settings.background;
-  $('bgSwatch').title = 'Field colour ' + st.settings.background + '. Click to change it';
-});
-function setGuides (v) {
-  st.guides = v; refresh(); dirty = true;
-  toast(v ? 'Pitch grid, ruler and axis labels shown' : 'Pitch grid, ruler and axis labels hidden');
-}
+controls.push(() => { $('bgSwatch').firstChild.style.background = st.settings.background; $('bgSwatch').title = 'Field colour ' + st.settings.background + '. Click to change it'; });
+function setGuides (v) { st.guides = v; refresh(); dirty = true; toast(v ? 'Pitch grid, ruler and labels shown' : 'Pitch grid, ruler and labels hidden'); }
 $('guidesBtn').onclick = () => setGuides(!st.guides);
-controls.push(() => { $('guidesBtn').textContent = st.guides ? 'Hide Guides (G)' : 'Show Guides (G)';
-                      $('guidesBtn').classList.toggle('active', !st.guides); });
-slider($('grainSliders'), 'floor', 'Floor', 0, 1, 0.01, pct, 'How much a lone circle still plays (0 = silent until another one comes near)');
-slider($('grainSliders'), 'stereo', 'Stereo', 0, 1, 0.01, pct, 'How far the heads pan with their horizontal place');
-slider($('motionSliders'), 'speed', 'Speed', 0, 3, 0.05, v => v.toFixed(2) + '×', 'Speed of every circle');
-PITCH_GRIDS.forEach(([, name], i) => $('gridMenu').add(new Option(name, i)));
-SCALES.forEach(([, name], i) => $('scaleMenu').add(new Option(name, i)));
-const GRID_TOASTS = ['Pitch grid off: heads play at any pitch.',
-                     'Heads play on the cent marks.',
-                     "Every head plays in the scale (root = the sample's own pitch).",
-                     'Every head plays on the harmonic series of the lowest pitch of the range.'];
-$('gridMenu').onchange = e => { st.settings.grid = +e.target.value; pushParams(); refresh(); toast(GRID_TOASTS[st.settings.grid]); dirty = true; };
-$('scaleMenu').onchange = e => { st.settings.scale = +e.target.value; pushParams(); toast('Scale: ' + SCALES[st.settings.scale][1] + '.'); dirty = true; };
-controls.push(() => { $('gridMenu').value = st.settings.grid; $('scaleMenu').value = st.settings.scale;
-                      $('scaleMenu').disabled = st.settings.grid !== GRID_SCALE; });
-seg($('edgeSeg'), [['Wrap', false], ['Bounce', true]], () => st.bounce, setBounce);
-seg($('freezeSeg'), [['OFF', false], ['ON', true]], () => st.freeze, setFreeze);
-function setBounce (v) { st.bounce = v; post({ type: 'set', key: 'bounce', value: v }); dirty = true; refresh(); }
-function setFreeze (v) { st.freeze = v; post({ type: 'set', key: 'freeze', value: v }); dirty = true; refresh(); }
-function refresh () {
-  controls.forEach(f => f());
-  $('vol').value = st.vol;
-  $('sessDel').disabled = st.session < 0;
-  $('panelBtn').textContent = st.panel ? 'Hide Panel' : 'Show Panel';
-  $('app').classList.toggle('nopanel', !st.panel);
-}
-function refreshSampleMenu () {
-  const m = $('sampleMenu'); m.innerHTML = '';
-  library.forEach(s => { const o = document.createElement('option'); o.value = o.textContent = s.name; m.appendChild(o); });
-  m.value = currentSample() ? currentSample().name : '';
-}
-function refreshSessionMenu () {
-  const m = $('sessionMenu'); m.innerHTML = '';
-  const first = document.createElement('option');
-  first.textContent = st.sessions.length ? 'None selected' : 'No sessions'; first.value = -1; m.appendChild(first);
-  st.sessions.forEach((s, i) => { const o = document.createElement('option'); o.value = i; o.textContent = s.name; m.appendChild(o); });
-  m.value = st.session;
-  refresh();
-}
-$('sampleMenu').onchange = e => { st.sample = e.target.value; pushSample(); refresh(); dirty = true; };
+controls.push(() => { $('guidesBtn').textContent = st.guides ? 'Hide Guides (G)' : 'Show Guides (G)'; $('guidesBtn').classList.toggle('active', !st.guides); });
+seg($('xfadeSeg'), [['OFF', false], ['ON', true]], () => st.settings.loopXfade, v => { st.settings.loopXfade = v; pushParams(); dirty = true; });
+seg($('animSeg'), [['OFF', false], ['ON', true]], () => st.anim, v => { st.anim = v; dirty = true; });
+
 $('vol').oninput = e => { st.vol = +e.target.value; pushParams(); dirty = true; };
 $('play').onclick = () => setPlaying(!playing);
 $('rec').onclick = toggleRec;
@@ -1159,25 +1531,48 @@ $('help').onclick = e => { if (e.target === $('help')) $('help').classList.remov
 $('panelBtn').onclick = () => { st.panel = !st.panel; refresh(); requestAnimationFrame(resize); dirty = true; };
 $('meter').onclick = () => { meter.holdL = meter.holdR = -Infinity; };
 
-// ---------------------------------------------------------------- samples
+// ---------------------------------------------------------------- samples: load, delete
 $('loadBtn').onclick = () => $('fileSample').click();
 $('fileSample').onchange = e => { loadFiles([...e.target.files]); e.target.value = ''; };
 async function loadFiles (files) {
   const audio = files.filter(f => /\.(wav|aiff?|flac|ogg|mp3|m4a)$/i.test(f.name) || f.type.startsWith('audio/'));
   if (!audio.length) return;
-  const dec = new OfflineAudioContext(1, 1, 48000), failed = [];
-  let last = null;
+  const dec = new OfflineAudioContext(1, 1, 48000), failed = [], added = [];
   for (const f of audio) {
     try {
       const b = await dec.decodeAudioData(await f.arrayBuffer());
       const data = new Float32Array(b.length);
       for (let c = 0; c < b.numberOfChannels; c++) { const ch = b.getChannelData(c); for (let i = 0; i < b.length; i++) data[i] += ch[i] / b.numberOfChannels; }
-      addToLibrary({ name: f.name, data, sr: b.sampleRate }); last = f.name;
+      added.push(addToLibrary({ name: f.name, data, sr: b.sampleRate }));
     } catch { failed.push(f.name); }
   }
-  if (last) { st.sample = last; refreshSampleMenu(); pushSample(); refresh(); dirty = true; }
-  toast((last ? 'Loaded ' + (audio.length - failed.length) + ' sample(s)' : '') + (failed.length ? ' · could not read: ' + failed.join(', ') : ''));
+  if (added.length === 1) {               // one file: the selected pads, and the next pad clicked
+    const it = added[0]; lastSampleId = it.id; armedSampleId = it.id;
+    targets().forEach(p => setPadSample(p, it.id));
+    toast('Loaded ' + it.name + (targets().length ? ' → selected pad(s)' : '') + ' · the next pad you click takes it too');
+  } else if (added.length > 1) {          // several: in order to the pads with no sample
+    lastSampleId = added[added.length - 1].id;
+    const empty = pads.filter(p => !p.sampleId); let k = 0;
+    for (const p of empty) { if (k >= added.length) break; setPadSample(p, added[k++].id); }
+    toast('Loaded ' + added.length + ' samples' + (k ? ' · ' + k + ' given to empty pads' : ''));
+  }
+  if (failed.length) toast('Could not read: ' + failed.join(', '));
+  refreshPanel(); dirty = true;
 }
+function deleteSample (id) {
+  const s = getSample(id); if (!s) return;
+  library = library.filter(x => x !== s);
+  post({ type: 'unsample', id });
+  for (const p of pads) if (p.sampleId === id) padField(p, { sampleId: 0 });
+  if (lastSampleId === id) lastSampleId = library[0] ? library[0].id : 0;
+  if (armedSampleId === id) armedSampleId = 0;
+}
+confirmButton($('delBtn'), () => {
+  const p = primary(), id = p && p.sampleId ? p.sampleId : +$('sampleMenu').value;
+  const s = getSample(id); if (!s) return;
+  deleteSample(id); toast('Deleted ' + s.name + ' from the library'); refreshPanel(); dirty = true;
+});
+confirmButton($('delAllBtn'), () => { [...library].forEach(s => deleteSample(s.id)); toast('Library emptied'); refreshPanel(); dirty = true; });
 let dragDepth = 0;
 window.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; $('drop').classList.add('show'); });
 window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('drop').classList.remove('show'); } });
@@ -1192,76 +1587,80 @@ window.addEventListener('drop', e => {
 
 // ---------------------------------------------------------------- sessions
 function sessionData () {
-  return { app: 'Circles', schema: 1, version: VERSION, sample: currentSample() ? currentSample().name : '',
-           settings: (({ background, clipStart, clipEnd, ...rest }) => ({ ...rest, grid: PITCH_GRIDS[st.settings.grid][0], scale: SCALES[st.settings.scale][0] }))(st.settings),
-           clip: { start: st.settings.clipStart, end: st.settings.clipEnd },   // Slicer's session key
-           backgroundColor: st.settings.background, vol: st.vol, bounce: st.bounce, freeze: st.freeze,
-           heads: st.heads.map(h => ({ hx: +h.hx.toFixed(5), hy: +h.hy.toFixed(5), x: +h.x.toFixed(5), y: +h.y.toFixed(5),
-                                       sx: h.sx, sy: h.sy, muted: h.muted })) };
+  const { background, ...rest } = st.settings;
+  return { app: 'Circles', schema: 2, mode: 'pads', version: VERSION,
+           settings: { ...rest, grid: PITCH_GRIDS[rest.grid][0], scale: SCALES[rest.scale][0] },
+           backgroundColor: background, vol: st.vol, bounce: st.bounce, freeze: st.freeze,
+           samples: library.map(s => ({ name: s.name })),
+           pads: pads.map(p => ({ sample: getSample(p.sampleId) ? getSample(p.sampleId).name : p.pending || null,
+                                  hx: +p.hx.toFixed(5), hy: +p.hy.toFixed(5), x: +p.x.toFixed(5), y: +p.y.toFixed(5), sx: p.sx, sy: p.sy,
+                                  volDb: p.volDb, reverse: p.reverse, muted: p.muted, locked: p.locked, trim: [p.t0, p.t1] })) };
 }
 function applySession (d, quiet) {
   const s = { ...(d.settings || {}) };
-  if (typeof s.range === 'number') { s.pitchMin = -s.range; s.pitchMax = s.range; }       // first prototype
-  if (s.quantize === true && s.grid === undefined) { s.grid = 'scale'; s.scale = 'chromatic'; }
-  delete s.range; delete s.quantize;
   const gi = PITCH_GRIDS.findIndex(([id]) => id === s.grid), si = SCALES.findIndex(([id]) => id === s.scale);
-  s.grid = gi >= 0 ? gi : typeof s.grid === 'number' ? s.grid : GRID_OFF;
-  s.scale = si >= 0 ? si : typeof s.scale === 'number' ? clampScale(s.scale) : DEFAULT_SCALE;
+  s.grid = gi >= 0 ? gi : GRID_OFF; s.scale = si >= 0 ? si : DEFAULT_SCALE;
   if (/^#[0-9a-f]{6}$/i.test(d.backgroundColor || '')) s.background = d.backgroundColor.toLowerCase();
-  if (d.clip && typeof d.clip.start === 'number' && typeof d.clip.end === 'number') {
-    s.clipStart = Math.max(0, Math.min(1 - MIN_CLIP_SPAN, d.clip.start));
-    s.clipEnd = Math.max(s.clipStart + MIN_CLIP_SPAN, Math.min(1, d.clip.end));
-  }
-  st.settings = { ...DEFAULTS, ...s };
+  st.settings = { ...DEFAULTS, ...Object.fromEntries(Object.entries(s).filter(([k]) => k in DEFAULTS)) };
   if (typeof d.vol === 'number') st.vol = d.vol;
   st.bounce = !!d.bounce; st.freeze = !!d.freeze;
-  if (Array.isArray(d.heads) && d.heads.length === N_HEADS)
-    st.heads.forEach((h, i) => Object.assign(h, d.heads[i], { selected: false, label: '' }));
-  let missing = '';
-  if (d.sample) { if (library.some(s => s.name === d.sample)) st.sample = d.sample; else missing = d.sample; }
-  refreshSampleMenu(); refresh(); pushAll(); if (!ac) localProximity();
-  if (!quiet) toast('Session loaded' + (missing ? ' · missing sample: ' + missing + ' (load it and pick it in the menu)' : ''));
+  const missing = new Set();
+  if (Array.isArray(d.pads)) {
+    pads.forEach(p => post({ type: 'pad', i: p.slot, f: { active: false } }));
+    pads = []; nextPadId = 1;
+    for (const q of d.pads.slice(0, MAX_PADS)) {
+      const item = q.sample ? library.find(x => x.name === q.sample) : null;
+      if (q.sample && !item) missing.add(q.sample);
+      createPad({ hx: q.hx, hy: q.hy, x: q.x ?? q.hx, y: q.y ?? q.hy, sx: q.sx || 1, sy: q.sy || 1, volDb: q.volDb ?? DEFAULT_VOL_DB,
+                  reverse: !!q.reverse, muted: !!q.muted, locked: !!q.locked,
+                  t0: Array.isArray(q.trim) ? q.trim[0] : 0, t1: Array.isArray(q.trim) ? q.trim[1] : 1,
+                  sampleId: item ? item.id : 0, pending: item ? null : q.sample || null });
+    }
+    primaryId = pads[0] ? pads[0].id : -1; if (pads[0]) pads[0].selected = true;
+  } else if (!quiet) toast('A session of the granular version: only its settings were applied');
+  refresh(); pushAll(); if (!ac) localProximity();
+  if (!quiet) toast('Session loaded · ' + pads.length + ' pads' + (missing.size ? ' · missing: ' + [...missing].join(', ') + ' (they link when you load them)' : ''));
   dirty = true;
 }
-$('sessionMenu').onchange = e => {
-  st.session = +e.target.value;
-  if (st.session >= 0) applySession(st.sessions[st.session].data);
-  refresh(); dirty = true;
-};
-$('sessDel').onclick = () => {
-  if (st.session < 0) return;
-  st.sessions.splice(st.session, 1); st.session = -1; refreshSessionMenu(); dirty = true;
-};
+function refreshSessionMenu () {
+  const m = $('sessionMenu'); m.innerHTML = '';
+  m.add(new Option(st.sessions.length ? 'None selected' : 'No sessions', -1));
+  st.sessions.forEach((s, i) => m.add(new Option(s.name, i)));
+  m.value = st.session; refresh();
+}
+$('sessionMenu').onchange = e => { st.session = +e.target.value; if (st.session >= 0) applySession(st.sessions[st.session].data); refresh(); dirty = true; };
+$('sessDel').onclick = () => { if (st.session < 0) return; st.sessions.splice(st.session, 1); st.session = -1; refreshSessionMenu(); dirty = true; };
 $('sessSave').onclick = () => {
-  const data = sessionData(), base = (data.sample || 'none').replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '_');
-  const name = 'circles-' + base + '-' + stamp() + '.json';
+  const data = sessionData(), p = primary(), sname = p && getSample(p.sampleId) ? getSample(p.sampleId).name : library[0] ? library[0].name : 'none';
+  const name = 'circles-' + sname.replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '_') + '-' + stamp() + '.json';
   download(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), name);
-  st.sessions.push({ name, data }); st.session = st.sessions.length - 1;
-  refreshSessionMenu(); toast('Saved ' + name); dirty = true;
+  st.sessions.push({ name, data }); st.session = st.sessions.length - 1; refreshSessionMenu(); toast('Saved ' + name); dirty = true;
 };
 $('sessImport').onclick = () => $('fileSession').click();
 $('fileSession').onchange = e => { importSessions([...e.target.files]); e.target.value = ''; };
 async function importSessions (files) {
   const bad = []; let first = -1;
   for (const f of files) {
-    try {
-      const d = JSON.parse(await f.text());
-      if (d.app && d.app !== 'Circles') throw 0;
-      st.sessions.push({ name: f.name, data: d });
-      if (first < 0) first = st.sessions.length - 1;
-    } catch { bad.push(f.name); }
+    try { const d = JSON.parse(await f.text()); if (d.app && d.app !== 'Circles') throw 0; st.sessions.push({ name: f.name, data: d }); if (first < 0) first = st.sessions.length - 1; }
+    catch { bad.push(f.name); }
   }
-  if (first >= 0) { st.session = first; applySession(st.sessions[first].data, true); }
+  if (first >= 0) { st.session = first; applySession(st.sessions[first].data); }
   refreshSessionMenu();
-  toast((first >= 0 ? 'Imported ' + (files.length - bad.length) + ' session(s)' : '') + (bad.length ? ' · not Circles sessions: ' + bad.join(', ') : ''));
+  if (bad.length) toast('Not Circles sessions: ' + bad.join(', '));
   dirty = true;
 }
-confirmButton($('sessNew'), () => {
+confirmButton($('sessNew'), () => {             // Lauki: empty pads and default settings; the library stays
   st.settings = { ...DEFAULTS }; st.bounce = false; st.freeze = false;
-  st.heads = clusterHeads(view.aspect).map((h, i) => ({ ...h, color: COLORS[i] }));
-  st.session = -1; refreshSessionMenu(); pushAll(); localProximity(); toast('New session'); dirty = true;
+  pads.forEach(p => post({ type: 'pad', i: p.slot, f: { active: false } })); pads = []; nextPadId = 1;
+  for (let k = 0; k < 8; k++) { const [hx, hy] = clusterPos(k, view.aspect); createPad({ hx, hy, x: hx, y: hy }); }
+  primaryId = pads[0].id; pads[0].selected = true;
+  st.session = -1; refreshSessionMenu(); pushAll(); localProximity(); toast('New session: empty pads (click one to give it the last sample)'); dirty = true;
 });
-confirmButton($('sessReset'), () => { st.settings = { ...DEFAULTS }; refresh(); pushParams(); toast('Settings back to default'); dirty = true; });
+confirmButton($('sessReset'), () => {           // parameters, settings and pad layout back; sounds and samples stay
+  st.settings = { ...DEFAULTS }; st.bounce = false; st.freeze = false;
+  pads.forEach((p, k) => { const [hx, hy] = clusterPos(k, view.aspect); padField(p, { hx, hy, x: hx, y: hy, sx: 1, sy: 1, volDb: DEFAULT_VOL_DB, reverse: false, muted: false }); p.locked = false; });
+  refresh(); pushAll(); if (!ac) localProximity(); toast('Settings and pad layout back to default');
+});
 
 // ---------------------------------------------------------------- keys, toast, persistence
 window.addEventListener('keydown', e => {
@@ -1269,10 +1668,16 @@ window.addEventListener('keydown', e => {
   const k = e.key;
   if (k === ' ') { e.preventDefault(); if (!e.repeat) setBounce(!st.bounce); return; }
   if (e.target.matches('select') || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (k === 'Escape') { if ($('help').classList.contains('show')) $('help').classList.remove('show'); else setPlaying(false); }
+  if (k === 'Escape') {
+    if ($('menu').style.display === 'block') closeMenu();
+    else if ($('help').classList.contains('show')) $('help').classList.remove('show');
+    else setPlaying(false);
+  }
   else if (k === 'h' || k === 'H' || k === '?') $('help').classList.toggle('show');
   else if (k === 'f' || k === 'F') setFreeze(!st.freeze);
   else if (k === 'g' || k === 'G') setGuides(!st.guides);
+  else if (k === 'r' || k === 'R') { if (!e.repeat) toggleSampling(); }
+  else if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); killPads(targets()); }
 });
 let toastTimer = null;
 function toast (text) {
@@ -1283,8 +1688,8 @@ function toast (text) {
 let dirty = false;
 function persist () {
   try {
-    localStorage.setItem('circles.state', JSON.stringify({ ...sessionData(), guides: st.guides, panel: st.panel,
-                                                           sessions: st.sessions, session: st.session }));
+    localStorage.setItem('circles.pads.state', JSON.stringify({ ...sessionData(), guides: st.guides, panel: st.panel, anim: st.anim,
+      sessions: st.sessions, session: st.session, sampler: { source: sampler.source, thr: sampler.thr, into: sampler.into } }));
   } catch {}
   dirty = false;
 }
@@ -1292,26 +1697,29 @@ setInterval(() => { if (dirty || playing) persist(); }, 1000);
 window.addEventListener('pagehide', persist);
 
 // ---------------------------------------------------------------- start
-addToLibrary(builtInTexture());
+builtInSounds().forEach(addToLibrary);
+lastSampleId = library[0].id;
 resize();
-st.heads = clusterHeads(view.aspect).map((h, i) => ({ ...h, color: COLORS[i] }));
+defaultPads();
 try {
-  const saved = JSON.parse(localStorage.getItem('circles.state') || 'null');
-  if (saved && saved.app === 'Circles') {
+  const saved = JSON.parse(localStorage.getItem('circles.pads.state') || 'null');
+  if (saved && saved.app === 'Circles' && Array.isArray(saved.pads)) {
     applySession(saved, true);
-    st.guides = saved.guides !== false; st.panel = saved.panel !== false;
+    st.guides = saved.guides !== false; st.panel = saved.panel !== false; st.anim = saved.anim !== false;
     st.sessions = Array.isArray(saved.sessions) ? saved.sessions : []; st.session = saved.session ?? -1;
+    if (saved.sampler) Object.assign(sampler, { source: saved.sampler.source ?? 1, thr: saved.sampler.thr ?? -61, into: !!saved.sampler.into });
   }
 } catch {}
-st.sample = st.sample || library[0].name;
-refreshSampleMenu(); refreshSessionMenu(); localProximity();
+refreshSessionMenu(); refreshSampler(); localProximity();
 requestAnimationFrame(resize);
 new ResizeObserver(resize).observe($('field'));
-st.heads.forEach(h => { if (Math.abs(h.hx - 0.5) > 0.03 || Math.abs(h.hy - 0.5) > 0.03) h.label = labelFor(h); });
-function frame () {
-  for (const h of st.heads) h.flash *= 0.85;
+let lastFrame = performance.now();
+function frame (now) {
+  const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
+  for (const p of pads) { p.flash = Math.max(0, p.flash - dt / 0.14); p.ring = Math.max(0, p.ring - dt / 0.42); }
   if (!ac) localProximity();
   draw(); drawMeter();
+  if (playing && primary()) drawRegion();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
