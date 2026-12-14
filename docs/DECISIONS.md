@@ -7,9 +7,15 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
 ## The idea (v0.2.0, branch `pads`): every box is a looping pad
 - Every square is a Lauki pad with its own sample. Unlike Lauki, pads are never triggered: while the
   transport plays, every pad loops its region all the time. The circles do the mixing.
-- Square position = Lauki's: x = pan (-1..1, equal power), y = pitch (Vertical Pitch Range, ±12 default).
-  The same offset from the centre is also the circle's velocity, as in the original Circles.
-- Circle size (200 - distance to the nearest circle) = pad volume: `gain = vol(dB) * d / 200`, smoothed
+- Square position = Lauki's: x = pan (-1..1, equal power), y = pitch (Vertical Pitch Range, ±12 default,
+  snapped by the grid). It no longer moves the circle.
+- Each square has a handle (a dot on a stalk) that sets its circle's velocity, the local version of the
+  original's "offset from the centre": direction = angle, speed = 0.6 x (length - 20) units/s, length
+  20..100 units (20 = on the ring = still), times the global Speed. Default handles reproduce the
+  original start (away from the centre, 0.3 x offset). Moving a handle resets the bounce direction.
+- Global Reach (MOTION, 40..600 units, default 200 as the original): diameter = reach - nearest distance,
+  volume = d / reach.
+- Circle size (reach - distance to the nearest circle) = pad volume: `gain = vol(dB) * d / reach`, smoothed
   (~20 ms). No circle, no sound (owner): there is no floor level in this version. Muted pads go to 0. A pad that is silent keeps its playhead where it is.
 - Dragging a square moves it at once (no Move mode); it snaps on y with the grid (Lauki's snapNormY),
   with dashed guides and the formatPitch · formatPan label. Locked pads do not move (toast).
@@ -26,7 +32,7 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
   pre-roll, 1-minute limit, rec-NNN.wav, Into selected). Recordings are mixed to mono like every sample.
 - SETTINGS: Loop crossfade (5 ms equal power, at most 10 % of the region) and Pad animation as in Lauki,
   but only the red playhead: Lauki's colour fill over each cycle showed the same thing, owner dropped it.
-  Sessions schema 2 (`mode: "pads"`): samples by name, pads with position,
+  Sessions schema 2 (`mode: "pads"`): samples by name, pads with position, handle (`ha` radians, `hm` units),
   circle position and direction, volDb, reverse, muted, locked, trim; missing samples link by name.
 - Six built-in loopable sounds (drone, plucks, wind, bells, pulse, glass) on 8 pads in a cluster.
 - Not done: MIDI (nothing to trigger; could map notes to mute/unmute later), per-pad loop crossfade length.

@@ -256,13 +256,14 @@
   <h4>THE IDEA</h4>
   <p>Every square is a <b>pad</b> that loops a sound, as in Lauki. Its place sets how it sounds: left ↔ right = stereo pan
      (−1 to +1), bottom ↔ top = pitch (the Vertical Pitch Range, ±12 semitones by default).</p>
-  <p>Every pad also has a <b>circle</b>, as in the original Circles: the farther the square is from the centre of the field, the
-     faster its circle travels in that direction. A circle grows when another circle comes near it, and <b>its size is the pad's
-     volume</b>: lone circles fade away, meetings bring their pads up. All pads loop all the time; the circles do the mixing.</p>
+  <p>Every pad also has a <b>circle</b>, as in the original Circles. The small <b>handle</b> on a stalk around each square sets
+     its circle's direction and speed: the farther the dot from the square, the faster; on the square's edge the circle stays still.
+     A circle grows when another circle comes within <b>Reach</b>, and <b>its size is the pad's volume</b>: with no circle there is
+     no sound. All pads loop all the time; the circles do the mixing.</p>
   <h4>GET STARTED</h4>
   <ul>
     <li>Press <b>Play</b> (or click anywhere on the field). The pads start with the built-in sounds.</li>
-    <li>Drag a square away from the centre: its pitch and pan change at once, and its circle starts to travel.</li>
+    <li>Drag a square: its pitch (up / down, on the grid) and pan (left / right) change at once. Drag its handle to send its circle travelling.</li>
     <li>Load your own sounds with <b>Load Sample(s)</b> or by dropping files. One file goes to the selected pad(s) and to the next pad
         you click; several files go, in order, to the pads that have no sample.</li>
   </ul>
@@ -279,7 +280,9 @@
   </ul>
   <h4>MOTION</h4>
   <ul>
-    <li><b>Speed</b> of every circle. A pad with no circle (no other circle near it) is silent.</li>
+    <li>Drag a square's handle around it to aim its circle; pull it out for speed, push it to the square's edge to stop it.</li>
+    <li><b>Speed</b> of every circle; <b>Reach</b>: how close two circles must be to grow (the original: 200, with the field 600 high).
+        A pad with no circle is silent.</li>
     <li>Circles leave on one side and come back on the other, or bounce on the edges (<kbd>Space</kbd>). <kbd>F</kbd> freezes them.</li>
   </ul>
   <h4>SAMPLING</h4>
@@ -367,8 +370,7 @@ function quantisePitch (grid, scale, st, lo, hi, centsStep) {
 'use strict';
 const MAX_PADS = 32;
 const UNITS_H = 600;      // field height in units (the original's stage height)
-const MAX_D = 200;        // original: diameter = 200 - distance to the nearest circle
-const SPEED_K = 0.3;      // original: dx = offset/50 px per frame at 15 fps -> 0.3 * offset per second
+const HANDLE_K = 0.6;     // circle speed in units per second per unit of handle length (Speed 1x)
 const SNAP = 6;           // floats per pad in the snapshot
 
 class Engine {
@@ -376,11 +378,11 @@ class Engine {
     this.sr = sr;
     this.aspect = 4 / 3;
     this.bounce = false; this.freeze = false; this.playing = false;
-    this.p = { speed:1, pitchMin:-12, pitchMax:12, grid:0, scale:6, loopXfade:false, vol:0.8 };
+    this.p = { speed:1, reach:200, pitchMin:-12, pitchMax:12, grid:0, scale:6, loopXfade:false, vol:0.8 };
     this.samples = new Map();             // id -> { data: Float32Array (mono), sr }
     this.pads = [];
     for (let i = 0; i < MAX_PADS; i++)
-      this.pads.push({ active:false, hx:.5, hy:.5, x:.5, y:.5, sx:1, sy:1, d:0, prox:0, pg:0,
+      this.pads.push({ active:false, hx:.5, hy:.5, ha:0, hm:0, x:.5, y:.5, sx:1, sy:1, d:0, prox:0, pg:0,
                        sample:0, t0:0, t1:1, reverse:false, muted:false, vol:0.85, pos:-1, env:0, starts:0 });
     this.gain = 0;                        // master start/stop fade (30 ms)
     this.fadeStep = 1 / (0.03 * sr);
@@ -395,15 +397,16 @@ class Engine {
   setPad (i, f) {
     const pd = this.pads[i], oldSample = pd.sample, wasActive = pd.active;
     Object.assign(pd, f);
-    if (f.hx !== undefined || f.hy !== undefined) { if (f.sx === undefined) { pd.sx = 1; pd.sy = 1; } }
+    if ((f.ha !== undefined || f.hm !== undefined) && f.sx === undefined) { pd.sx = 1; pd.sy = 1; }   // a new heading
     if ((f.sample !== undefined && f.sample !== oldSample) || (f.active && !wasActive)) this.restart(pd);
     if (f.reverse !== undefined) pd.env = Math.min(pd.env, 0.0);   // declick the turn
   }
   move (dt) {
-    const k = SPEED_K * this.p.speed * dt;
+    // The handle of each square is its circle's velocity: direction ha, length hm (units).
+    const k = HANDLE_K * this.p.speed * dt, Wu = UNITS_H * this.aspect;
     if (!this.freeze) for (const h of this.pads) {
       if (!h.active) continue;
-      let x = h.x + (h.hx - 0.5) * k * h.sx, y = h.y + (h.hy - 0.5) * k * h.sy;
+      let x = h.x + Math.cos(h.ha) * h.hm * k * h.sx / Wu, y = h.y + Math.sin(h.ha) * h.hm * k * h.sy / UNITS_H;
       if (this.bounce) {
         if (x <= 0 || x >= 1) { x = Math.min(1, Math.max(0, x)); h.sx = -h.sx; }
         if (y <= 0 || y >= 1) { y = Math.min(1, Math.max(0, y)); h.sy = -h.sy; }
@@ -414,14 +417,14 @@ class Engine {
       h.x = x; h.y = y;
     }
     // Proximity in units of the field height: the circle's size is the pad's volume.
-    const W = UNITS_H * this.aspect, H = UNITS_H;
+    const W = UNITS_H * this.aspect, H = UNITS_H, reach = Math.max(1, this.p.reach);
     for (const h of this.pads) {
       if (!h.active) continue;
-      let nearest = MAX_D;
+      let nearest = reach;
       for (const o of this.pads)
         if (o !== h && o.active) nearest = Math.min(nearest, Math.hypot((h.x - o.x) * W, (h.y - o.y) * H));
-      h.d = MAX_D - nearest;
-      h.prox = h.muted ? 0 : h.d / MAX_D;          // no circle, no sound
+      h.d = reach - nearest;                     // the original: diameter = 200 - distance to the nearest circle
+      h.prox = h.muted ? 0 : h.d / reach;          // no circle, no sound
     }
   }
   process (L, R, n) {
@@ -595,9 +598,10 @@ registerProcessor('circles-engine', CirclesProcessor);
 <script>
 'use strict';
 const VERSION = '0.2.0';
-const MAX_PADS = 32, UNITS_H = 600, MAX_D = 200, BOX = 24, SNAP = 6;
+const MAX_PADS = 32, UNITS_H = 600, BOX = 24, SNAP = 6;
+const HANDLE_R0 = 20, HANDLE_MAX = 80;   // units: the handle's ring (speed 0) and its longest reach past it
 const COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#be123c', '#0891b2', '#65a30d', '#db2777'];
-const DEFAULTS = { speed:1, pitchMin:-12, pitchMax:12, grid:GRID_OFF, scale:DEFAULT_SCALE,
+const DEFAULTS = { speed:1, reach:200, pitchMin:-12, pitchMax:12, grid:GRID_OFF, scale:DEFAULT_SCALE,
                    loopXfade:false, background:'#ffffff' };
 const DEFAULT_VOL_DB = -1.4, MIN_CLIP_SPAN = 0.01, PAD_GAP = 32;   // units between pads in the start cluster
 const $ = id => document.getElementById(id);
@@ -688,10 +692,15 @@ function clusterPos (k, aspect) {    // the original's start: 4 per row around t
   const row = Math.floor(k / cols), col = k % cols;
   return [0.5 + ((col - 1.5) * PAD_GAP) / W, 0.5 + ((row - 0.5) * PAD_GAP) / UNITS_H];
 }
+// Default heading: away from the centre, as fast as the original's square at that place (0.3 * offset / s).
+function clusterHandle (hx, hy, aspect) {
+  const dx = (hx - 0.5) * UNITS_H * aspect, dy = (hy - 0.5) * UNITS_H;
+  return { ha: Math.atan2(dy, dx), hm: Math.min(HANDLE_MAX, Math.hypot(dx, dy) * 0.5) };
+}
 function freeSlot () { for (let s = 0; s < MAX_PADS; s++) if (!pads.some(p => p.slot === s)) return s; return -1; }
 function createPad (props) {
   if (pads.length >= MAX_PADS) { toast('Up to ' + MAX_PADS + ' pads'); return null; }
-  const p = { id: nextPadId++, slot: freeSlot(), sampleId: 0, pending: null, hx: .5, hy: .5, x: .5, y: .5, sx: 1, sy: 1,
+  const p = { id: nextPadId++, slot: freeSlot(), sampleId: 0, pending: null, hx: .5, hy: .5, ha: 0, hm: 0, x: .5, y: .5, sx: 1, sy: 1,
               volDb: DEFAULT_VOL_DB, reverse: false, muted: false, locked: false, t0: 0, t1: 1,
               d: 0, pg: 0, phase: 0, starts: 0, flash: 0, ring: 0, selected: false, ...props };
   pads.push(p);
@@ -699,7 +708,7 @@ function createPad (props) {
   return p;
 }
 function pushPad (p, all) {
-  const f = all ? { active: true, hx: p.hx, hy: p.hy, x: p.x, y: p.y, sx: p.sx, sy: p.sy, sample: p.sampleId, t0: p.t0, t1: p.t1,
+  const f = all ? { active: true, hx: p.hx, hy: p.hy, ha: p.ha, hm: p.hm, x: p.x, y: p.y, sx: p.sx, sy: p.sy, sample: p.sampleId, t0: p.t0, t1: p.t1,
                     reverse: p.reverse, muted: p.muted, vol: dbToGain(p.volDb) } : {};
   post({ type: 'pad', i: p.slot, f });
 }
@@ -709,7 +718,7 @@ function engineFields (f) {
   for (const k in f) {
     if (k === 'volDb') o.vol = dbToGain(f.volDb);
     else if (k === 'sampleId') o.sample = f.sampleId;
-    else if (['hx', 'hy', 'x', 'y', 'sx', 'sy', 't0', 't1', 'reverse', 'muted'].includes(k)) o[k] = f[k];
+    else if (['hx', 'hy', 'ha', 'hm', 'x', 'y', 'sx', 'sy', 't0', 't1', 'reverse', 'muted'].includes(k)) o[k] = f[k];
   }
   return o;
 }
@@ -729,7 +738,7 @@ function killPads (list) {
 function clonePads (list) {
   const made = [];
   for (const p of list) {
-    const c = createPad({ sampleId: p.sampleId, pending: p.pending, volDb: p.volDb, reverse: p.reverse, muted: p.muted, t0: p.t0, t1: p.t1,
+    const c = createPad({ sampleId: p.sampleId, pending: p.pending, ha: p.ha, hm: p.hm, volDb: p.volDb, reverse: p.reverse, muted: p.muted, t0: p.t0, t1: p.t1,
                           hx: Math.min(1, p.hx + (BOX + 6) / view.w), hy: p.hy, x: Math.min(1, p.hx + (BOX + 6) / view.w), y: p.hy });
     if (!c) break;
     made.push(c);
@@ -742,7 +751,7 @@ function defaultPads () {
   pads = []; nextPadId = 1;
   for (let k = 0; k < 8; k++) {
     const [hx, hy] = clusterPos(k, view.aspect), s = library[k % Math.max(1, library.length)];
-    createPad({ hx, hy, x: hx, y: hy, sampleId: s ? s.id : 0 });
+    createPad({ hx, hy, x: hx, y: hy, ...clusterHandle(hx, hy, view.aspect), sampleId: s ? s.id : 0 });
   }
   primaryId = pads[0].id; pads[0].selected = true;
 }
@@ -821,9 +830,9 @@ function onEngine (m) {
 function localProximity () {
   const W = UNITS_H * view.aspect;
   for (const h of pads) {
-    let nearest = MAX_D;
+    let nearest = st.settings.reach;
     for (const o of pads) if (o !== h) nearest = Math.min(nearest, Math.hypot((h.x - o.x) * W, (h.y - o.y) * UNITS_H));
-    h.d = MAX_D - nearest;
+    h.d = st.settings.reach - nearest;
   }
 }
 
@@ -1089,7 +1098,27 @@ function draw () {
     if (p.locked) { ctx.fillStyle = '#64748b'; ctx.fillRect(x0 + b - 6, y0 + 2, 4, 4); }       // lock mark
     if (p.muted) { ctx.strokeStyle = '#94a3b8'; ctx.beginPath(); ctx.moveTo(x0 + 3, y0 + b - 3); ctx.lineTo(x0 + b - 3, y0 + 3); ctx.stroke(); }
   }
-  if (gesture && !gesture.target && gesture.moved) {
+  // velocity handles: a stalk from the square's edge to a dot; length past the ring = circle speed
+  for (const p of pads) {
+    const [x, y] = px(p), [hx, hy] = handlePx(p), c = Math.cos(p.ha), s = Math.sin(p.ha);
+    const e = BOX / 2 / Math.max(Math.abs(c), Math.abs(s));           // where the stalk leaves the square
+    const active = gesture && gesture.handle === p;
+    ctx.strokeStyle = colorOf(p); ctx.lineWidth = active ? 2 : 1.25; ctx.globalAlpha = p.hm > 0 ? 0.9 : 0.45;
+    ctx.beginPath(); ctx.moveTo(x + c * e, y + s * e); ctx.lineTo(hx, hy); ctx.stroke();
+    ctx.fillStyle = p.hm > 0 ? colorOf(p) : '#fff';
+    ctx.beginPath(); ctx.arc(hx, hy, active ? 5.5 : 4.5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.lineWidth = 1;
+  }
+  if (gesture && gesture.handle && gesture.moved) {
+    const p = gesture.handle, [hx, hy] = handlePx(p);
+    let deg = Math.round(-p.ha * 180 / Math.PI); if (deg < 0) deg += 360;
+    const t = p.hm > 0 ? 'Circle speed ' + Math.round(p.hm / HANDLE_MAX * 100) + '% · ' + deg + '°' : 'Circle still';
+    ctx.font = '11px ' + mono;
+    const tw = ctx.measureText(t).width + 12, lx = Math.min(W - tw - 4, hx + 10), ly = Math.max(4, hy - 26);
+    ctx.fillStyle = 'rgba(15,23,42,.88)'; ctx.beginPath(); ctx.roundRect(lx, ly, tw, 18, 3); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, lx + 6, ly + 9.5);
+  }
+  if (gesture && !gesture.target && !gesture.handle && gesture.moved) {
     const { x, y, endX, endY } = gesture;
     ctx.fillStyle = 'rgba(37,99,235,.08)'; ctx.strokeStyle = 'rgba(37,99,235,.6)';
     ctx.fillRect(x, y, endX - x, endY - y); ctx.strokeRect(x + .5, y + .5, endX - x, endY - y);
@@ -1112,17 +1141,37 @@ function hit (x, y) {
 }
 function movePad (p, x, y) {
   const hx = Math.max(0, Math.min(1, x / view.w)), hy = snapHy(Math.max(0, Math.min(1, y / view.h)));
-  padField(p, { hx, hy, sx: 1, sy: 1 });
+  padField(p, { hx, hy });
+}
+function handlePx (p) {
+  const u = view.h / UNITS_H, [x, y] = px(p), L = (HANDLE_R0 + p.hm) * u;
+  return [x + Math.cos(p.ha) * L, y + Math.sin(p.ha) * L];
+}
+function hitHandle (x, y) {
+  for (let i = pads.length - 1; i >= 0; i--) { const [hx, hy] = handlePx(pads[i]); if (Math.hypot(x - hx, y - hy) <= 8) return pads[i]; }
+}
+function aimHandle (p, x, y) {        // the dot follows the pointer around its square
+  const u = view.h / UNITS_H, [cx, cy] = px(p), dx = (x - cx) / u, dy = (y - cy) / u, L = Math.hypot(dx, dy);
+  const f = { hm: Math.max(0, Math.min(HANDLE_MAX, L - HANDLE_R0)) };
+  if (L > 2) f.ha = Math.atan2(dy, dx);
+  padField(p, f);
 }
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
   closeMenu();
-  const [x, y] = point(e), target = hit(x, y);
-  if (e.button === 2) { if (target) openMenu(target, x, y); return; }
+  const [x, y] = point(e), handle = hitHandle(x, y), target = handle ? null : hit(x, y);
+  if (e.button === 2) { if (target || handle) openMenu(target || handle, x, y); return; }
   if (e.button !== 0) return;
   if (gesture) endGesture();
   if (!ac) setPlaying(true);                                   // the first touch starts the sound
   canvas.setPointerCapture(e.pointerId);
+  if (handle) {
+    if (!handle.selected) pads.forEach(p => { p.selected = p === handle; });
+    primaryId = handle.id; refreshPanel();
+    gesture = { id: e.pointerId, x, y, endX: x, endY: y, handle, moved: false };
+    canvas.style.cursor = 'grabbing';
+    return;
+  }
   const add = e.shiftKey || e.ctrlKey || e.metaKey;
   if (target) {
     if (add) target.selected = !target.selected;
@@ -1142,12 +1191,13 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('pointermove', e => {
   const [x, y] = point(e);
-  if (!gesture) { const h = hit(x, y); canvas.style.cursor = h ? (h.locked ? 'pointer' : 'grab') : 'default'; return; }
+  if (!gesture) { const h = hitHandle(x, y) || hit(x, y); canvas.style.cursor = h ? (h.locked && !hitHandle(x, y) ? 'pointer' : 'grab') : 'default'; return; }
   if (gesture.id !== e.pointerId) return;
   if (!e.buttons) { endGesture(); return; }
   const g = gesture;
   if (!g.moved && Math.hypot(x - g.x, y - g.y) < 3) return;
   g.endX = x; g.endY = y; g.moved = true;
+  if (g.handle) { aimHandle(g.handle, x, y); return; }
   if (g.target) {
     if (g.target.locked) { if (!g.warned) { toast('Pad ' + padNum(g.target) + ' is locked'); g.warned = true; } return; }
     movePad(g.target, x + g.ox, y + g.oy);
@@ -1157,7 +1207,7 @@ canvas.addEventListener('pointermove', e => {
 });
 function endGesture () {
   const g = gesture; if (!g) return;
-  if (!g.target && g.moved) {
+  if (!g.target && !g.handle && g.moved) {
     const x0 = Math.min(g.x, g.endX), x1 = Math.max(g.x, g.endX), y0 = Math.min(g.y, g.endY), y1 = Math.max(g.y, g.endY);
     for (const p of pads) {
       const [hx, hy] = px(p), inside = hx >= x0 && hx <= x1 && hy >= y0 && hy <= y1;
@@ -1388,7 +1438,7 @@ $('newBtn').onclick = () => {
   const W = UNITS_H * view.aspect, a = Math.random() * 2 * Math.PI, r = PAD_GAP * (1 + Math.random());
   const hx = 0.5 + Math.cos(a) * r / W, hy = 0.5 + Math.sin(a) * r / UNITS_H;
   const s = getSample(lastSampleId) || library[0];
-  const p = createPad({ hx, hy, x: hx, y: hy, sampleId: s ? s.id : 0 });
+  const p = createPad({ hx, hy, x: hx, y: hy, ha: a, hm: 10 + Math.random() * 25, sampleId: s ? s.id : 0 });
   if (p) { pads.forEach(q => { q.selected = q === p; }); primaryId = p.id; p.flash = p.ring = 1; refreshPanel(); dirty = true; }
 };
 $('killBtn').onclick = () => killPads(targets());
@@ -1410,7 +1460,8 @@ $('resetPosBtn').onclick = () => {
 };
 
 // ---------------------------------------------------------------- MOTION
-slider($('motionSliders'), 'speed', 'Speed', 0, 3, 0.05, v => v.toFixed(2) + '×', 'Speed of every circle');
+slider($('motionSliders'), 'speed', 'Speed', 0, 3, 0.05, v => v.toFixed(2) + '×', 'Speed of every circle (each handle sets its own)');
+slider($('motionSliders'), 'reach', 'Reach', 40, 600, 5, v => v.toFixed(0), 'How far every circle reaches, in units of the field (height = 600). Two circles closer than this grow and sound; the original: 200');
 seg($('edgeSeg'), [['Wrap', false], ['Bounce', true]], () => st.bounce, setBounce);
 seg($('freezeSeg'), [['OFF', false], ['ON', true]], () => st.freeze, setFreeze);
 function setBounce (v) { st.bounce = v; post({ type: 'set', key: 'bounce', value: v }); dirty = true; refresh(); }
@@ -1588,7 +1639,7 @@ function sessionData () {
            backgroundColor: background, vol: st.vol, bounce: st.bounce, freeze: st.freeze,
            samples: library.map(s => ({ name: s.name })),
            pads: pads.map(p => ({ sample: getSample(p.sampleId) ? getSample(p.sampleId).name : p.pending || null,
-                                  hx: +p.hx.toFixed(5), hy: +p.hy.toFixed(5), x: +p.x.toFixed(5), y: +p.y.toFixed(5), sx: p.sx, sy: p.sy,
+                                  hx: +p.hx.toFixed(5), hy: +p.hy.toFixed(5), ha: +p.ha.toFixed(4), hm: +p.hm.toFixed(2), x: +p.x.toFixed(5), y: +p.y.toFixed(5), sx: p.sx, sy: p.sy,
                                   volDb: p.volDb, reverse: p.reverse, muted: p.muted, locked: p.locked, trim: [p.t0, p.t1] })) };
 }
 function applySession (d, quiet) {
@@ -1606,7 +1657,7 @@ function applySession (d, quiet) {
     for (const q of d.pads.slice(0, MAX_PADS)) {
       const item = q.sample ? library.find(x => x.name === q.sample) : null;
       if (q.sample && !item) missing.add(q.sample);
-      createPad({ hx: q.hx, hy: q.hy, x: q.x ?? q.hx, y: q.y ?? q.hy, sx: q.sx || 1, sy: q.sy || 1, volDb: q.volDb ?? DEFAULT_VOL_DB,
+      createPad({ hx: q.hx, hy: q.hy, ...(typeof q.hm === 'number' ? { ha: q.ha || 0, hm: q.hm } : clusterHandle(q.hx, q.hy, view.aspect)), x: q.x ?? q.hx, y: q.y ?? q.hy, sx: q.sx || 1, sy: q.sy || 1, volDb: q.volDb ?? DEFAULT_VOL_DB,
                   reverse: !!q.reverse, muted: !!q.muted, locked: !!q.locked,
                   t0: Array.isArray(q.trim) ? q.trim[0] : 0, t1: Array.isArray(q.trim) ? q.trim[1] : 1,
                   sampleId: item ? item.id : 0, pending: item ? null : q.sample || null });
@@ -1647,13 +1698,13 @@ async function importSessions (files) {
 confirmButton($('sessNew'), () => {             // Lauki: empty pads and default settings; the library stays
   st.settings = { ...DEFAULTS }; st.bounce = false; st.freeze = false;
   pads.forEach(p => post({ type: 'pad', i: p.slot, f: { active: false } })); pads = []; nextPadId = 1;
-  for (let k = 0; k < 8; k++) { const [hx, hy] = clusterPos(k, view.aspect); createPad({ hx, hy, x: hx, y: hy }); }
+  for (let k = 0; k < 8; k++) { const [hx, hy] = clusterPos(k, view.aspect); createPad({ hx, hy, x: hx, y: hy, ...clusterHandle(hx, hy, view.aspect) }); }
   primaryId = pads[0].id; pads[0].selected = true;
   st.session = -1; refreshSessionMenu(); pushAll(); localProximity(); toast('New session: empty pads (click one to give it the last sample)'); dirty = true;
 });
 confirmButton($('sessReset'), () => {           // parameters, settings and pad layout back; sounds and samples stay
   st.settings = { ...DEFAULTS }; st.bounce = false; st.freeze = false;
-  pads.forEach((p, k) => { const [hx, hy] = clusterPos(k, view.aspect); padField(p, { hx, hy, x: hx, y: hy, sx: 1, sy: 1, volDb: DEFAULT_VOL_DB, reverse: false, muted: false }); p.locked = false; });
+  pads.forEach((p, k) => { const [hx, hy] = clusterPos(k, view.aspect); padField(p, { hx, hy, x: hx, y: hy, sx: 1, sy: 1, ...clusterHandle(hx, hy, view.aspect), volDb: DEFAULT_VOL_DB, reverse: false, muted: false }); p.locked = false; });
   refresh(); pushAll(); if (!ac) localProximity(); toast('Settings and pad layout back to default');
 });
 
