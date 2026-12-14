@@ -61,6 +61,20 @@
   .seg button:first-child { border-radius:3px 0 0 3px }
   .seg button:last-child { border-radius:0 3px 3px 0 }
   .seg button.on { color:#fff; background:var(--green); border-color:var(--green) }
+  .sep { border-top:1px solid var(--sep); margin:8px -8px }
+  .dual { position:relative; height:22px; margin:0 -2px }
+  .dual input { position:absolute; left:0; right:0; top:0; width:100%; margin:0; height:22px; background:none;
+                pointer-events:none; -webkit-appearance:none; appearance:none; accent-color:var(--dark) }
+  .dual input::-webkit-slider-thumb { pointer-events:auto; -webkit-appearance:none; width:13px; height:13px; border-radius:50%;
+                                      background:var(--dark); border:2px solid #fff; box-shadow:0 0 0 1px var(--dark); cursor:pointer }
+  .dual input::-moz-range-thumb { pointer-events:auto; width:11px; height:11px; border-radius:50%; background:var(--dark);
+                                  border:2px solid #fff; box-shadow:0 0 0 1px var(--dark); cursor:pointer }
+  .dual .track { position:absolute; left:6px; right:6px; top:10px; height:3px; border-radius:2px; background:var(--border2) }
+  .dual .fill { position:absolute; top:10px; height:3px; border-radius:2px; background:var(--dark) }
+  .scale3 { display:flex; justify-content:space-between; font:9px var(--mono); color:var(--muted) }
+  .swatch { width:28px; height:20px; border:1px solid var(--border); border-radius:3px; background:#fff; padding:2px; cursor:pointer; flex:none }
+  .swatch span { display:block; width:100%; height:100%; border-radius:1.5px }
+  .btn.active { color:#fff; background:var(--blue); border-color:var(--blue) }
   .hint { font-size:11px; color:var(--faint); margin:4px 0 0 }
   #toast { position:absolute; left:50%; top:14px; transform:translateX(-50%); background:var(--dark); color:#fff;
            font-size:12px; padding:6px 12px; border-radius:4px; opacity:0; transition:opacity .25s; pointer-events:none;
@@ -113,15 +127,12 @@
     <div class="card">
       <h3>GRAINS</h3>
       <div id="grainSliders"></div>
-      <div class="row"><label style="width:auto">Grid</label><select id="gridMenu" style="flex:none;width:84px" title="What the heads' pitch sticks to. Scale and Harmonic keep every head on the grid."></select>
-        <select id="scaleMenu" title="Scale for the Scale grid. Its root is the sample's own pitch (0 st)."></select></div>
     </div>
     <div class="card">
       <h3>MOTION</h3>
       <div id="motionSliders"></div>
       <div class="row"><label>Edges (Space)</label><div class="seg" id="edgeSeg"></div></div>
       <div class="row"><label>Freeze (F)</label><div class="seg" id="freezeSeg"></div></div>
-      <div class="row"><label>Guides (G)</label><div class="seg" id="guideSeg"></div></div>
     </div>
     <div class="card">
       <h3>SETTINGS &amp; SESSIONS</h3>
@@ -140,6 +151,25 @@
                 title="Start from scratch: heads back together in the middle, default settings (keeps the samples)">new session</button>
         <button class="btn danger small" id="sessReset" style="width:104px"
                 title="Back to the default settings (keeps the heads, the samples and the session list)">reset to default</button>
+      </div>
+      <div class="sep"></div>
+      <div class="row" style="margin:0"><label style="width:auto;flex:1">Vertical Pitch Range</label>
+        <span id="pitchVal" style="font:10px var(--mono);color:var(--text2)"></span></div>
+      <div class="dual" title="Bottom = minimum, Top = maximum. Double-click: reset to +/-12 st">
+        <div class="track"></div><div class="fill" id="pitchFill"></div>
+        <input type="range" id="pitchLo" min="-36" max="36" step="1"><input type="range" id="pitchHi" min="-36" max="36" step="1">
+      </div>
+      <div class="scale3"><span>-36</span><span>0 st</span><span>+36</span></div>
+      <div class="row" style="margin-top:6px"><label style="width:auto">Grid</label>
+        <select id="gridMenu" style="flex:none;width:92px" title="What the heads' pitch sticks to. Scale and Harmonic keep every head on the grid."></select>
+        <select id="scaleMenu" title="Scale for the Scale grid. Its root is the sample's own pitch (0 st)."></select></div>
+      <div class="sep"></div>
+      <div class="row" style="margin:0">
+        <div style="flex:1;display:flex;align-items:center;gap:8px"><label style="width:auto">Background</label>
+          <button class="swatch" id="bgSwatch"><span></span></button>
+          <input type="color" id="bgPicker" style="position:absolute;opacity:0;width:0;height:0;pointer-events:none"></div>
+        <button class="btn small" id="guidesBtn" style="flex:1;height:22px"
+                title="Show or hide the pitch grid, the ruler and the axis labels (G)">Hide Guides (G)</button>
       </div>
     </div>
   </aside>
@@ -173,11 +203,12 @@
   <ul>
     <li><b>Density</b>: grains per second of a head at full size. <b>Grain size</b>: length of each grain.</li>
     <li><b>Spray</b>: random offset of each grain around the head's place.</li>
-    <li><b>Pitch min / max</b>: transposition at the bottom and top edges (−36 to +36 st; double-click a slider to reset it).</li>
+    <li><b>Vertical Pitch Range</b>: the pitch at the bottom and top edges (−36 to +36 st; double-click to reset to ±12).</li>
     <li><b>Grid</b>: what the pitch sticks to. Off = free; Cents = the tick marks on the left; Scale = the notes of the chosen
         scale (its root is the sample's own pitch, 0 st); Harmonic = the harmonic series (h1, h2, h3…) of the lowest pitch
         of the range. The circles keep moving freely: only the pitch of their grains is put on the grid.
         <kbd>G</kbd> shows or hides the grid, the ruler and the axis labels.</li>
+    <li>These live in <b>SETTINGS &amp; SESSIONS</b>, with <b>Background</b> (the field's colour, saved with the session).</li>
     <li><b>Floor</b>: how much a lone circle still plays (0 = silent until another comes near).</li>
     <li><b>Stereo</b>: how far the heads pan with their horizontal place.</li>
   </ul>
@@ -443,7 +474,7 @@ const VERSION = '0.1.0';
 const N_HEADS = 8, UNITS_H = 600, MAX_D = 200, HANDLE = 15;
 const COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#be123c', '#0891b2', '#65a30d', '#db2777'];
 const DEFAULTS = { density:20, size:0.12, spray:0.02, pitchMin:-12, pitchMax:12, grid:GRID_OFF, scale:DEFAULT_SCALE,
-                   floor:0.1, stereo:0.6, speed:1 };
+                   floor:0.1, stereo:0.6, speed:1, background:'#ffffff' };
 const $ = id => document.getElementById(id);
 
 // ---------------------------------------------------------------- state
@@ -550,7 +581,10 @@ function ensureAudio () {
   return audioStarting;
 }
 function pushSample () { const s = currentSample(); if (s) post({ type: 'sample', data: s.data, sr: s.sr }); }
-function pushParams () { post({ type: 'params', p: { ...st.settings, vol: st.vol, centsStep: pitchStepCents() } }); }
+function pushParams () {             // the background is UI only: it never goes to the engine
+  const { background, ...p } = st.settings;
+  post({ type: 'params', p: { ...p, vol: st.vol, centsStep: pitchStepCents() } });
+}
 function pushHeads () {
   post({ type: 'heads', heads: st.heads.map(h => ({ hx: h.hx, hy: h.hy, x: h.x, y: h.y, sx: h.sx, sy: h.sy, muted: h.muted })) });
 }
@@ -760,7 +794,7 @@ function gridLayer () {
 }
 function draw () {
   const W = view.w, H = view.h, u = H / UNITS_H;   // px per unit
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = st.settings.background; ctx.fillRect(0, 0, W, H);
   // the sample, across the field
   const s = currentSample();
   if (s && s.peaks) {
@@ -929,8 +963,36 @@ const ms = v => Math.round(v * 1000) + ' ms', pct = v => Math.round(v * 100) + '
 slider($('grainSliders'), 'density', 'Density', 1, 100, 1, v => v + ' /s', 'Grains per second of a head at full size');
 slider($('grainSliders'), 'size', 'Grain size', 0.01, 0.5, 0.005, ms, 'Length of each grain');
 slider($('grainSliders'), 'spray', 'Spray', 0, 0.5, 0.005, ms, 'Random offset of each grain around the head');
-slider($('grainSliders'), 'pitchMin', 'Pitch min', -36, 36, 1, v => fmtSt(v) + ' st', 'Pitch at the bottom edge (double-click: -12)');
-slider($('grainSliders'), 'pitchMax', 'Pitch max', -36, 36, 1, v => fmtSt(v) + ' st', 'Pitch at the top edge (double-click: +12)');
+// Vertical Pitch Range: one slider with two thumbs (min, max), as in Lauki and Slicer.
+function setPitchRange (lo, hi, moved) {
+  lo = Math.max(-36, Math.min(35, lo)); hi = Math.max(-35, Math.min(36, hi));
+  if (hi < lo + 1) { if (moved === 'lo') hi = lo + 1; else lo = hi - 1; }
+  st.settings.pitchMin = lo; st.settings.pitchMax = hi; refresh(); pushParams(); dirty = true;
+}
+$('pitchLo').oninput = e => setPitchRange(+e.target.value, st.settings.pitchMax, 'lo');
+$('pitchHi').oninput = e => setPitchRange(st.settings.pitchMin, +e.target.value, 'hi');
+for (const id of ['pitchLo', 'pitchHi']) $(id).ondblclick = () => setPitchRange(-12, 12);
+controls.push(() => {
+  const lo = st.settings.pitchMin, hi = st.settings.pitchMax;
+  $('pitchLo').value = lo; $('pitchHi').value = hi;
+  $('pitchVal').textContent = fmtSt(lo) + ' → ' + fmtSt(hi) + ' st';
+  const f = $('pitchFill'), a = (lo + 36) / 72, b = (hi + 36) / 72;
+  f.style.left = `calc(6px + (100% - 12px) * ${a})`; f.style.width = `calc((100% - 12px) * ${b - a})`;
+});
+// Background colour of the field (a swatch that opens the system colour picker).
+$('bgSwatch').onclick = () => { $('bgPicker').value = st.settings.background; $('bgPicker').click(); };
+$('bgPicker').oninput = e => { st.settings.background = e.target.value; refresh(); dirty = true; };
+controls.push(() => {
+  $('bgSwatch').firstChild.style.background = st.settings.background;
+  $('bgSwatch').title = 'Field colour ' + st.settings.background + '. Click to change it';
+});
+function setGuides (v) {
+  st.guides = v; refresh(); dirty = true;
+  toast(v ? 'Pitch grid, ruler and axis labels shown' : 'Pitch grid, ruler and axis labels hidden');
+}
+$('guidesBtn').onclick = () => setGuides(!st.guides);
+controls.push(() => { $('guidesBtn').textContent = st.guides ? 'Hide Guides (G)' : 'Show Guides (G)';
+                      $('guidesBtn').classList.toggle('active', !st.guides); });
 slider($('grainSliders'), 'floor', 'Floor', 0, 1, 0.01, pct, 'How much a lone circle still plays (0 = silent until another one comes near)');
 slider($('grainSliders'), 'stereo', 'Stereo', 0, 1, 0.01, pct, 'How far the heads pan with their horizontal place');
 slider($('motionSliders'), 'speed', 'Speed', 0, 3, 0.05, v => v.toFixed(2) + '×', 'Speed of every circle');
@@ -946,7 +1008,6 @@ controls.push(() => { $('gridMenu').value = st.settings.grid; $('scaleMenu').val
                       $('scaleMenu').disabled = st.settings.grid !== GRID_SCALE; });
 seg($('edgeSeg'), [['Wrap', false], ['Bounce', true]], () => st.bounce, setBounce);
 seg($('freezeSeg'), [['OFF', false], ['ON', true]], () => st.freeze, setFreeze);
-seg($('guideSeg'), [['OFF', false], ['ON', true]], () => st.guides, v => { st.guides = v; dirty = true; });
 function setBounce (v) { st.bounce = v; post({ type: 'set', key: 'bounce', value: v }); dirty = true; refresh(); }
 function setFreeze (v) { st.freeze = v; post({ type: 'set', key: 'freeze', value: v }); dirty = true; refresh(); }
 function refresh () {
@@ -1012,7 +1073,8 @@ window.addEventListener('drop', e => {
 // ---------------------------------------------------------------- sessions
 function sessionData () {
   return { app: 'Circles', schema: 1, version: VERSION, sample: currentSample() ? currentSample().name : '',
-           settings: { ...st.settings, grid: PITCH_GRIDS[st.settings.grid][0], scale: SCALES[st.settings.scale][0] }, vol: st.vol, bounce: st.bounce, freeze: st.freeze,
+           settings: (({ background, ...rest }) => ({ ...rest, grid: PITCH_GRIDS[st.settings.grid][0], scale: SCALES[st.settings.scale][0] }))(st.settings),
+           backgroundColor: st.settings.background, vol: st.vol, bounce: st.bounce, freeze: st.freeze,
            heads: st.heads.map(h => ({ hx: +h.hx.toFixed(5), hy: +h.hy.toFixed(5), x: +h.x.toFixed(5), y: +h.y.toFixed(5),
                                        sx: h.sx, sy: h.sy, muted: h.muted })) };
 }
@@ -1024,6 +1086,7 @@ function applySession (d, quiet) {
   const gi = PITCH_GRIDS.findIndex(([id]) => id === s.grid), si = SCALES.findIndex(([id]) => id === s.scale);
   s.grid = gi >= 0 ? gi : typeof s.grid === 'number' ? s.grid : GRID_OFF;
   s.scale = si >= 0 ? si : typeof s.scale === 'number' ? clampScale(s.scale) : DEFAULT_SCALE;
+  if (/^#[0-9a-f]{6}$/i.test(d.backgroundColor || '')) s.background = d.backgroundColor.toLowerCase();
   st.settings = { ...DEFAULTS, ...s };
   if (typeof d.vol === 'number') st.vol = d.vol;
   st.bounce = !!d.bounce; st.freeze = !!d.freeze;
@@ -1084,7 +1147,7 @@ window.addEventListener('keydown', e => {
   if (k === 'Escape') { if ($('help').classList.contains('show')) $('help').classList.remove('show'); else setPlaying(false); }
   else if (k === 'h' || k === 'H' || k === '?') $('help').classList.toggle('show');
   else if (k === 'f' || k === 'F') setFreeze(!st.freeze);
-  else if (k === 'g' || k === 'G') { st.guides = !st.guides; refresh(); dirty = true; }
+  else if (k === 'g' || k === 'G') setGuides(!st.guides);
 });
 let toastTimer = null;
 function toast (text) {

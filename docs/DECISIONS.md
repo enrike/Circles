@@ -13,6 +13,8 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
   Size drives the head: `amp = floor + (1 - floor) * d / 200`; grains per second = density * amp,
   grain gain ∝ amp. Lone circles go quiet, meetings bloom.
 - Pan follows x (`stereo` amount). Grain level is normalised by sqrt(density * size).
+- SETTINGS & SESSIONS card as in Lauki and Slicer (guide §3): sessions; Vertical Pitch Range + Grid;
+  Background swatch | Hide Guides (G). Background stored in the session as `backgroundColor` (Lauki's key).
 - Pitch grid as in Lauki and Slicer (guide §3, "Pitch grid"): Off / Cents / Scale / Harmonic, same
   scales and ids, same ruler and lines (G), Pitch min / max (-36..+36, default ±12). Adaptation: the
   circles travel and are never dropped on the pitch axis, so the grid acts on the pitch of the grains,
