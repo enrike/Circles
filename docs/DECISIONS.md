@@ -62,7 +62,13 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
   volume, playhead, 3 ms start envelope and the smoothed circle gain; `Sampler` is Lauki's
   SampleRecorder simplified. The node has one input for the sampling source, never sent to the output.
   Commands: `pad` (slot + changed fields), `sample` / `unsample`, `params`, `set`, `sampler*`, `rec`.
-  Snapshot per pad: x, y, d, gain, phase, starts.
+  Snapshot per pad: x, y, d, gain, phase, starts, sx, sy, in one Float32Array reused by the engine
+  (no allocation per snapshot).
+- From Slicer v0.4.1's review: the UI redraws the field, the meters and the region only when something
+  changed (nothing while stopped and frozen); per-frame drawing allocates nothing; the master gain ramps
+  per sample only while it moves; files over 30 minutes (or 2 GB) are refused with a toast, decode and
+  memory failures too; a drag cut from outside (H, Esc, Help, the window losing focus) ends cleanly
+  (JUCE: endChangeGesture for each gesture begun).
 - `Engine` (inside the `<script type="text/worklet">`) is the future `dsp/Engine`: no DOM, fixed
   pools (8 heads, 512 grains, 1024-point Hann table), xorshift RNG, sample-accurate grain starts.
   It runs on the audio thread and owns the motion (guide §6), so motion works with the editor closed.

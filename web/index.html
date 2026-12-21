@@ -371,7 +371,7 @@ function quantisePitch (grid, scale, st, lo, hi, centsStep) {
 const MAX_PADS = 32;
 const UNITS_H = 600;      // field height in units (the original's stage height)
 const HANDLE_K = 0.6;     // circle speed in units per second per unit of handle length (Speed 1x)
-const SNAP = 6;           // floats per pad in the snapshot
+const SNAP = 8;           // floats per pad in the snapshot: x, y, d, gain, phase, starts, sx, sy
 
 class Engine {
   constructor (sr) {
@@ -470,7 +470,11 @@ class Engine {
       pd.pos = pos; pd.pg = pg; pd.env = env;
     }
     const target = this.playing ? 1 : 0;
-    for (let i = 0; i < n; i++) {
+    if (this.gain === target) {                         // settled: a plain multiply
+      const g = target * p.vol;
+      if (g === 0) { L.fill(0); R.fill(0); }
+      else for (let i = 0; i < n; i++) { L[i] = Math.tanh(L[i] * g); R[i] = Math.tanh(R[i] * g); }
+    } else for (let i = 0; i < n; i++) {                // 30 ms ramp, per sample, only while it moves
       if (this.gain < target) this.gain = Math.min(target, this.gain + this.fadeStep);
       else if (this.gain > target) this.gain = Math.max(target, this.gain - this.fadeStep);
       const g = this.gain * p.vol;
@@ -540,6 +544,7 @@ class CirclesProcessor extends AudioWorkletProcessor {
     this.e = new Engine(sampleRate);
     this.sm = new Sampler(sampleRate);
     this.tick = 0; this.pkL = 0; this.pkR = 0; this.rec = null;
+    this.snap = new Float32Array(MAX_PADS * SNAP);    // reused: no allocation per snapshot (postMessage copies it)
     this.port.onmessage = ev => this.message(ev.data);
   }
   message (m) {
@@ -579,11 +584,14 @@ class CirclesProcessor extends AudioWorkletProcessor {
     this.tick += n;
     if (this.tick >= sampleRate / 60) {           // state snapshot for the UI, ~60 per second
       this.tick = 0;
-      const s = new Float32Array(MAX_PADS * SNAP);
-      e.pads.forEach((h, i) => { if (h.active) s.set([h.x, h.y, h.d, h.pg, e.phase(h), h.starts], i * SNAP); });
-      this.port.postMessage({ type: 'snap', pads: s, sx: e.pads.map(h => h.sx), sy: e.pads.map(h => h.sy),
-                              pkL: this.pkL, pkR: this.pkR, smL: this.sm.pkL, smR: this.sm.pkR,
-                              recFrames: this.sm.state === 'rec' ? this.sm.frames : 0 }, [s.buffer]);
+      const s = this.snap;
+      for (let i = 0; i < MAX_PADS; i++) {
+        const h = e.pads[i], o = i * SNAP;
+        if (!h.active) continue;
+        s[o] = h.x; s[o + 1] = h.y; s[o + 2] = h.d; s[o + 3] = h.pg; s[o + 4] = e.phase(h); s[o + 5] = h.starts; s[o + 6] = h.sx; s[o + 7] = h.sy;
+      }
+      this.port.postMessage({ type: 'snap', pads: s, pkL: this.pkL, pkR: this.pkR, smL: this.sm.pkL, smR: this.sm.pkR,
+                              recFrames: this.sm.state === 'rec' ? this.sm.frames : 0 });
       this.pkL = this.pkR = 0; this.sm.pkL = this.sm.pkR = 0;
     }
     return true;
@@ -598,11 +606,12 @@ registerProcessor('circles-engine', CirclesProcessor);
 <script>
 'use strict';
 const VERSION = '0.2.0';
-const MAX_PADS = 32, UNITS_H = 600, BOX = 24, SNAP = 6;
+const MAX_PADS = 32, UNITS_H = 600, BOX = 24, SNAP = 8;
 const HANDLE_R0 = 20, HANDLE_MAX = 80;   // units: the handle's ring (speed 0) and its longest reach past it
 const COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#be123c', '#0891b2', '#65a30d', '#db2777'];
 const DEFAULTS = { speed:1, reach:200, pitchMin:-12, pitchMax:12, grid:GRID_OFF, scale:DEFAULT_SCALE,
                    loopXfade:false, background:'#ffffff' };
+const MAX_SAMPLE_SECONDS = 30 * 60, MAX_SAMPLE_BYTES = 2e9;   // as Slicer: longer files are refused
 const DEFAULT_VOL_DB = -1.4, MIN_CLIP_SPAN = 0.01, PAD_GAP = 32;   // units between pads in the start cluster
 const $ = id => document.getElementById(id);
 
@@ -617,6 +626,7 @@ let nextPadId = 1, nextSampleId = 1;
 let primaryId = -1;                // the pad shown in the PAD card
 let lastSampleId = 0, armedSampleId = 0;
 let playing = false;
+let needDraw = true, meterDirty = true, regionDirty = true;   // what the next frame must redraw
 const view = { w: 1, h: 1, aspect: 4 / 3 };
 const meter = { l: -Infinity, r: -Infinity, holdL: -Infinity, holdR: -Infinity, tL: 0, tR: 0 };
 const dbToGain = db => db <= -60 ? 0 : Math.pow(10, db / 20);
@@ -800,6 +810,7 @@ function pushAll () {
   pushSampler();
 }
 async function setPlaying (on) {
+  needDraw = true;
   if (on && !(await ensureAudio())) return;
   playing = on;
   post({ type: 'set', key: 'playing', value: on });
@@ -812,11 +823,15 @@ let lastSnap = 0;
 function onEngine (m) {
   if (m.type === 'snap') {
     lastSnap = performance.now();
+    const a = m.pads, sel = primary();
     for (const p of pads) {
       const o = p.slot * SNAP;
-      p.x = m.pads[o]; p.y = m.pads[o + 1]; p.d = m.pads[o + 2]; p.pg = m.pads[o + 3]; p.phase = m.pads[o + 4];
-      if (m.pads[o + 5] !== p.starts) { if (p.starts && p.sampleId) { p.flash = 1; p.ring = 1; } p.starts = m.pads[o + 5]; }
-      p.sx = m.sx[p.slot]; p.sy = m.sy[p.slot];
+      if (p.x !== a[o] || p.y !== a[o + 1] || p.d !== a[o + 2] || p.pg !== a[o + 3] || p.phase !== a[o + 4]) {
+        if (p === sel && p.phase !== a[o + 4]) regionDirty = true;
+        p.x = a[o]; p.y = a[o + 1]; p.d = a[o + 2]; p.pg = a[o + 3]; p.phase = a[o + 4]; needDraw = true;
+      }
+      if (a[o + 5] !== p.starts) { if (p.starts && p.sampleId) { p.flash = 1; p.ring = 1; } p.starts = a[o + 5]; needDraw = true; }
+      p.sx = a[o + 6]; p.sy = a[o + 7];
     }
     meterIn(m.pkL, m.pkR);
     samplerLevel(m.smL, m.smR, m.recFrames);
@@ -881,10 +896,12 @@ function download (blob, name) {
 // ---------------------------------------------------------------- meter
 const toDb = a => a > 0 ? 20 * Math.log10(a) : -Infinity;
 function meterIn (l, r) {
-  const now = performance.now(), dl = toDb(l), dr = toDb(r);
+  const now = performance.now(), dl = toDb(l), dr = toDb(r), was = meter.l + meter.r + meter.holdL + meter.holdR;
   meter.l = Math.max(dl, meter.l - 1.2); meter.r = Math.max(dr, meter.r - 1.2);
+  if (meter.l < -70) meter.l = -Infinity; if (meter.r < -70) meter.r = -Infinity;
   if (dl >= meter.holdL || now - meter.tL > 1500) { meter.holdL = dl; meter.tL = now; }
   if (dr >= meter.holdR || now - meter.tR > 1500) { meter.holdR = dr; meter.tR = now; }
+  if (meter.l + meter.r + meter.holdL + meter.holdR !== was) meterDirty = true;   // -Infinity + -Infinity stays equal: no redraw in silence
 }
 function drawMeter () {
   const c = $('meter'), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
@@ -929,6 +946,7 @@ function snapHy (hy) {
 const canvas = $('canvas'), ctx = canvas.getContext('2d');
 const px = h => [h.hx * view.w, h.hy * view.h];
 function resize () {
+  needDraw = true; meterDirty = true;
   const f = $('field'), w = f.clientWidth, h = f.clientHeight;
   if (!w || !h) return;
   const dpr = window.devicePixelRatio || 1;
@@ -1043,7 +1061,7 @@ function draw () {
   const mono = getComputedStyle(document.body).getPropertyValue('--mono');
   // links and circle centres
   for (const p of pads) {
-    const [x, y] = px(p), cx = p.x * W, cy = p.y * H;
+    const x = p.hx * W, y = p.hy * H, cx = p.x * W, cy = p.y * H;
     ctx.strokeStyle = colorOf(p); ctx.globalAlpha = .45; ctx.lineWidth = 1;
     ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(cx, cy); ctx.stroke(); ctx.setLineDash([]);
     ctx.globalAlpha = 1; ctx.strokeStyle = '#ef4444';
@@ -1051,7 +1069,7 @@ function draw () {
   }
   // guide lines and label of the pad being dragged (Lauki)
   if (gesture && gesture.target && gesture.moved) {
-    const p = gesture.target, [x, y] = px(p);
+    const p = gesture.target, x = p.hx * W, y = p.hy * H;
     ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(37,99,235,.55)'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); ctx.stroke();
     ctx.setLineDash([]);
@@ -1063,8 +1081,9 @@ function draw () {
   }
   // pads
   ctx.font = 'bold 10px ' + mono; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  for (const p of [...pads.filter(q => !q.selected), ...pads.filter(q => q.selected)]) {   // selected on top (guide §3)
-    const [x, y] = px(p), b = BOX, x0 = Math.round(x - b / 2) + .5, y0 = Math.round(y - b / 2) + .5, col = colorOf(p);
+  for (let pass = 0; pass < 2; pass++) for (const p of pads) {      // selected on top (guide §3)
+    if (p.selected !== (pass === 1)) continue;
+    const x = p.hx * W, y = p.hy * H, b = BOX, x0 = Math.round(x - b / 2) + .5, y0 = Math.round(y - b / 2) + .5, col = colorOf(p);
     const sounding = playing && p.sampleId && !p.muted && p.pg > 0.002;
     // trigger feedback: ring 1 -> 1.75 over 420 ms (guide §3)
     if (p.ring > 0) {
@@ -1098,7 +1117,7 @@ function draw () {
   }
   // velocity handles: a stalk from the square's edge to a dot; length past the ring = circle speed
   for (const p of pads) {
-    const [x, y] = px(p), [hx, hy] = handlePx(p), c = Math.cos(p.ha), s = Math.sin(p.ha);
+    const x = p.hx * W, y = p.hy * H, c = Math.cos(p.ha), s = Math.sin(p.ha), L = (HANDLE_R0 + p.hm) * u, hx = x + c * L, hy = y + s * L;
     const e = BOX / 2 / Math.max(Math.abs(c), Math.abs(s));           // where the stalk leaves the square
     const active = gesture && gesture.handle === p;
     ctx.strokeStyle = colorOf(p); ctx.lineWidth = active ? 2 : 1.25; ctx.globalAlpha = p.hm > 0 ? 0.9 : 0.45;
@@ -1192,7 +1211,7 @@ canvas.addEventListener('pointermove', e => {
   if (!gesture) { const h = hitHandle(x, y) || hit(x, y); canvas.style.cursor = h ? (h.locked && !hitHandle(x, y) ? 'pointer' : 'grab') : 'default'; return; }
   if (gesture.id !== e.pointerId) return;
   if (!e.buttons) { endGesture(); return; }
-  const g = gesture;
+  const g = gesture; needDraw = true;
   if (!g.moved && Math.hypot(x - g.x, y - g.y) < 3) return;
   g.endX = x; g.endY = y; g.moved = true;
   if (g.handle) { aimHandle(g.handle, x, y); return; }
@@ -1204,6 +1223,7 @@ canvas.addEventListener('pointermove', e => {
   }
 });
 function endGesture () {
+  needDraw = true;
   const g = gesture; if (!g) return;
   if (!g.target && !g.handle && g.moved) {
     const x0 = Math.min(g.x, g.endX), x1 = Math.max(g.x, g.endX), y0 = Math.min(g.y, g.endY), y1 = Math.max(g.y, g.endY);
@@ -1216,6 +1236,15 @@ function endGesture () {
   }
   gesture = null; canvas.style.cursor = 'default';
 }
+// A drag cut from outside (Help, Esc, the window losing focus) ends cleanly (Slicer v0.4.1).
+function cancelGesture () {
+  if (!gesture) return;
+  const id = gesture.id;
+  endGesture();
+  try { canvas.releasePointerCapture(id); } catch {}
+}
+window.addEventListener('blur', cancelGesture);
+document.addEventListener('visibilitychange', () => { if (document.hidden) cancelGesture(); });
 canvas.addEventListener('pointerup', e => { if (gesture && gesture.id === e.pointerId) endGesture(); });
 canvas.addEventListener('lostpointercapture', e => { if (gesture && gesture.id === e.pointerId) endGesture(); });
 
@@ -1280,6 +1309,7 @@ function confirmButton (b, action) {          // first click: "Sure?" for 3 s, s
   };
 }
 function refresh () {
+  needDraw = true;
   controls.forEach(f => f());
   $('vol').value = st.vol;
   $('sessDel').disabled = st.session < 0;
@@ -1292,6 +1322,7 @@ function refresh () {
 const primary = () => { const p = getPad(primaryId); return p && p.selected ? p : selectedPads()[0] || null; };
 const targets = () => selectedPads();
 function refreshPanel () {
+  needDraw = true;
   const p = primary(), sel = targets();
   $('padCard').classList.toggle('disabled', !p);
   $('padTitle').textContent = 'PAD #' + (p ? padNum(p) : '-');
@@ -1489,8 +1520,11 @@ async function toggleSampling () {
   sampChunks = []; sampler.state = 'starting'; pushSampler(); post({ type: 'samplerStart' }); refreshSampler();
 }
 function samplerLevel (l, r, frames) {
+  const was = sampler.l + sampler.r;
   sampler.l = Math.max(toDb(l), sampler.l - 1.5); sampler.r = Math.max(toDb(r), sampler.r - 1.5); sampler.frames = frames;
-  drawRecMeter(); if (sampler.state === 'rec') refreshSampler();
+  if (sampler.l < -70) sampler.l = -Infinity; if (sampler.r < -70) sampler.r = -Infinity;
+  if (sampler.l + sampler.r !== was) drawRecMeter();               // nothing to redraw in silence
+  if (sampler.state === 'rec') refreshSampler();
 }
 function drawRecMeter () {
   const c = $('recMeter'), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
@@ -1570,10 +1604,10 @@ seg($('animSeg'), [['OFF', false], ['ON', true]], () => st.anim, v => { st.anim 
 $('vol').oninput = e => { st.vol = +e.target.value; pushParams(); dirty = true; };
 $('play').onclick = () => setPlaying(!playing);
 $('rec').onclick = toggleRec;
-$('helpBtn').onclick = () => $('help').classList.add('show');
+$('helpBtn').onclick = () => { cancelGesture(); $('help').classList.add('show'); };
 $('help').onclick = e => { if (e.target === $('help')) $('help').classList.remove('show'); };
 $('panelBtn').onclick = () => { st.panel = !st.panel; refresh(); requestAnimationFrame(resize); dirty = true; };
-$('meter').onclick = () => { meter.holdL = meter.holdR = -Infinity; };
+$('meter').onclick = () => { meter.holdL = meter.holdR = -Infinity; meterDirty = true; };
 
 // ---------------------------------------------------------------- samples: load, delete
 $('loadBtn').onclick = () => $('fileSample').click();
@@ -1581,14 +1615,18 @@ $('fileSample').onchange = e => { loadFiles([...e.target.files]); e.target.value
 async function loadFiles (files) {
   const audio = files.filter(f => /\.(wav|aiff?|flac|ogg|mp3|m4a)$/i.test(f.name) || f.type.startsWith('audio/'));
   if (!audio.length) return;
-  const dec = new OfflineAudioContext(1, 1, 48000), failed = [], added = [];
+  // Long or damaged files (Slicer v0.4.1): a whole file decoded to float takes gigabytes and a damaged
+  // header can claim hours, so refuse huge files before decoding and long ones after it.
+  const dec = new OfflineAudioContext(1, 1, 48000), failed = [], tooLong = [], noMemory = [], added = [];
   for (const f of audio) {
+    if (f.size > MAX_SAMPLE_BYTES) { tooLong.push(f.name); continue; }
     try {
       const b = await dec.decodeAudioData(await f.arrayBuffer());
+      if (b.length / b.sampleRate > MAX_SAMPLE_SECONDS) { tooLong.push(f.name); continue; }
       const data = new Float32Array(b.length);
       for (let c = 0; c < b.numberOfChannels; c++) { const ch = b.getChannelData(c); for (let i = 0; i < b.length; i++) data[i] += ch[i] / b.numberOfChannels; }
       added.push(addToLibrary({ name: f.name, data, sr: b.sampleRate }));
-    } catch { failed.push(f.name); }
+    } catch (err) { (err instanceof RangeError ? noMemory : failed).push(f.name); }
   }
   if (added.length === 1) {               // one file: the selected pads, and the next pad clicked
     const it = added[0]; lastSampleId = it.id; armedSampleId = it.id;
@@ -1600,7 +1638,11 @@ async function loadFiles (files) {
     for (const p of empty) { if (k >= added.length) break; setPadSample(p, added[k++].id); }
     toast('Loaded ' + added.length + ' samples' + (k ? ' · ' + k + ' given to empty pads' : ''));
   }
-  if (failed.length) toast('Could not read: ' + failed.join(', '));
+  const problems = [];
+  if (tooLong.length) problems.push('Too long (over ' + MAX_SAMPLE_SECONDS / 60 + ' minutes): ' + tooLong.join(', '));
+  if (noMemory.length) problems.push('Not enough memory for: ' + noMemory.join(', '));
+  if (failed.length) problems.push('Could not read: ' + failed.join(', '));
+  if (problems.length) toast(problems.join(' · '));
   refreshPanel(); dirty = true;
 }
 function deleteSample (id) {
@@ -1712,6 +1754,7 @@ window.addEventListener('keydown', e => {
   const k = e.key;
   if (k === ' ') { e.preventDefault(); if (!e.repeat) setBounce(!st.bounce); return; }
   if (e.target.matches('select') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === 'Escape' || k === 'h' || k === 'H' || k === '?') cancelGesture();
   if (k === 'Escape') {
     if ($('menu').style.display === 'block') closeMenu();
     else if ($('help').classList.contains('show')) $('help').classList.remove('show');
@@ -1758,12 +1801,13 @@ refreshSessionMenu(); refreshSampler(); localProximity();
 requestAnimationFrame(resize);
 new ResizeObserver(resize).observe($('field'));
 let lastFrame = performance.now();
-function frame (now) {
+function frame (now) {                // redraws only what changed (the engine's snapshots, gestures, settings)
   const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
-  for (const p of pads) { p.flash = Math.max(0, p.flash - dt / 0.14); p.ring = Math.max(0, p.ring - dt / 0.42); }
-  if (!ac) localProximity();
-  draw(); drawMeter();
-  if (playing && primary()) drawRegion();
+  for (const p of pads) if (p.flash > 0 || p.ring > 0) { p.flash = Math.max(0, p.flash - dt / 0.14); p.ring = Math.max(0, p.ring - dt / 0.42); needDraw = true; }
+  if (dirty) needDraw = true;          // any change of the model (cleared once a second by persist)
+  if (needDraw) { needDraw = false; if (!ac) localProximity(); draw(); }
+  if (meterDirty) { meterDirty = false; drawMeter(); }
+  if (regionDirty) { regionDirty = false; drawRegion(); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
