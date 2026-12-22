@@ -354,6 +354,16 @@ function snapToHarmonic (st, lo, hi) {
 }
 // The pitch that sounds. In Circles nothing is dropped on the pitch axis (the circles travel),
 // so Cents also acts on the sounding pitch: it rounds it to the ruler's tick (10 or 50 cents).
+// Numbered pitch references always in view (shared rule, from SpinDrum): the widest step of 12, 6, 3,
+// 1 or 0.5 semitones that leaves minLabels inside the field, else 10 cents. margin: semitones kept clear
+// at each edge (16 px).
+function pitchLabelStepCents (lo, hi, margin, minLabels = 3) {
+  for (const step of [1200, 600, 300, 100, 50]) {
+    const first = Math.ceil((lo + margin) * 100 / step), last = Math.floor((hi - margin) * 100 / step);
+    if (last - first + 1 >= minLabels) return step;
+  }
+  return 10;
+}
 function quantisePitch (grid, scale, st, lo, hi, centsStep) {
   if (grid === GRID_CENTS)    return Math.max(lo, Math.min(hi, Math.round(st * 100 / centsStep) * centsStep / 100));
   if (grid === GRID_SCALE)    return snapToScale(st, scale, lo, hi);
@@ -976,8 +986,7 @@ function gridLayer () {
   const lo = S.pitchMin, hi = Math.max(S.pitchMax, lo + 1), span = hi - lo, pxPerSt = H / span;
   const yOfCents = c => H - ((c / 100 - lo) / span) * H;
   const minC = Math.round(lo * 100), maxC = Math.round(hi * 100), tick = pitchStepCents();
-  let labelSemi = 24;
-  for (const s of [1, 2, 3, 6, 12, 24]) if (pxPerSt * s >= 14) { labelSemi = s; break; }
+  const labelStep = pitchLabelStepCents(lo, hi, 16 / pxPerSt);       // cents between numbered references
   const mono = getComputedStyle(document.body).getPropertyValue('--mono');
   // dashed line on every semitone
   g.setLineDash([3, 3]); g.lineWidth = 1;
@@ -1012,13 +1021,20 @@ function gridLayer () {
       lastLabel = y; g.fillStyle = '#64748b'; g.fillText('h' + k, W - 12, y - 1);
     }
   }
-  // semitone labels on the ruler
-  g.fillStyle = '#64748b'; g.font = 'bold 10px ' + mono; g.textAlign = 'left'; g.textBaseline = 'middle';
-  const step = labelSemi * 100;
-  for (let k = Math.ceil(minC / step) * step; k <= maxC; k += step) {
+  // numbered references (at least 3 in any range): on a full line with Off / Cents, on a short tick
+  // at the left with Scale / Harmonic, whose full lines are the grid's own notes
+  const onGrid = S.grid === GRID_SCALE || S.grid === GRID_HARMONIC;
+  g.font = 'bold 10px ' + mono; g.textAlign = 'left'; g.textBaseline = 'middle';
+  for (let k = Math.ceil(minC / labelStep) * labelStep; k <= maxC; k += labelStep) {
     const y = Math.round(yOfCents(k));
-    if (y < 22 || y > H - 22) continue;
-    g.fillText(fmtSt(k / 100), 16, y);
+    if (y < 16 || y > H - 16) continue;
+    if (onGrid) { g.fillStyle = '#64748b'; g.fillRect(0, y - 0.75, 14, 1.5); }
+    else if (k % 100 !== 0) {                     // semitones already have their line
+      g.setLineDash([3, 3]); g.strokeStyle = 'rgba(148,163,184,.30)';
+      g.beginPath(); g.moveTo(0, y + .5); g.lineTo(W, y + .5); g.stroke(); g.setLineDash([]);
+    }
+    g.fillStyle = '#64748b';
+    g.fillText(k % 100 === 0 ? fmtSt(k / 100) : fmtSt(+(k / 100).toFixed(1)) + ' st', 16, y);
   }
   if (lo < 0 && hi > 0) {
     const y0 = Math.round(yOfCents(0));
