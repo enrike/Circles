@@ -21,6 +21,9 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
   with dashed guides and the formatPitch · formatPan label. Locked pads do not move (toast).
 - Scale / Harmonic also quantise every pad's sounding pitch (Lauki); Off / Cents leave it as placed.
   Axis labels L (-1.0) / R (+1.0) as in Lauki.
+- Numbered pitch references always in view (shared rule from SpinDrum, Dec 2026): `pitchLabelStepCents`
+  picks the widest step of 12, 6, 3, 1 or 0.5 semitones leaving 3 labels inside the field (16 px margin),
+  else 10 cents ("+4.5 st"). Off / Cents: on a full line; Scale / Harmonic: on a short tick at the left.
 - PAD card as Lauki's, adapted: sample menu, Load Sample(s) | delete | delete all, Region (Start / Len) per
   pad with Full (Slicer's widget, here per pad as Lauki's trim), Vol. -60..+6 dB (default -1.4), Reverse /
   Mute / Lock. No Loop and no Retrigger (always looping). Right-click menu: pitch · pan header, Mute,
