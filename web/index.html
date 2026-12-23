@@ -21,9 +21,8 @@
            border-bottom:1px solid var(--border); white-space:nowrap; overflow:hidden }
   header .name { font-size:14px; font-weight:bold }
   header .ver { font-size:11px; color:var(--muted) }
-  header a { font-size:11px; color:var(--muted); text-decoration:none }
-  header a:hover { color:var(--blue) }
-  header .logo { display:block }
+  header a, header .logo { display:block }
+  header .logo { height:20px; width:auto }
   .spacer { flex:1 }
   .master { display:flex; align-items:center; gap:8px; border:1px solid var(--border2); border-radius:4px;
             padding:3px 8px; background:var(--s50) }
@@ -37,11 +36,17 @@
   .btn.dark { background:var(--dark); border-color:var(--dark); color:#fff }
   .btn.dark:hover { background:var(--text2) }
   .btn.danger { color:var(--rose); background:#fff1f2; border-color:#fecdd3 }
-  .btn.armed { color:#fff; background:var(--amber); border-color:var(--amber) }
-  .btn.play { color:var(--green); border-color:var(--green) }
+  .btn.armed, .btn.armed:hover { color:#fff; background:#e11d48; border-color:var(--rose) }
+  .btn.play { color:#fff; background:var(--blue); border-color:var(--blue) }
+  .btn.play:hover { background:#3b82f6 }
   .btn.stop { color:#fff; background:var(--green); border-color:var(--green) }
-  .btn.rec { color:var(--red2) }
-  .btn.recording { color:#fff; background:var(--red); border-color:var(--red) }
+  .btn.stop:hover { background:#10b981 }
+  .btn.recording { color:#fff; background:var(--red2); border-color:#b91c1c }
+  .btn.recording:hover { background:var(--red) }
+  .btn .dot { animation:blink 1s steps(2, jump-none) infinite }
+  @keyframes blink { to { opacity:.25 } }
+  .btn.icon { display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:3px 4px; flex:none }
+  .btn.icon svg { width:12px; height:12px; flex:none }
   .btn.small { font-size:10px; height:20px; padding:1px 6px }
   #field { position:relative; overflow:hidden; min-width:0; min-height:0 }
   #field canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; user-select:none }
@@ -75,7 +80,8 @@
   .scale3 { display:flex; justify-content:space-between; font:9px var(--mono); color:var(--muted) }
   .swatch { width:28px; height:20px; border:1px solid var(--border); border-radius:3px; background:#fff; padding:2px; cursor:pointer; flex:none }
   .swatch span { display:block; width:100%; height:100%; border-radius:1.5px }
-  .btn.active { color:#fff; background:var(--blue); border-color:var(--blue) }
+  .btn.active { color:#78350f; background:#fef3c7; border-color:#fbbf24 }
+  .btn.active:hover { background:#fde68a }
   .hint { font-size:11px; color:var(--faint); margin:4px 0 0 }
   #toast { position:absolute; left:50%; top:14px; transform:translateX(-50%); background:var(--dark); color:#fff;
            font-size:12px; padding:6px 12px; border-radius:4px; opacity:0; transition:opacity .25s; pointer-events:none;
@@ -122,19 +128,18 @@
 <div id="app">
   <header>
     <span class="name">Circles</span><span class="ver">v0.2.0</span>
-    <a href="https://www.ixi-audio.net" target="_blank" rel="noopener">www.ixi-audio.net</a>
-        <img class="logo" title="ixi audio" alt="ixi" width="44" height="28" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAcCAYAAAAa/l2sAAABHElEQVR4nLWYQRKDQAgEgcpffZOvJSeNklFhQE7JZmm6qM1Kqe4ueyx6+JKM1bW0v1oj8I0GMXlMjZCj7n5eXAFz0ev1X959p59q4Jw/vlEgtP+ue2wNwDf4YyWepDsNAXy73slD4We2ISH3w1MAdDtzsdMd2RAzHd4CiTF/sJvICyeBJ8FhWZFqhyvSL8iKMEeiWGCaxZ3hCWmSURM+Ps060pUnZIh6h7vSDVkR9kiw0k1ZEf4Mj80G1WBuidHZoJpevYfHZ4OqNHuGqbQJBnNLUIWmWNV7OLdvUW72SEROmJ0NXpCeHS+R4OTsIZPC8aEw9RgP+YYWO8CT6IR0YNvrs0GHD9i6v/lhX6QgMVyc5x/YhhY7wNaeRN4XsTufLvR8eJsAAAAASUVORK5CYII=">
+    <a href="https://www.ixi-audio.net" target="_blank" rel="noopener" title="www.ixi-audio.net" aria-label="ixi audio website"><img class="logo" alt="ixi audio" width="44" height="28" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAcCAYAAAAa/l2sAAABHElEQVR4nLWYQRKDQAgEgcpffZOvJSeNklFhQE7JZmm6qM1Kqe4ueyx6+JKM1bW0v1oj8I0GMXlMjZCj7n5eXAFz0ev1X959p59q4Jw/vlEgtP+ue2wNwDf4YyWepDsNAXy73slD4We2ISH3w1MAdDtzsdMd2RAzHd4CiTF/sJvICyeBJ8FhWZFqhyvSL8iKMEeiWGCaxZ3hCWmSURM+Ps060pUnZIh6h7vSDVkR9kiw0k1ZEf4Mj80G1WBuidHZoJpevYfHZ4OqNHuGqbQJBnNLUIWmWNV7OLdvUW72SEROmJ0NXpCeHS+R4OTsIZPC8aEw9RgP+YYWO8CT6IR0YNvrs0GHD9i6v/lhX6QgMVyc5x/YhhY7wNaeRN4XsTufLvR8eJsAAAAASUVORK5CYII="></a>
     <span class="spacer"></span>
-    <button class="btn play" id="play" title="Start / stop every pad (Esc stops)">▶ Play</button>
+    <button class="btn icon play" id="play" style="width:78px" title="Play / Stop (Esc stops)"></button>
     <div class="master">
       <span class="badge" id="engine" title="Audio engine">off</span>
       <canvas id="meter" title="Output level, dBFS (click to reset the peaks)"></canvas>
       <span style="font-size:11px;color:var(--muted)">Vol</span>
       <input type="range" id="vol" min="0" max="1" step="0.01" style="width:70px;accent-color:var(--dark)">
     </div>
-    <button class="btn rec" id="rec" title="Record the output to a 24-bit stereo WAV">● Rec WAV</button>
+    <button class="btn" id="rec" title="Record the stereo master output (24-bit WAV, circles_YYYY_MM_DD_HH_MM_SS.wav in the browser's downloads)">Rec WAV</button>
     <button class="btn" id="helpBtn" title="Help (H)">Help</button>
-    <button class="btn" id="panelBtn">Hide Panel</button>
+    <button class="btn icon" id="panelBtn" style="width:104px"></button>
   </header>
   <div id="field">
     <canvas id="canvas" aria-label="Circles field. Every square is a looping pad; its circle sets its volume."></canvas>
@@ -226,7 +231,7 @@
                 title="Back to the default settings and pad layout (keeps the samples, the pad sounds and the session list)">reset to default</button>
       </div>
       <div class="sep"></div>
-      <div class="row" style="margin:0"><label style="width:auto;flex:1">Vertical Pitch Range</label>
+      <div class="row" style="margin:0"><label style="width:auto;flex:1">Pitch Range</label>
         <span id="pitchVal" style="font:10px var(--mono);color:var(--text2)"></span></div>
       <div class="dual" title="Bottom = minimum, Top = maximum. Double-click: reset to +/-12 st">
         <div class="track"></div><div class="fill" id="pitchFill"></div>
@@ -255,7 +260,7 @@
   <h2>Circles</h2>
   <h4>THE IDEA</h4>
   <p>Every square is a <b>pad</b> that loops a sound, as in Lauki. Its place sets how it sounds: left ↔ right = stereo pan
-     (−1 to +1), bottom ↔ top = pitch (the Vertical Pitch Range, ±12 semitones by default).</p>
+     (−1 to +1), bottom ↔ top = pitch (the Pitch Range, ±12 semitones by default).</p>
   <p>Every pad also has a <b>circle</b>, as in the original Circles. The small <b>handle</b> on a stalk around each square sets
      its circle's direction and speed: the farther the dot from the square, the faster; on the square's edge the circle stays still.
      A circle grows when another circle comes within <b>Reach</b>, and <b>its size is the pad's volume</b>: with no circle there is
@@ -297,9 +302,10 @@
   <ul>
     <li>Sessions save the settings, every pad and the names of their samples as JSON. Missing samples are listed and link by themselves
         when you load a file with that name.</li>
-    <li><b>Vertical Pitch Range</b> and <b>Grid</b> (Off / Cents / Scale / Harmonic, as in Lauki): what a dragged pad sticks to; with Scale and
+    <li><b>Pitch Range</b> and <b>Grid</b> (Off / Cents / Scale / Harmonic, as in Lauki): what a dragged pad sticks to; with Scale and
         Harmonic every pad also plays on the grid. <b>Background</b>, <b>Guides</b> (<kbd>G</kbd>), <b>Loop crossfade</b>, <b>Pad animation</b>.</li>
-    <li>Meters in dBFS with peak hold (click to reset); <b>Rec WAV</b> records the output to a 24-bit stereo WAV.</li>
+    <li>Meters in dBFS with peak hold (click to reset); <b>Rec WAV</b> records the output to a 24-bit stereo WAV in the
+        browser's downloads. The ixi logo opens www.ixi-audio.net.</li>
   </ul>
   <h4>SHORTCUTS</h4>
   <p><kbd>Space</kbd> wrap / bounce · <kbd>F</kbd> freeze · <kbd>G</kbd> guides · <kbd>R</kbd> sampling · <kbd>Del</kbd> kill selected ·
@@ -777,6 +783,10 @@ function defaultPads () {
 }
 
 // ---------------------------------------------------------------- audio
+// the icons of IxiUiKit.h (playIcon, stopIcon, panelIcon)
+const PLAY_ICON = '<svg viewBox="0 0 12 12"><path d="M2 1v10l9-5z" fill="currentColor"/></svg>';
+const STOP_ICON = '<svg viewBox="0 0 12 12"><path d="M2 2h8v8H2z" fill="currentColor"/></svg>';
+const PANEL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>';
 let ac = null, node = null, audioStarting = null, micNode = null;
 function post (m, transfer) { if (node) node.port.postMessage(m, transfer || []); }
 function postSample (s) { post({ type: 'sample', id: s.id, data: s.data, sr: s.sr }); }
@@ -826,8 +836,8 @@ async function setPlaying (on) {
   post({ type: 'set', key: 'playing', value: on });
   if (on) pads.forEach(p => { if (p.sampleId) { p.flash = 1; p.ring = 1; } });
   const b = $('play');
-  b.textContent = on ? '■ Stop' : '▶ Play';
-  b.className = 'btn ' + (on ? 'stop' : 'play');
+  b.innerHTML = on ? STOP_ICON + 'Stop' : PLAY_ICON + 'Play';
+  b.className = 'btn icon ' + (on ? 'stop' : 'play');
 }
 let lastSnap = 0;
 function onEngine (m) {
@@ -862,15 +872,17 @@ function localProximity () {
 }
 
 // ---------------------------------------------------------------- Rec WAV (master)
-let recChunks = [], recording = false;
+let recChunks = [], recording = false, recName = '';
 async function toggleRec () {
   if (!recording) {
     if (!(await ensureAudio())) return;
     recChunks = []; recording = true; post({ type: 'rec', on: true });
-    $('rec').className = 'btn recording'; $('rec').textContent = '■ Stop Rec';
+    recName = 'circles_' + stamp('_') + '.wav';
+    $('rec').className = 'btn recording'; $('rec').innerHTML = '<span class="dot">●</span> Stop Rec';
+    toast('Recording to ' + recName);
   } else {
     recording = false; post({ type: 'rec', on: false });
-    $('rec').className = 'btn rec'; $('rec').textContent = '● Rec WAV';
+    $('rec').className = 'btn'; $('rec').textContent = 'Rec WAV';
   }
 }
 function wav24 (chunks, sr) {
@@ -888,14 +900,14 @@ function wav24 (chunks, sr) {
 }
 function saveRecording () {
   const { blob, frames } = wav24(recChunks, ac.sampleRate);
-  if (!frames) { toast('Nothing recorded'); return; }
-  const name = 'circles-rec-' + stamp() + '.wav';
-  download(blob, name);
-  toast('Saved ' + name + ' (' + (frames / ac.sampleRate).toFixed(1) + ' s)');
+  if (!frames) { toast('Nothing was recorded'); return; }
+  download(blob, recName);
+  toast('Recording saved to the browser\'s downloads: ' + recName + ' (' + (frames / ac.sampleRate).toFixed(1) + ' s)');
   recChunks = [];
 }
-function stamp () {
+function stamp (sep) {                // 20261231-235959, or every part apart with sep
   const d = new Date(), p = n => String(n).padStart(2, '0');
+  if (sep) return [d.getFullYear(), p(d.getMonth() + 1), p(d.getDate()), p(d.getHours()), p(d.getMinutes()), p(d.getSeconds())].join(sep);
   return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
 }
 function download (blob, name) {
@@ -1329,7 +1341,7 @@ function refresh () {
   controls.forEach(f => f());
   $('vol').value = st.vol;
   $('sessDel').disabled = st.session < 0;
-  $('panelBtn').textContent = st.panel ? 'Hide Panel' : 'Show Panel';
+  $('panelBtn').innerHTML = PANEL_ICON + (st.panel ? 'Hide Panel' : 'Show Panel');
   $('app').classList.toggle('nopanel', !st.panel);
   refreshPanel();
 }
@@ -1354,8 +1366,8 @@ function refreshPanel () {
   $('padTags').innerHTML = tags.map(([t, c]) => `<span class="tag ${c}">${t}</span>`).join('');
   // sample menu: the primary pad's sample, else the last chosen
   const m = $('sampleMenu'); m.innerHTML = '';
-  if (!library.length) m.add(new Option('No samples', 0));
-  else { if (p && !p.sampleId) m.add(new Option('— empty pad —', 0)); library.forEach(x => m.add(new Option(x.name, x.id))); }
+  if (!library.length || (p && !p.sampleId)) m.add(new Option('— Choose or import audio —', 0));
+  library.forEach(x => m.add(new Option(x.name, x.id)));
   m.value = String(p && p.sampleId ? p.sampleId : p ? 0 : lastSampleId || (library[0] ? library[0].id : 0));
   if (m.selectedIndex < 0) m.selectedIndex = 0;
   $('delBtn').disabled = !library.length; $('delAllBtn').disabled = !library.length;
@@ -1604,7 +1616,7 @@ for (const id of ['pitchLo', 'pitchHi']) $(id).ondblclick = () => setPitchRange(
 controls.push(() => {
   const lo = st.settings.pitchMin, hi = st.settings.pitchMax;
   $('pitchLo').value = lo; $('pitchHi').value = hi;
-  $('pitchVal').textContent = fmtSt(lo) + ' → ' + fmtSt(hi) + ' st';
+  $('pitchVal').textContent = fmtSt(lo) + ' to ' + fmtSt(hi) + ' st';
   const f = $('pitchFill'), a = (lo + 36) / 72, b = (hi + 36) / 72;
   f.style.left = `calc(6px + (100% - 12px) * ${a})`; f.style.width = `calc((100% - 12px) * ${b - a})`;
 });
@@ -1813,6 +1825,7 @@ try {
     if (saved.sampler) Object.assign(sampler, { source: saved.sampler.source ?? 1, thr: saved.sampler.thr ?? -61, into: !!saved.sampler.into });
   }
 } catch {}
+$('play').innerHTML = PLAY_ICON + 'Play';
 refreshSessionMenu(); refreshSampler(); localProximity();
 requestAnimationFrame(resize);
 new ResizeObserver(resize).observe($('field'));

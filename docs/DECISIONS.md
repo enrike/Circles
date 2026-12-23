@@ -7,7 +7,7 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
 ## The idea (v0.2.0, branch `pads`): every box is a looping pad
 - Every square is a Lauki pad with its own sample. Unlike Lauki, pads are never triggered: while the
   transport plays, every pad loops its region all the time. The circles do the mixing.
-- Square position = Lauki's: x = pan (-1..1, equal power), y = pitch (Vertical Pitch Range, ±12 default,
+- Square position = Lauki's: x = pan (-1..1, equal power), y = pitch (Pitch Range, ±12 default,
   snapped by the grid). It no longer moves the circle.
 - Each square has a handle (a dot on a stalk) that sets its circle's velocity, the local version of the
   original's "offset from the centre": direction = angle, speed = 0.6 x (length - 20) units/s, length
@@ -40,6 +40,13 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
 - Six built-in loopable sounds (drone, plucks, wind, bells, pulse, glass) on 8 pads in a cluster.
 - Not done: MIDI (nothing to trigger; could map notes to mute/unmute later), per-pad loop crossfade length.
 
+## Brought in line with the guide (Dec 2026, branch `guide-sync`)
+- Top bar: the ixi logo (20 px) is the only link to the site; Play blue / Stop green with icons (78 px); Hide Panel
+  with icon and text (104 px); button colours as `IxiUiKit.h` (Sure? rose, guides hidden amber).
+- Rec WAV: `circles_YYYY_MM_DD_HH_MM_SS.wav`, "Recording to ..." / "Recording saved to ..." toasts, no icon but the
+  blinking dot. Browser limit: it goes to the downloads folder, when the recording stops (app: `~/Music/Circles`).
+- Texts: "Pitch Range", `-12 to +12 st`, "— Choose or import audio —" with an empty library or an empty pad.
+
 ## The granular idea (v0.1.0, branch `granular-prototype`)
 - Eight circles = eight granular read heads over one sample. The waveform lies across the field:
   circle x = position in the sample, circle y = pitch (top = +range semitones, bottom = -range).
@@ -52,7 +59,7 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
 - Pan follows x (`stereo` amount). Grain level is normalised by sqrt(density * size).
 - Region (Start / Len) as in Slicer (guide §3): the field and the heads cover only the region; grains
   wrap inside it. Session key `clip: {start, end}`; reset to default and new session go back to 0..1.
-- SETTINGS & SESSIONS card as in Lauki and Slicer (guide §3): sessions; Vertical Pitch Range + Grid;
+- SETTINGS & SESSIONS card as in Lauki and Slicer (guide §3): sessions; Pitch Range + Grid;
   Background swatch | Hide Guides (G). Background stored in the session as `backgroundColor` (Lauki's key).
 - Pitch grid as in Lauki and Slicer (guide §3, "Pitch grid"): Off / Cents / Scale / Harmonic, same
   scales and ids, same ruler and lines (G), Pitch min / max (-36..+36, default ±12). Adaptation: the
