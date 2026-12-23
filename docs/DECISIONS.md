@@ -7,7 +7,10 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
 ## The idea (v0.2.0, branch `pads`): every box is a looping pad
 - Every square is a Lauki pad with its own sample. Unlike Lauki, pads are never triggered: while the
   transport plays, every pad loops its region all the time. The circles do the mixing.
-- Square position = Lauki's: x = pan (-1..1, equal power), y = pitch (Pitch Range, ±12 default,
+- Pan = the circle's x (-1..1, equal power; owner, Dec 2026: it was the square's), so a sound travels with its
+  circle. The pad's left / right gains are smoothed (~20 ms), or a circle wrapping from one side to the other would
+  click. The square's x no longer changes the sound; the drag label and guide show the pitch only.
+- Square y = pitch (Pitch Range, ±12 default,
   snapped by the grid). It no longer moves the circle.
 - Each square has a handle (a dot on a stalk) that sets its circle's velocity, the local version of the
   original's "offset from the centre": direction = angle, speed = 0.6 x (length - 20) units/s, length
