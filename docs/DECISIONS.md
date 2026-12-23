@@ -7,7 +7,10 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
 ## The idea (v0.2.0, branch `pads`): every box is a looping pad
 - Every square is a Lauki pad with its own sample. Unlike Lauki, pads are never triggered: while the
   transport plays, every pad loops its region all the time. The circles do the mixing.
-- Square position = Lauki's: x = pan (-1..1, equal power), y = pitch (Vertical Pitch Range, ±12 default,
+- Pan = the circle's x (-1..1, equal power; owner, Dec 2026: it was the square's), so a sound travels with its
+  circle. The pad's left / right gains are smoothed (~20 ms), or a circle wrapping from one side to the other would
+  click. The square's x no longer changes the sound; the drag label and guide show the pitch only.
+- Square y = pitch (Pitch Range, ±12 default,
   snapped by the grid). It no longer moves the circle.
 - Each square has a handle (a dot on a stalk) that sets its circle's velocity, the local version of the
   original's "offset from the centre": direction = angle, speed = 0.6 x (length - 20) units/s, length
@@ -24,10 +27,9 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
 - Numbered pitch references always in view (shared rule from SpinDrum, Dec 2026): `pitchLabelStepCents`
   picks the widest step of 12, 6, 3, 1 or 0.5 semitones leaving 3 labels inside the field (16 px margin),
   else 10 cents ("+4.5 st"). Off / Cents: on a full line; Scale / Harmonic: on a short tick at the left.
-- PAD card as Lauki's, adapted: sample menu, Load Sample(s) | delete | delete all, Region (Start / Len) per
-  pad with Full (Slicer's widget, here per pad as Lauki's trim), Vol. -60..+6 dB (default -1.4), Reverse /
-  Mute / Lock. No Loop and no Retrigger (always looping). Right-click menu: pitch · pan header, Mute,
-  Reverse, Lock position, Clone, Kill.
+- PAD card as Lauki's, adapted: sample menu, Load Sample(s) | delete | delete all, Region (Start / End) per
+  pad with Full (as Lauki's trim), Vol. -60..+6 dB (default -1.4), Reverse /
+  Mute / Lock. No Loop and no Retrigger (always looping). Right-click menu: see `guide-sync` below.
 - PAD CONTROL: New Pad, Kill (Del), Clone, Stop All (Esc), Scramble, Reset Positions (locked pads stay).
   Up to 32 pads. Empty pads (dashed) take the last sample chosen when clicked; a loaded or sampled
   sound is armed for the next pad clicked.
@@ -39,6 +41,25 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
   circle position and direction, volDb, reverse, muted, locked, trim; missing samples link by name.
 - Six built-in loopable sounds (drone, plucks, wind, bells, pulse, glass) on 8 pads in a cluster.
 - Not done: MIDI (nothing to trigger; could map notes to mute/unmute later), per-pad loop crossfade length.
+
+## Brought in line with the guide (Dec 2026, branch `guide-sync`)
+- Top bar: the ixi logo (20 px) is the only link to the site; Play blue / Stop green with icons (78 px); Hide Panel
+  with icon and text (104 px); button colours as `IxiUiKit.h` (Sure? rose, guides hidden amber).
+- Rec WAV: `circles_YYYY_MM_DD_HH_MM_SS.wav`, "Recording to ..." / "Recording saved to ..." toasts, no icon but the
+  blinking dot. Browser limit: it goes to the downloads folder, when the recording stops (app: `~/Music/Circles`).
+- Texts: "Pitch Range", `-12 to +12 st`, "— Choose or import audio —" with an empty library or an empty pad.
+- Region (Start / End) as `templates/ui/RegionEditor.h`: a click outside the band moves the nearest edge, a
+  double-click anywhere resets, In / Dur / Out. Kept from before: the pad's red playhead over the waveform.
+- Right-click menu at mouse up, with the common items and words (mute, reverse sound, import sound…, sound ▸, copy
+  sound to ▸), then lock position, clone pad, delete pad, then stop all sounds and freeze circles. Adaptations: the
+  header also shows the pitch and pan (as Lauki); there is no "pause all", the transport is Play / Stop and
+  freeze circles stops the motion only. PAD CONTROL keeps Lauki's words (Clone, Kill).
+- Right-button drag from pad to pad copies the sound (sample, region, reverse; also a missing sample's name). The
+  selection rule, ring, dotted line and toasts are the guide's. Ctrl + drag on a Mac, so there Ctrl + click
+  no longer adds to the selection (Shift and Cmd do).
+- Audio dropped on a pad goes to that pad (or its selection); more files go to the library only. Anywhere else as
+  before. The pads that get a loaded file are fixed when the load starts. Browser limit: before the drop only the
+  file types are known, not the names.
 
 ## The granular idea (v0.1.0, branch `granular-prototype`)
 - Eight circles = eight granular read heads over one sample. The waveform lies across the field:
@@ -52,7 +73,7 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
 - Pan follows x (`stereo` amount). Grain level is normalised by sqrt(density * size).
 - Region (Start / Len) as in Slicer (guide §3): the field and the heads cover only the region; grains
   wrap inside it. Session key `clip: {start, end}`; reset to default and new session go back to 0..1.
-- SETTINGS & SESSIONS card as in Lauki and Slicer (guide §3): sessions; Vertical Pitch Range + Grid;
+- SETTINGS & SESSIONS card as in Lauki and Slicer (guide §3): sessions; Pitch Range + Grid;
   Background swatch | Hide Guides (G). Background stored in the session as `backgroundColor` (Lauki's key).
 - Pitch grid as in Lauki and Slicer (guide §3, "Pitch grid"): Off / Cents / Scale / Harmonic, same
   scales and ids, same ruler and lines (G), Pitch min / max (-36..+36, default ±12). Adaptation: the
