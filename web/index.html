@@ -164,11 +164,11 @@
       </div>
       <div class="needpad">
         <div class="sep"></div>
-        <div class="row" style="margin:0 0 3px"><label style="width:auto;flex:1">Region (Start / Len)</label>
-          <button class="btn small" id="fullBtn" title="The whole sample (also: double-click the band)">Full</button></div>
+        <div class="row" style="margin:0 0 3px"><label style="width:auto;flex:1" title="Double-click the region to reset to 0-100%">Region (Start / End)</label>
+          <button class="btn small" id="fullBtn" style="width:40px;height:18px;padding:0" title="Reset to full region (0% - 100%). Also: double-click the region">Full</button></div>
         <canvas id="region" style="display:block;width:100%;height:26px;touch-action:none"
-                title="Drag the handles to set start / end; drag between handles to shift both; double-click between handles to reset"></canvas>
-        <div class="scale3" style="margin-top:2px"><span id="regIn"></span><span id="regLen" style="color:#1d4ed8"></span><span id="regOut"></span></div>
+                title="Drag the handles to set Start/End, drag the band to move the region. Double-click: reset 0-100%"></canvas>
+        <div class="scale3" style="margin-top:2px"><span id="regIn"></span><span id="regDur" style="color:#1d4ed8"></span><span id="regOut"></span></div>
         <div class="sep"></div>
         <div class="row" style="margin:0"><label style="width:32px">Vol.</label>
           <input type="range" id="padVol" min="-60" max="6" step="0.1" title="Pad volume, -60 to +6 dB (double-click: -1.4 dB). Its circle scales it.">
@@ -278,7 +278,8 @@
         Changes in the PAD card apply to every selected pad; selected pads move together.</li>
     <li>A pad without a sample takes the last sample you chose when you click it.</li>
     <li>A sounding pad has a green border and a red playhead that crosses it once per loop; it flashes when its sound starts.</li>
-    <li><b>Region</b>: the part of the sample the pad loops (handles, band, Full or double-click to reset). <b>Vol.</b> −60 to +6 dB,
+    <li><b>Region</b>: the part of the sample the pad loops. Drag its handles or the band; a click outside the band brings the
+        nearest edge there; <b>Full</b> or a double-click resets it. <b>Vol.</b> −60 to +6 dB,
         then scaled by its circle. <b>Reverse</b>, <b>Mute</b>, <b>Lock</b> (cannot be moved).</li>
     <li>Right-click a pad for its menu: pitch and pan, Mute, Reverse, Lock position, Clone, Kill.</li>
     <li>PAD CONTROL: New Pad, Kill (<kbd>Del</kbd>), Clone, Stop All (<kbd>Esc</kbd>), Scramble, Reset Positions. Up to 32 pads.</li>
@@ -1400,21 +1401,17 @@ $('sampleMenu').onchange = e => {
   refreshPanel();
 };
 
-// ---------------------------------------------------------------- region (per pad, Slicer's RegionComponent)
-const region = { drag: null, x0: 0, orig: 0, span: 1, hover: false };
-const THUMB_W = 13;
+// ---------------------------------------------------------------- region (per pad; templates/ui/RegionEditor.h)
+const region = { drag: null, x0: 0, orig: 0, span: 1 };
+const THUMB_W = 12, REGION_BARS = 120;
 function regionGeom () { const c = $('region'); return { c, W: c.clientWidth, H: c.clientHeight }; }
-const regValueToX = (v, W) => v * (W - THUMB_W) + THUMB_W / 2;
-const regXToValue = (x, W) => (x - THUMB_W / 2) / Math.max(1, W - THUMB_W);
 function regionOf () { const p = primary(); return p ? [p.t0, p.t1] : [0, 1]; }
-function regionHit (x) {
-  const { W } = regionGeom(), [c0, c1] = regionOf();
-  const xs = regValueToX(c0, W), xe = regValueToX(c1, W);
-  const onS = Math.abs(x - xs) <= THUMB_W / 2, onE = Math.abs(x - xe) <= THUMB_W / 2;
-  if (onS && onE) return Math.abs(xe - xs) < 1 ? (c0 > 0.5 ? 'start' : 'end') : (x < (xs + xe) / 2 ? 'start' : 'end');
-  if (onS) return 'start';
-  if (onE) return 'end';
-  return x >= c0 * W && x <= c1 * W ? 'band' : null;
+function regionHit (x) {                  // outside the band: the nearest edge
+  const { W } = regionGeom(), [c0, c1] = regionOf(), xs = c0 * W, xe = c1 * W;
+  if (Math.abs(x - xs) <= 7 && x <= xe - 2) return 'start';
+  if (Math.abs(x - xe) <= 7) return 'end';
+  if (Math.abs(x - xs) <= 7) return 'start';
+  return x > xs && x < xe ? 'band' : x < xs ? 'start' : 'end';
 }
 function setRegion (a, b) {               // every selected pad takes the region
   for (const p of targets()) padField(p, { t0: a, t1: b });
@@ -1428,26 +1425,25 @@ function drawRegion () {
   g.fillStyle = '#f1f5f9'; g.fillRect(0, 0, W, H);
   const p = primary(), s = p && getSample(p.sampleId);
   if (!s) { g.fillStyle = '#cbd5e1'; g.fillRect(0, Math.floor(H / 2), W, 1); }
-  else {                                                   // 110 bars, violet -> pink -> orange
+  else {                                                   // 120 bars, violet -> pink -> orange
     const grad = g.createLinearGradient(0, 0, W, 0);
     grad.addColorStop(0, '#7c3aed'); grad.addColorStop(0.5, '#ec4899'); grad.addColorStop(1, '#f97316');
     g.fillStyle = grad;
-    const bars = 110, bw = W / bars, cy = H / 2, pk = s.peaks;
+    const bars = REGION_BARS, bw = W / bars, cy = H / 2, pk = s.peaks;
     for (let i = 0; i < bars; i++) {
       let m = 0; const a = Math.floor(i / bars * pk.length), e = Math.floor((i + 1) / bars * pk.length);
       for (let k = a; k < Math.max(e, a + 1); k++) if (pk[k] > m) m = pk[k];
       const amp = Math.max(0.06, m) * H * 0.82;
-      g.fillRect(i * bw, cy - amp / 2, Math.max(1, bw - 0.6), amp);
+      g.fillRect(i * bw, cy - amp / 2, Math.max(1, bw - 0.5), amp);
     }
   }
   const [c0, c1] = regionOf(), xs = c0 * W, xe = c1 * W;
   g.fillStyle = 'rgba(15,23,42,.35)'; g.fillRect(0, 0, xs, H); g.fillRect(xe, 0, W - xe, H);
-  g.fillStyle = region.drag === 'band' ? 'rgba(37,99,235,.24)' : region.hover ? 'rgba(37,99,235,.2)' : 'rgba(59,130,246,.12)';
+  g.fillStyle = region.drag === 'band' ? 'rgba(59,130,246,.16)' : 'rgba(59,130,246,.1)';
   g.fillRect(xs, 0, xe - xs, H);
-  g.fillStyle = 'rgba(37,99,235,.45)'; g.fillRect(xs, 0, xe - xs, 1); g.fillRect(xs, H - 1, xe - xs, 1);
   if (s && playing && !p.muted) { g.fillStyle = '#ef4444'; g.fillRect(xs + p.phase * (xe - xs), 0, 1.5, H); }   // the pad's playhead
-  for (const v of [c0, c1]) {
-    const x = regValueToX(v, W);
+  for (const e of [xs, xe]) {
+    const x = Math.max(THUMB_W / 2, Math.min(W - THUMB_W / 2, e));
     g.fillStyle = '#0f172a'; g.fillRect(x - THUMB_W / 2, 0, THUMB_W, H);
     g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(x - THUMB_W / 2 + .5, .5, THUMB_W - 1, H - 1);
   }
@@ -1456,39 +1452,35 @@ function drawRegion () {
 function updateRegionLabels () {
   const p = primary(), s = p && getSample(p.sampleId), dur = s ? s.data.length / s.sr : 0, [c0, c1] = regionOf();
   $('regIn').textContent = 'In ' + (c0 * dur).toFixed(2) + 's (' + Math.round(c0 * 100) + '%)';
-  $('regLen').textContent = 'Len: ' + ((c1 - c0) * dur).toFixed(2) + 's (' + Math.round((c1 - c0) * 100) + '%)';
+  $('regDur').textContent = 'Dur: ' + ((c1 - c0) * dur).toFixed(2) + 's';
   $('regOut').textContent = 'Out ' + (c1 * dur).toFixed(2) + 's (' + Math.round(c1 * 100) + '%)';
 }
+function resetRegion () { setRegion(0, 1); toast('Region reset to the whole sample (0% – 100%).'); }
 {
-  const c = $('region'), q = v => Math.round(v * 1000) / 1000;
-  const rx = e => e.clientX - c.getBoundingClientRect().left;
+  const c = $('region'), rx = e => e.clientX - c.getBoundingClientRect().left;
+  const drag = e => {
+    const x = rx(e), { W } = regionGeom(), [c0, c1] = regionOf();
+    if (region.drag === 'start') setRegion(Math.max(0, Math.min(c1 - MIN_CLIP_SPAN, x / W)), c1);
+    else if (region.drag === 'end') setRegion(c0, Math.max(c0 + MIN_CLIP_SPAN, Math.min(1, x / W)));
+    else { const ns = Math.max(0, Math.min(1 - region.span, region.orig + (x - region.x0) / W)); setRegion(ns, ns + region.span); }
+  };
   c.addEventListener('pointerdown', e => {
     if (e.button !== 0 || !primary()) return;
-    region.drag = regionHit(rx(e)); if (!region.drag) return;
+    region.drag = regionHit(rx(e));
     c.setPointerCapture(e.pointerId);
     const [c0, c1] = regionOf(); region.x0 = rx(e); region.orig = c0; region.span = c1 - c0;
-    drawRegion();
+    if (region.drag === 'band') drawRegion(); else drag(e);
   });
   c.addEventListener('pointermove', e => {
-    const x = rx(e), { W } = regionGeom();
-    if (!region.drag) {
-      const d = regionHit(x), band = d === 'band';
-      c.style.cursor = d === 'start' || d === 'end' ? 'ew-resize' : band ? 'grab' : 'default';
-      if (band !== region.hover) { region.hover = band; drawRegion(); }
-      return;
-    }
-    const [c0, c1] = regionOf();
-    if (region.drag === 'start') setRegion(Math.max(0, Math.min(c1 - MIN_CLIP_SPAN, q(regXToValue(x, W)))), c1);
-    else if (region.drag === 'end') setRegion(c0, Math.max(c0 + MIN_CLIP_SPAN, Math.min(1, q(regXToValue(x, W)))));
-    else { const ns = Math.max(0, Math.min(Math.max(0, 1 - region.span), region.orig + (x - region.x0) / Math.max(1, W))); setRegion(ns, ns + region.span); }
+    if (region.drag) drag(e);
+    else c.style.cursor = regionHit(rx(e)) === 'band' ? 'grab' : 'ew-resize';
   });
   const end = () => { if (region.drag) { region.drag = null; drawRegion(); } };
   c.addEventListener('pointerup', end);
   c.addEventListener('lostpointercapture', end);
-  c.addEventListener('pointerleave', () => { if (!region.drag && region.hover) { region.hover = false; drawRegion(); } });
-  c.addEventListener('dblclick', e => { if (regionHit(rx(e)) === 'band') { setRegion(0, 1); toast('Region reset to the whole sample (0% – 100%).'); } });
+  c.addEventListener('dblclick', resetRegion);
 }
-$('fullBtn').onclick = () => { setRegion(0, 1); toast('Region reset to the whole sample (0% – 100%).'); };
+$('fullBtn').onclick = resetRegion;
 
 // ---------------------------------------------------------------- PAD CONTROL
 $('newBtn').onclick = () => {

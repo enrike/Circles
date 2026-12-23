@@ -24,8 +24,8 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
 - Numbered pitch references always in view (shared rule from SpinDrum, Dec 2026): `pitchLabelStepCents`
   picks the widest step of 12, 6, 3, 1 or 0.5 semitones leaving 3 labels inside the field (16 px margin),
   else 10 cents ("+4.5 st"). Off / Cents: on a full line; Scale / Harmonic: on a short tick at the left.
-- PAD card as Lauki's, adapted: sample menu, Load Sample(s) | delete | delete all, Region (Start / Len) per
-  pad with Full (Slicer's widget, here per pad as Lauki's trim), Vol. -60..+6 dB (default -1.4), Reverse /
+- PAD card as Lauki's, adapted: sample menu, Load Sample(s) | delete | delete all, Region (Start / End) per
+  pad with Full (as Lauki's trim), Vol. -60..+6 dB (default -1.4), Reverse /
   Mute / Lock. No Loop and no Retrigger (always looping). Right-click menu: pitch · pan header, Mute,
   Reverse, Lock position, Clone, Kill.
 - PAD CONTROL: New Pad, Kill (Del), Clone, Stop All (Esc), Scramble, Reset Positions (locked pads stay).
@@ -46,6 +46,8 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
 - Rec WAV: `circles_YYYY_MM_DD_HH_MM_SS.wav`, "Recording to ..." / "Recording saved to ..." toasts, no icon but the
   blinking dot. Browser limit: it goes to the downloads folder, when the recording stops (app: `~/Music/Circles`).
 - Texts: "Pitch Range", `-12 to +12 st`, "— Choose or import audio —" with an empty library or an empty pad.
+- Region (Start / End) as `templates/ui/RegionEditor.h`: a click outside the band moves the nearest edge, a
+  double-click anywhere resets, In / Dur / Out. Kept from before: the pad's red playhead over the waveform.
 
 ## The granular idea (v0.1.0, branch `granular-prototype`)
 - Eight circles = eight granular read heads over one sample. The waveform lies across the field:
