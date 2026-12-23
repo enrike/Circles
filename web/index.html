@@ -266,15 +266,16 @@
 <div id="help"><div class="box">
   <h2>Circles</h2>
   <h4>THE IDEA</h4>
-  <p>Every square is a <b>pad</b> that loops a sound, as in Lauki. Its height sets its pitch: bottom ↔ top (the Pitch Range, ±12 semitones by default). Left ↔ right only places it.</p>
+  <p>Every square is a <b>pad</b> that loops a sound, as in Lauki. Its place sets how it sounds: left ↔ right = stereo pan
+     (−1 to +1), bottom ↔ top = pitch (the Pitch Range, ±12 semitones by default).</p>
   <p>Every pad also has a <b>circle</b>, as in the original Circles. The small <b>handle</b> on a stalk around each square sets
      its circle's direction and speed: the farther the dot from the square, the faster; on the square's edge the circle stays still.
      A circle grows when another circle comes within <b>Reach</b>, and <b>its size is the pad's volume</b>: with no circle there is
-     no sound. The circle's place, left ↔ right, is the <b>stereo pan</b>: the sound travels with it. All pads loop all the time; the circles do the mixing.</p>
+     no sound. All pads loop all the time; the circles do the mixing.</p>
   <h4>GET STARTED</h4>
   <ul>
     <li>Press <b>Play</b> (or click anywhere on the field). The pads start with the built-in sounds.</li>
-    <li>Drag a square: its pitch (up / down, on the grid) changes at once. Drag its handle to send its circle travelling, and its sound across the stereo field.</li>
+    <li>Drag a square: its pitch (up / down, on the grid) and pan (left / right) change at once. Drag its handle to send its circle travelling.</li>
     <li>Load your own sounds with <b>Load Sample(s)</b> or by dropping files. Dropped on a pad, the first file goes
         to that pad (or to the selection it is part of). Otherwise one file goes to the selected pad(s) and to the next pad you click; several files go, in order, to the pads that have no sample.</li>
   </ul>
@@ -410,7 +411,7 @@ class Engine {
     this.pads = [];
     for (let i = 0; i < MAX_PADS; i++)
       this.pads.push({ active:false, hx:.5, hy:.5, ha:0, hm:0, x:.5, y:.5, sx:1, sy:1, d:0, prox:0, pg:0,
-                       sample:0, t0:0, t1:1, reverse:false, muted:false, vol:0.85, pos:-1, env:0, starts:0, gl:0, gr:0 });
+                       sample:0, t0:0, t1:1, reverse:false, muted:false, vol:0.85, pos:-1, env:0, starts:0 });
     this.gain = 0;                        // master start/stop fade (30 ms)
     this.fadeStep = 1 / (0.03 * sr);
     this.envStep = 1 / (0.003 * sr);      // 3 ms fade-in when a pad's sound (re)starts
@@ -468,18 +469,16 @@ class Engine {
       // Lauki's crossfade: 5 ms, at most 10 % of the region
       const X = p.loopXfade ? Math.min(Math.floor(0.005 * s.sr), Math.floor(span * 0.1)) : 0;
       if (pd.pos < a || pd.pos >= b) { pd.pos = pd.reverse ? b - 1 : a; pd.env = 0; }   // never outside its region
-      // pitch from the square's height (Scale / Harmonic quantise it), pan from its circle's x
+      // pitch from the square's height (Scale / Harmonic quantise it), pan from its x
       let st = lo + (1 - pd.hy) * (hi - lo);
       if (p.grid === GRID_SCALE || p.grid === GRID_HARMONIC) st = quantisePitch(p.grid, p.scale, st, lo, hi, 10);
       const inc = Math.pow(2, st / 12) * s.sr / this.sr;
-      const th = Math.max(0, Math.min(1, pd.x)) * Math.PI / 2;
-      const tl = Math.cos(th) * pd.vol * 0.5, tr = Math.sin(th) * pd.vol * 0.5;
-      if (pd.pg === 0) { pd.gl = tl; pd.gr = tr; }        // silent until now: nothing to smooth
-      let gl = pd.gl, gr = pd.gr;                         // ~20 ms: no click when a circle wraps from side to side
+      const pan = Math.max(-1, Math.min(1, pd.hx * 2 - 1)), th = (pan + 1) * Math.PI / 4;
+      const gl = Math.cos(th) * pd.vol * 0.5, gr = Math.sin(th) * pd.vol * 0.5;
       const lerp = q => { const i = q | 0, f = q - i, s0 = src[i], s1 = src[i + 1 < len ? i + 1 : i]; return s0 + (s1 - s0) * f; };
       let pos = pd.pos, pg = pd.pg, env = pd.env;
       for (let i = 0; i < n; i++) {
-        pg += (target - pg) * this.smooth; gl += (tl - gl) * this.smooth; gr += (tr - gr) * this.smooth;
+        pg += (target - pg) * this.smooth;
         if (env < 1) env = Math.min(1, env + this.envStep);
         let v;
         if (!pd.reverse) {
@@ -496,7 +495,7 @@ class Engine {
         const g = v * pg * env;
         L[i] += g * gl; R[i] += g * gr;
       }
-      pd.pos = pos; pd.pg = pg; pd.env = env; pd.gl = gl; pd.gr = gr;
+      pd.pos = pos; pd.pg = pg; pd.env = env;
     }
     const target = this.playing ? 1 : 0;
     if (this.gain === target) {                         // settled: a plain multiply
@@ -983,7 +982,7 @@ function soundingSemitones (p) {
   const lo = st.settings.pitchMin, hi = Math.max(st.settings.pitchMax, lo + 1), s = padSemitones(p), g = st.settings.grid;
   return g === GRID_SCALE || g === GRID_HARMONIC ? quantisePitch(g, st.settings.scale, s, lo, hi, 10) : s;
 }
-const padPan = p => Math.max(-1, Math.min(1, p.x * 2 - 1));      // the circle's x, not the square's
+const padPan = p => Math.max(-1, Math.min(1, p.hx * 2 - 1));
 // A dragged pad sticks to the grid (pitch only, never pan), as Lauki's Model::snapNormY.
 function snapHy (hy) {
   const lo = st.settings.pitchMin, hi = Math.max(st.settings.pitchMax, lo + 1), g = st.settings.grid;
@@ -1128,9 +1127,9 @@ function draw () {
   if (gesture && gesture.target && gesture.moved) {
     const p = gesture.target, x = p.hx * W, y = p.hy * H;
     ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(37,99,235,.55)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); ctx.stroke();       // pitch only: the pan is the circle's
+    ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); ctx.stroke();
     ctx.setLineDash([]);
-    const t = formatPitch(soundingSemitones(p));
+    const t = formatPitch(soundingSemitones(p)) + ' · ' + formatPan(padPan(p));
     ctx.font = '11px ' + mono;
     const tw = ctx.measureText(t).width + 12, lx = Math.min(W - tw - 4, x + BOX), ly = Math.max(4, y - BOX - 18);
     ctx.fillStyle = 'rgba(15,23,42,.88)'; ctx.beginPath(); ctx.roundRect(lx, ly, tw, 18, 3); ctx.fill();
