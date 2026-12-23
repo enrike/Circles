@@ -114,14 +114,20 @@
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:5px 6px }
   .grid2 .btn { width:100% }
   .card.disabled .needpad { opacity:.45; pointer-events:none }
-  #menu { position:absolute; display:none; z-index:5; background:#fff; border:1px solid var(--border); border-radius:5px;
-          box-shadow:0 6px 20px rgba(15,23,42,.15); min-width:210px; padding:4px 0; font-size:12px }
-  #menu .head { font:10px var(--mono); color:var(--muted); padding:4px 10px 6px; border-bottom:1px solid var(--sep); margin-bottom:3px }
-  #menu div.item { padding:4px 10px 4px 26px; cursor:pointer; position:relative; color:var(--text2) }
-  #menu div.item:hover { background:var(--s100) }
-  #menu div.item.on::before { content:'✓'; position:absolute; left:10px; color:var(--green) }
-  #menu div.item.danger { color:var(--rose) }
-  #menu .msep { border-top:1px solid var(--sep); margin:3px 0 }
+  #menu, #menu .sub { position:absolute; display:none; z-index:5; background:#fff; border:1px solid var(--border); border-radius:4px;
+          box-shadow:0 6px 20px rgba(15,23,42,.15); padding:4px 0; font-size:12px; color:var(--dark); white-space:nowrap }
+  #menu { min-width:170px }
+  #menu .sub { max-height:260px; overflow-y:auto; min-width:110px }
+  #menu .head { font-size:11px; color:var(--muted); padding:3px 12px 5px }
+  #menu .item { padding:4px 24px 4px 26px; cursor:pointer; position:relative }
+  #menu .item:hover, #menu .item.open { background:#dbeafe }
+  #menu .item.off { color:var(--faint); pointer-events:none }
+  #menu .item.on::before { content:'✓'; position:absolute; left:10px }
+  #menu .item.more::after { content:'▸'; position:absolute; right:9px }
+  #menu .item.danger { color:var(--rose) }
+  #menu .msep { border-top:1px solid var(--sep); margin:4px 0 }
+  #dropLabel { position:absolute; left:50%; top:14px; transform:translateX(-50%); display:none; background:var(--dark); color:#fff;
+               font-size:12px; padding:6px 12px; border-radius:4px; pointer-events:none; max-width:80%; z-index:4 }
   #recMeter { width:100%; height:10px; display:block }
 </style>
 
@@ -145,6 +151,7 @@
     <canvas id="canvas" aria-label="Circles field. Every square is a looping pad; its circle sets its volume."></canvas>
     <div id="menu"></div>
     <div id="toast"></div>
+    <div id="dropLabel"></div>
     <div id="drop">Drop audio files (or Circles sessions) to load them</div>
   </div>
   <aside id="panel">
@@ -174,9 +181,9 @@
           <input type="range" id="padVol" min="-60" max="6" step="0.1" title="Pad volume, -60 to +6 dB (double-click: -1.4 dB). Its circle scales it.">
           <span class="val" id="padVolVal"></span></div>
         <div class="sep"></div>
-        <div class="togrow"><label title="Play the region backwards">Reverse</label><div class="seg" id="revSeg"></div></div>
-        <div class="togrow"><label title="Silence this pad (its circle keeps moving)">Mute</label><div class="seg" id="muteSeg"></div></div>
-        <div class="togrow"><label title="The pad cannot be moved by accident">Lock</label><div class="seg" id="lockSeg"></div></div>
+        <div class="togrow"><label title="Play the region backwards. Also in the right-click menu">Reverse</label><div class="seg" id="revSeg"></div></div>
+        <div class="togrow"><label title="Silence this pad (its circle keeps moving). Also in the right-click menu">Mute</label><div class="seg" id="muteSeg"></div></div>
+        <div class="togrow"><label title="The pad cannot be moved by accident. Also in the right-click menu">Lock</label><div class="seg" id="lockSeg"></div></div>
       </div>
     </div>
     <!-- ======================== PAD CONTROL ======================== -->
@@ -184,8 +191,8 @@
       <h3>PAD CONTROL</h3>
       <div class="grid2">
         <button class="btn" id="newBtn" title="Add a pad near the centre with the last sample chosen">New Pad</button>
-        <button class="btn" id="killBtn" title="Remove the selected pads (Del)">Kill</button>
-        <button class="btn" id="cloneBtn" title="Copy the selected pads next to them">Clone</button>
+        <button class="btn" id="killBtn" title="Remove the selected pads (Del). Also in the right-click menu">Kill</button>
+        <button class="btn" id="cloneBtn" title="Copy the selected pads next to them. Also in the right-click menu">Clone</button>
         <button class="btn" id="stopAllBtn" title="Stop every pad (Esc)">Stop All</button>
         <button class="btn" id="scrambleBtn" title="Shuffle the selected pads inside the area they cover (or all pads across the field if none are selected). Locked pads stay.">Scramble</button>
         <button class="btn" id="resetPosBtn" title="Put the selected pads (or all) back together in the middle, with their circles. Locked pads stay.">Reset Positions</button>
@@ -269,8 +276,8 @@
   <ul>
     <li>Press <b>Play</b> (or click anywhere on the field). The pads start with the built-in sounds.</li>
     <li>Drag a square: its pitch (up / down, on the grid) and pan (left / right) change at once. Drag its handle to send its circle travelling.</li>
-    <li>Load your own sounds with <b>Load Sample(s)</b> or by dropping files. One file goes to the selected pad(s) and to the next pad
-        you click; several files go, in order, to the pads that have no sample.</li>
+    <li>Load your own sounds with <b>Load Sample(s)</b> or by dropping files. Dropped on a pad, the first file goes
+        to that pad (or to the selection it is part of). Otherwise one file goes to the selected pad(s) and to the next pad you click; several files go, in order, to the pads that have no sample.</li>
   </ul>
   <h4>PADS</h4>
   <ul>
@@ -281,7 +288,10 @@
     <li><b>Region</b>: the part of the sample the pad loops. Drag its handles or the band; a click outside the band brings the
         nearest edge there; <b>Full</b> or a double-click resets it. <b>Vol.</b> −60 to +6 dB,
         then scaled by its circle. <b>Reverse</b>, <b>Mute</b>, <b>Lock</b> (cannot be moved).</li>
-    <li>Right-click a pad for its menu: pitch and pan, Mute, Reverse, Lock position, Clone, Kill.</li>
+    <li>Right-click a pad for its menu: mute, reverse, import or choose its sound, copy it to another pad, lock, clone, delete,
+        stop all sounds, freeze the circles. On a selected pad it acts on the whole selection.</li>
+    <li><b>Copy a sound</b>: drag from one pad to another with the right button (<kbd>Ctrl</kbd>+drag on a Mac). The sample, its region
+        and Reverse are copied. On a selected pad, every selected pad gets it. <kbd>Esc</kbd> cancels.</li>
     <li>PAD CONTROL: New Pad, Kill (<kbd>Del</kbd>), Clone, Stop All (<kbd>Esc</kbd>), Scramble, Reset Positions. Up to 32 pads.</li>
   </ul>
   <h4>MOTION</h4>
@@ -310,7 +320,8 @@
   </ul>
   <h4>SHORTCUTS</h4>
   <p><kbd>Space</kbd> wrap / bounce · <kbd>F</kbd> freeze · <kbd>G</kbd> guides · <kbd>R</kbd> sampling · <kbd>Del</kbd> kill selected ·
-     <kbd>H</kbd> / <kbd>?</kbd> help · <kbd>Esc</kbd> close help or menu / stop all · right-click pad menu</p>
+     <kbd>H</kbd> / <kbd>?</kbd> help · <kbd>Esc</kbd> close help or menu / stop all · right-click pad menu ·
+     right-drag copy a sound</p>
   <p class="about">Circles · ixi audio · www.ixi-audio.net — free software under the GPL-3.0-or-later.
      Based on Circles, a Python / Mirra app by ixi software, and on Lauki.</p>
 </div></div>
@@ -754,6 +765,22 @@ function setPadSample (p, id) {
   padField(p, { sampleId: id, pending: null, t0: changed ? 0 : p.t0, t1: changed ? 1 : p.t1 });
   if (changed && id) { p.flash = 1; p.ring = 1; }
 }
+// The pads that get a sound given to `pad`: the whole selection when it is part of it (guide §3).
+const soundTargets = pad => !pad ? [] : pad.selected ? selectedPads() : [pad];
+const padsText = list => list.length === 1 ? 'pad ' + padNum(list[0]) : list.length + ' pads';
+function copySound (from, list) {          // sample, region and reverse; not the place, the volume or the circle
+  list = list.filter(p => p !== from);
+  if (!list.length) return;
+  const s = getSample(from.sampleId);
+  if (!s && !from.pending) { toast('Pad ' + padNum(from) + ' has no sound to copy.'); return; }
+  for (const p of list) {
+    const f = { sampleId: from.sampleId, pending: from.pending, t0: from.t0, t1: from.t1 };
+    if (p.reverse !== from.reverse) f.reverse = from.reverse;
+    padField(p, f); if (s) p.flash = p.ring = 1;
+  }
+  toast('Sound of pad ' + padNum(from) + ' (' + (s ? s.name : from.pending) + ') copied to ' + padsText(list) + '.');
+  refreshPanel();
+}
 function killPads (list) {
   if (!list.length) return;
   for (const p of list) post({ type: 'pad', i: p.slot, f: { active: false } });
@@ -1164,7 +1191,18 @@ function draw () {
     ctx.fillStyle = 'rgba(15,23,42,.88)'; ctx.beginPath(); ctx.roundRect(lx, ly, tw, 18, 3); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, lx + 6, ly + 9.5);
   }
-  if (gesture && !gesture.target && !gesture.handle && gesture.moved) {
+  if (gesture && gesture.sound && gesture.moved) {     // right-button drag: a dotted line from the pad's edge to the pointer
+    const { sound: p, endX, endY } = gesture, [x, y] = px(p), dx = endX - x, dy = endY - y, m = Math.max(Math.abs(dx), Math.abs(dy)), h = BOX / 2;
+    ringPads(soundTargets(gesture.over).filter(q => q !== p));
+    if (m > h) {
+      const sx = x + dx * h / m, sy = y + dy * h / m;
+      ctx.strokeStyle = ctx.fillStyle = '#2563eb'; ctx.lineWidth = 1.5; ctx.setLineDash([2, 3]);
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(endX, endY); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(sx, sy, 2.5, 0, 2 * Math.PI); ctx.fill();
+    }
+  }
+  if (dropPad) ringPads(soundTargets(dropPad));
+  if (gesture && !gesture.target && !gesture.handle && !gesture.sound && gesture.moved) {
     const { x, y, endX, endY } = gesture;
     ctx.fillStyle = 'rgba(37,99,235,.08)'; ctx.strokeStyle = 'rgba(37,99,235,.6)';
     ctx.fillRect(x, y, endX - x, endY - y); ctx.strokeRect(x + .5, y + .5, endX - x, endY - y);
@@ -1176,8 +1214,16 @@ function draw () {
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
 }
 
+function ringPads (list) {              // the pads that will get a sound (guide §3)
+  const b = BOX + 8;
+  ctx.lineWidth = 2; ctx.strokeStyle = '#2563eb'; ctx.fillStyle = 'rgba(37,99,235,.12)';
+  for (const p of list) { const [x, y] = px(p); ctx.fillRect(x - b / 2, y - b / 2, b, b); ctx.strokeRect(x - b / 2, y - b / 2, b, b); }
+  ctx.lineWidth = 1;
+}
+
 // ---------------------------------------------------------------- pointer
-let gesture = null;
+let gesture = null, dropPad = null;     // dropPad: the pad under the audio files being dragged in
+const IS_MAC = /Mac/.test(navigator.platform);
 function point (e) { const b = canvas.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }
 function hit (x, y) {
   for (let i = pads.length - 1; i >= 0; i--) {
@@ -1202,11 +1248,20 @@ function aimHandle (p, x, y) {        // the dot follows the pointer around its 
   if (L > 2) f.ha = Math.atan2(dy, dx);
   padField(p, f);
 }
-canvas.addEventListener('contextmenu', e => e.preventDefault());
+let soundDragEnd = -1e9;               // Windows sends contextmenu at mouse up, maybe outside the field
+window.addEventListener('contextmenu', e => { if ($('field').contains(e.target) || performance.now() - soundDragEnd < 300) e.preventDefault(); });
 canvas.addEventListener('pointerdown', e => {
   closeMenu();
   const [x, y] = point(e), handle = hitHandle(x, y), target = handle ? null : hit(x, y);
-  if (e.button === 2) { if (target || handle) openMenu(target || handle, x, y); return; }
+  if (e.button === 2 || (IS_MAC && e.button === 0 && e.ctrlKey)) {
+    // right button (guide §3): a click opens the menu at mouse up, a drag copies the sound. It selects
+    // nothing yet: the drag may go to the selection.
+    if (gesture) endGesture();
+    const p = target || handle; if (!p) return;
+    canvas.setPointerCapture(e.pointerId);
+    gesture = { id: e.pointerId, x, y, endX: x, endY: y, sound: p, over: null, moved: false };
+    return;
+  }
   if (e.button !== 0) return;
   if (gesture) endGesture();
   if (!ac) setPlaying(true);                                   // the first touch starts the sound
@@ -1241,8 +1296,9 @@ canvas.addEventListener('pointermove', e => {
   if (gesture.id !== e.pointerId) return;
   if (!e.buttons) { endGesture(); return; }
   const g = gesture; needDraw = true;
-  if (!g.moved && Math.hypot(x - g.x, y - g.y) < 3) return;
+  if (!g.moved && Math.hypot(x - g.x, y - g.y) < (g.sound ? 4 : 3)) return;
   g.endX = x; g.endY = y; g.moved = true;
+  if (g.sound) { const o = hit(x, y); g.over = o === g.sound ? null : o || null; canvas.style.cursor = 'copy'; return; }
   if (g.handle) { aimHandle(g.handle, x, y); return; }
   if (g.target) {
     if (g.target.locked) { if (!g.warned) { toast('Pad ' + padNum(g.target) + ' is locked'); g.warned = true; } return; }
@@ -1254,7 +1310,7 @@ canvas.addEventListener('pointermove', e => {
 function endGesture () {
   needDraw = true;
   const g = gesture; if (!g) return;
-  if (!g.target && !g.handle && g.moved) {
+  if (!g.target && !g.handle && !g.sound && g.moved) {
     const x0 = Math.min(g.x, g.endX), x1 = Math.max(g.x, g.endX), y0 = Math.min(g.y, g.endY), y1 = Math.max(g.y, g.endY);
     for (const p of pads) {
       const [hx, hy] = px(p), inside = hx >= x0 && hx <= x1 && hy >= y0 && hy <= y1;
@@ -1274,35 +1330,65 @@ function cancelGesture () {
 }
 window.addEventListener('blur', cancelGesture);
 document.addEventListener('visibilitychange', () => { if (document.hidden) cancelGesture(); });
-canvas.addEventListener('pointerup', e => { if (gesture && gesture.id === e.pointerId) endGesture(); });
+canvas.addEventListener('pointerup', e => {
+  const g = gesture; if (!g || g.id !== e.pointerId) return;
+  endGesture();
+  if (!g.sound || !pads.includes(g.sound)) return;
+  if (!g.moved) { openMenu(g.sound, g.x, g.y); return; }
+  soundDragEnd = performance.now();
+  const [x, y] = point(e), to = hit(x, y);
+  if (to && to !== g.sound) copySound(g.sound, soundTargets(to));      // on itself or on the field: nothing
+});
 canvas.addEventListener('lostpointercapture', e => { if (gesture && gesture.id === e.pointerId) endGesture(); });
 
-// ---------------------------------------------------------------- pad menu (right-click)
-function openMenu (p, x, y) {
-  if (!p.selected) { pads.forEach(q => { q.selected = q === p; }); }
-  primaryId = p.id; refreshPanel();
-  const targets = () => selectedPads().length ? selectedPads() : [p];
-  const m = $('menu');
-  const items = [
-    ['Mute', p.muted, () => { const v = !p.muted; targets().forEach(q => padField(q, { muted: v })); }],
-    ['Reverse', p.reverse, () => { const v = !p.reverse; targets().forEach(q => padField(q, { reverse: v })); }],
-    ['Lock position', p.locked, () => { const v = !p.locked; targets().forEach(q => { q.locked = v; }); dirty = true; }],
-    null,
-    ['Clone', null, () => clonePads(targets())],
-    ['Kill', null, () => killPads(targets()), 'danger'],
-  ];
-  m.innerHTML = `<div class="head">PAD #${padNum(p)} · ${formatPitch(soundingSemitones(p))} · ${formatPan(padPan(p))}</div>`;
+// ---------------------------------------------------------------- pad menu (right-click, guide §3)
+// items: { text, on, off, danger, act } or { text, sub: items }; null = separator
+function fillMenu (el, items) {
   for (const it of items) {
-    if (!it) { const s = document.createElement('div'); s.className = 'msep'; m.appendChild(s); continue; }
-    const d = document.createElement('div');
-    d.className = 'item' + (it[1] ? ' on' : '') + (it[3] ? ' ' + it[3] : '');
-    d.textContent = it[0];
-    d.onclick = () => { it[2](); closeMenu(); refreshPanel(); };
-    m.appendChild(d);
+    const d = document.createElement('div'); el.appendChild(d);
+    if (!it) { d.className = 'msep'; continue; }
+    d.className = 'item' + (it.on ? ' on' : '') + (it.off ? ' off' : '') + (it.danger ? ' danger' : '') + (it.sub ? ' more' : '');
+    d.textContent = it.text;
+    if (el.id === 'menu') d.onmouseenter = () => { closeSubMenu(); if (it.sub) openSubMenu(d, it.sub); };
+    d.onclick = () => { if (it.sub) return; closeMenu(); it.act(); refreshPanel(); };
   }
+}
+function openSubMenu (row, items) {
+  const m = $('menu'), s = document.createElement('div'); s.className = 'sub';
+  fillMenu(s, items); m.appendChild(s); row.classList.add('open'); s.style.display = 'block';
+  s.style.maxHeight = Math.min(260, view.h - 8) + 'px';
+  const right = m.offsetLeft + m.offsetWidth + s.offsetWidth < view.w;       // else on the left side
+  s.style.left = (right ? m.clientWidth - 2 : 2 - s.offsetWidth) + 'px';
+  s.style.top = Math.min(row.offsetTop - 4, view.h - m.offsetTop - s.offsetHeight - 6) + 'px';
+}
+function closeSubMenu () { $('menu').querySelectorAll('.sub').forEach(s => s.remove()); $('menu').querySelectorAll('.open').forEach(d => d.classList.remove('open')); }
+function openMenu (p, x, y) {
+  if (!p.selected) pads.forEach(q => { q.selected = q === p; });
+  primaryId = p.id; refreshPanel();
+  const list = selectedPads(), many = list.length > 1, m = $('menu');
+  const head = document.createElement('div'); head.className = 'head';
+  head.textContent = many ? list.length + ' pads' : 'Pad ' + padNum(p) + ' · ' + formatPitch(soundingSemitones(p)) + ' · ' + formatPan(padPan(p));
+  m.replaceChildren(head);
+  const giveSample = s => { lastSampleId = s.id; list.forEach(q => setPadSample(q, s.id)); };
+  fillMenu(m, [
+    // the sound: the same items, words and order in every ixi app
+    { text: p.muted ? 'unmute' : 'mute', act: () => { const v = !p.muted; list.forEach(q => padField(q, { muted: v })); } },
+    { text: 'reverse sound', on: p.reverse, act: () => { const v = !p.reverse; list.forEach(q => padField(q, { reverse: v })); } },
+    { text: 'import sound…', act: () => { importTargets = list; $('fileSample').click(); } },
+    { text: 'sound', off: !library.length, sub: library.map(s => ({ text: s.name, on: s.id === p.sampleId, act: () => giveSample(s) })) },
+    { text: 'copy sound to', off: pads.length < 2 || !(p.sampleId || p.pending),
+      sub: pads.filter(q => q !== p).map(q => ({ text: 'pad ' + padNum(q), act: () => copySound(p, [q]) })) },
+    null,
+    { text: 'lock position', on: p.locked, act: () => { const v = !p.locked; list.forEach(q => { q.locked = v; }); dirty = true; } },
+    { text: many ? 'clone pads' : 'clone pad', off: pads.length >= MAX_PADS, act: () => clonePads(list) },
+    { text: many ? 'delete pads' : 'delete pad', danger: true, act: () => killPads(list) },
+    null,
+    { text: 'stop all sounds', off: !playing, act: () => setPlaying(false) },
+    { text: 'freeze circles', on: st.freeze, act: () => setFreeze(!st.freeze) },
+  ]);
   m.style.display = 'block';
-  m.style.left = Math.min(x + 4, view.w - m.offsetWidth - 4) + 'px';
-  m.style.top = Math.min(y + 4, view.h - m.offsetHeight - 4) + 'px';
+  m.style.left = Math.max(4, Math.min(x + 4, view.w - m.offsetWidth - 4)) + 'px';
+  m.style.top = Math.max(4, Math.min(y + 4, view.h - m.offsetHeight - 4)) + 'px';
 }
 function closeMenu () { $('menu').style.display = 'none'; }
 document.addEventListener('pointerdown', e => { if (!$('menu').contains(e.target) && e.target !== canvas) closeMenu(); });
@@ -1630,9 +1716,13 @@ $('panelBtn').onclick = () => { st.panel = !st.panel; refresh(); requestAnimatio
 $('meter').onclick = () => { meter.holdL = meter.holdR = -Infinity; meterDirty = true; };
 
 // ---------------------------------------------------------------- samples: load, delete
-$('loadBtn').onclick = () => $('fileSample').click();
-$('fileSample').onchange = e => { loadFiles([...e.target.files]); e.target.value = ''; };
-async function loadFiles (files) {
+let importTargets = null;                // the menu's "import sound…": the pads that take it
+$('loadBtn').onclick = () => { importTargets = null; $('fileSample').click(); };
+$('fileSample').onchange = e => { loadFiles([...e.target.files], importTargets); importTargets = null; e.target.value = ''; };
+// onto: the pads that get the first file (dropped on a pad, or the menu); without it, the selected ones.
+// They are fixed now: a selection change while the files load does not move the sound.
+async function loadFiles (files, onto) {
+  const chosen = onto || targets();
   const audio = files.filter(f => /\.(wav|aiff?|flac|ogg|mp3|m4a)$/i.test(f.name) || f.type.startsWith('audio/'));
   if (!audio.length) return;
   // Long or damaged files (Slicer v0.4.1): a whole file decoded to float takes gigabytes and a damaged
@@ -1648,10 +1738,16 @@ async function loadFiles (files) {
       added.push(addToLibrary({ name: f.name, data, sr: b.sampleRate }));
     } catch (err) { (err instanceof RangeError ? noMemory : failed).push(f.name); }
   }
-  if (added.length === 1) {               // one file: the selected pads, and the next pad clicked
+  const list = chosen.filter(p => pads.includes(p));
+  if (added.length && onto) {
+    const it = added[0]; lastSampleId = it.id;
+    list.forEach(p => setPadSample(p, it.id));
+    toast('Loaded "' + it.name + '" (' + (it.data.length / it.sr).toFixed(2) + ' s)' + (list.length ? ' · on ' + padsText(list) : '') + '.'
+          + (added.length > 1 ? ' ' + (added.length - 1) + ' more in the library.' : ''));
+  } else if (added.length === 1) {        // one file: the selected pads, and the next pad clicked
     const it = added[0]; lastSampleId = it.id; armedSampleId = it.id;
-    targets().forEach(p => setPadSample(p, it.id));
-    toast('Loaded ' + it.name + (targets().length ? ' → selected pad(s)' : '') + ' · the next pad you click takes it too');
+    list.forEach(p => setPadSample(p, it.id));
+    toast('Loaded ' + it.name + (list.length ? ' → selected pad(s)' : '') + ' · the next pad you click takes it too');
   } else if (added.length > 1) {          // several: in order to the pads with no sample
     lastSampleId = added[added.length - 1].id;
     const empty = pads.filter(p => !p.sampleId); let k = 0;
@@ -1680,15 +1776,33 @@ confirmButton($('delBtn'), () => {
 });
 confirmButton($('delAllBtn'), () => { [...library].forEach(s => deleteSample(s.id)); toast('Library emptied'); refreshPanel(); dirty = true; });
 let dragDepth = 0;
-window.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; $('drop').classList.add('show'); });
-window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('drop').classList.remove('show'); } });
-window.addEventListener('dragover', e => e.preventDefault());
+// Audio dragged over a pad: that pad (or its selection) is ringed and a label says it (guide §3);
+// anywhere else, the overlay of the whole field.
+function showDrop (pad, overlay) {
+  if (pad !== dropPad) { dropPad = pad; needDraw = true; }
+  $('drop').classList.toggle('show', overlay && !pad);
+  const l = $('dropLabel'); l.style.display = pad ? 'block' : 'none';
+  if (!pad) return;
+  const list = soundTargets(pad), s = getSample(pad.sampleId);
+  l.textContent = list.length > 1 ? 'Drop here: the ' + list.length + ' selected pads get this sound'
+                                  : 'Drop here: pad ' + padNum(pad) + (s ? ' (' + s.name + ')' : '') + ' gets this sound';
+}
+const isSession = f => /\.json$/i.test(f.name);
+function dropTarget (e) {
+  const items = [...(e.dataTransfer.items || [])].filter(i => i.kind === 'file');
+  if (e.target !== canvas || (items.length && items.every(i => i.type === 'application/json'))) return null;
+  return hit(...point(e)) || null;
+}
+window.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; showDrop(dropTarget(e), true); });
+window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; showDrop(null, false); } });
+window.addEventListener('dragover', e => { e.preventDefault(); showDrop(dropTarget(e), true); });
 window.addEventListener('drop', e => {
-  e.preventDefault(); dragDepth = 0; $('drop').classList.remove('show');
-  const files = [...e.dataTransfer.files];
-  const sessions = files.filter(f => /\.json$/i.test(f.name));
+  e.preventDefault(); dragDepth = 0;
+  const pad = dropTarget(e), files = [...e.dataTransfer.files], sessions = files.filter(isSession);
+  const onto = pad ? soundTargets(pad) : null;
+  showDrop(null, false);
   if (sessions.length) importSessions(sessions);
-  loadFiles(files.filter(f => !/\.json$/i.test(f.name)));
+  loadFiles(files.filter(f => !isSession(f)), onto);
 });
 
 // ---------------------------------------------------------------- sessions
@@ -1774,6 +1888,7 @@ window.addEventListener('keydown', e => {
   const k = e.key;
   if (k === ' ') { e.preventDefault(); if (!e.repeat) setBounce(!st.bounce); return; }
   if (e.target.matches('select') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === 'Escape' && gesture && gesture.sound) { cancelGesture(); return; }
   if (k === 'Escape' || k === 'h' || k === 'H' || k === '?') cancelGesture();
   if (k === 'Escape') {
     if ($('menu').style.display === 'block') closeMenu();

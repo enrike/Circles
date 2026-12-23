@@ -26,8 +26,7 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
   else 10 cents ("+4.5 st"). Off / Cents: on a full line; Scale / Harmonic: on a short tick at the left.
 - PAD card as Lauki's, adapted: sample menu, Load Sample(s) | delete | delete all, Region (Start / End) per
   pad with Full (as Lauki's trim), Vol. -60..+6 dB (default -1.4), Reverse /
-  Mute / Lock. No Loop and no Retrigger (always looping). Right-click menu: pitch · pan header, Mute,
-  Reverse, Lock position, Clone, Kill.
+  Mute / Lock. No Loop and no Retrigger (always looping). Right-click menu: see `guide-sync` below.
 - PAD CONTROL: New Pad, Kill (Del), Clone, Stop All (Esc), Scramble, Reset Positions (locked pads stay).
   Up to 32 pads. Empty pads (dashed) take the last sample chosen when clicked; a loaded or sampled
   sound is armed for the next pad clicked.
@@ -48,6 +47,16 @@ Shared rules: https://github.com/enrike/ixi-juce-guide
 - Texts: "Pitch Range", `-12 to +12 st`, "— Choose or import audio —" with an empty library or an empty pad.
 - Region (Start / End) as `templates/ui/RegionEditor.h`: a click outside the band moves the nearest edge, a
   double-click anywhere resets, In / Dur / Out. Kept from before: the pad's red playhead over the waveform.
+- Right-click menu at mouse up, with the common items and words (mute, reverse sound, import sound…, sound ▸, copy
+  sound to ▸), then lock position, clone pad, delete pad, then stop all sounds and freeze circles. Adaptations: the
+  header also shows the pitch and pan (as Lauki); there is no "pause all", the transport is Play / Stop and
+  freeze circles stops the motion only. PAD CONTROL keeps Lauki's words (Clone, Kill).
+- Right-button drag from pad to pad copies the sound (sample, region, reverse; also a missing sample's name). The
+  selection rule, ring, dotted line and toasts are the guide's. Ctrl + drag on a Mac, so there Ctrl + click
+  no longer adds to the selection (Shift and Cmd do).
+- Audio dropped on a pad goes to that pad (or its selection); more files go to the library only. Anywhere else as
+  before. The pads that get a loaded file are fixed when the load starts. Browser limit: before the drop only the
+  file types are known, not the names.
 
 ## The granular idea (v0.1.0, branch `granular-prototype`)
 - Eight circles = eight granular read heads over one sample. The waveform lies across the field:
