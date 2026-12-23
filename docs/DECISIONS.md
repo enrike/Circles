@@ -4,6 +4,17 @@ Web prototype (`web/index.html`), the reference for the JUCE app. Branch `pads` 
 pads version described first; branch `granular-prototype` (v0.1.0) holds the granular one, kept below.
 Shared rules: https://github.com/enrike/ixi-juce-guide
 
+## Variant: the circle plays (branch `circle-pitch-pan`, Dec 2026, asked by the owner to try it)
+Where it differs from the pads version below; not merged, `pads` keeps pitch and pan on the square.
+- Pitch = the circle's y (Pitch Range), pan = the circle's x (equal power). Volume as before: `d / reach`.
+- The square's place does not change the sound; it holds the handle. No snap, guides or label while it is dragged.
+- The circles are never dropped on the pitch axis, so the Grid rounds the sounding pitch (as the granular version,
+  guide §3): Off glides, Cents rounds to the ruler's tick (`centsStep`, 10 or 50, sent by the UI), Scale / Harmonic
+  step through their notes.
+- The pad's left / right gains are smoothed (~20 ms): a circle wrapping from side to side does not click. A wrap from
+  top to bottom jumps from one end of the Pitch Range to the other; Bounce avoids it.
+- A circle cannot be dragged: only its handle steers it, and Reset Positions puts it back.
+
 ## The idea (v0.2.0, branch `pads`): every box is a looping pad
 - Every square is a Lauki pad with its own sample. Unlike Lauki, pads are never triggered: while the
   transport plays, every pad loops its region all the time. The circles do the mixing.
