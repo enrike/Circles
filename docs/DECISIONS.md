@@ -112,7 +112,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - Not brought: "vivid colour adds grain and reed" (there is no colour that means anything here), PITCH and SPACE (tone filter, echo, reverb).
 - What belongs to samples (Sample menu, Load Sample(s) | delete | delete all, Region, Reverse) shows only on a pad whose source is Sample
   (owner, Dec 2026), and in the SOUND SOURCE card, under the buttons, as the controls of every other source (owner, Dec 2026, branch
-  `sample-in-source`; unlike Lauki's PAD card). The PAD card is always Vol., Mute, Lock. Also hidden there: reverse, import sound and sound in the right-click menu. Files dropped on any pad still give it a sample.
+  `sample-in-source`; unlike Lauki's PAD card). The PAD card is always Vol., Mute, Lock (Mute and Lock share a line, owner; one per line in Lauki and SpinDrum). Also hidden there: reverse, import sound and sound in the right-click menu. Files dropped on any pad still give it a sample.
 - Levels set so that Lines, Spectral and Breath have the RMS of the built-in samples (about -22 dB at full circle).
 - Sessions: per pad `source`, `note`, `tone`, `glide`, `bands`, `shimmer`, `ringTime`, `bright`, `rate`; without `source` it is a sample, so older
   sessions sound as before. A fresh start and "new session" give Lines (there are no empty pads then).

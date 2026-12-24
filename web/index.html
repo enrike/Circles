@@ -68,6 +68,7 @@
   .row.btns { height:24px }
   .row label { font-size:11px; color:var(--text2); width:44px; flex:none }
   .row label.wide { width:auto; flex:1 }
+  .grid2.pair { column-gap:18px }           /* two switches in one line */
   .row .val { font:10px var(--mono); color:var(--text2); width:52px; text-align:right; flex:none; white-space:nowrap }
   .stack { display:block }
   aside .btn { font-size:11px }
@@ -191,8 +192,10 @@
           <input type="range" id="padVol" min="-60" max="6" step="0.1" title="Pad volume, -60 to +6 dB (double-click: -1.4 dB). Its circle scales it.">
           <span class="val" id="padVolVal"></span></div>
         <div class="sep"></div>
+        <div class="grid2 pair">
         <div class="row"><label class="wide" title="Silence this pad (its circle keeps moving). Also in the right-click menu">Mute</label><div class="seg" id="muteSeg" style="--on:#475569"></div></div>
         <div class="row"><label class="wide" title="The pad cannot be moved by accident. Also in the right-click menu">Lock</label><div class="seg" id="lockSeg" style="--on:var(--rose)"></div></div>
+        </div>
       </div>
     </div>
     <!-- ======================== SOUND SOURCE (SonicPen's, per pad) ======================== -->
