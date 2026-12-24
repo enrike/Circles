@@ -1,13 +1,13 @@
 # Circles — decisions
 
-Web prototype (`web/index.html`), the reference for the JUCE app. Branch `pads` (v0.2.0) holds the
+Web prototype (`web/index.html`), the reference for the JUCE app. Where things stand and what is pending: `docs/STATUS.md`. Branch `pads` (v0.2.0) holds the
 pads version described first; branch `granular-prototype` (v0.1.0) holds the granular one, kept below.
 Shared rules: https://github.com/enrike/ixi-juce-guide
 
 ## Variant: the circle plays (branch `circle-pitch-pan`, Dec 2026, asked by the owner to try it)
 Where it differs from the pads version below; not merged, `pads` keeps pitch and pan on the square.
 - Pitch = the circle's y (Pitch Range), pan = the circle's x (equal power). Volume as before: `d / reach`.
-- The square's place does not change the sound; it holds the handle. No snap, guides or label while it is dragged.
+- The square's place does not change pitch, pan or volume; it holds the handle (later, on branch `plate`, it drives the plate: last section). No snap, guides or label while it is dragged.
 - The circles are never dropped on the pitch axis, so the Grid rounds the sounding pitch (as the granular version,
   guide §3): Off glides, Cents rounds to the ruler's tick (`centsStep`, 10 or 50, sent by the UI), Scale / Harmonic
   step through their notes.
@@ -27,8 +27,8 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   own place sets its pan.
 - Each square has a handle (a dot on a stalk) that sets its circle's velocity, the local version of the
   original's "offset from the centre": direction = angle, speed = 0.6 x (length - 20) units/s, length
-  20..100 units (20 = on the ring = still), times the global Speed. Default handles reproduce the
-  original start (away from the centre, 0.3 x offset). Moving a handle resets the bounce direction.
+  20..100 units (20 = on the ring = still), times the global Speed. Until Dec 2026 the default handles reproduced
+  the original start (away from the centre, 0.3 x offset); now only sessions saved without handles do. Moving a handle resets the bounce direction.
 - Global Reach (MOTION, 40..600 units, default 200 as the original): diameter = reach - nearest distance,
   volume = d / reach.
 - Circle size (reach - distance to the nearest circle) = pad volume: `gain = vol(dB) * d / reach`, smoothed
@@ -43,7 +43,22 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - PAD card as Lauki's, adapted: sample menu, Load Sample(s) | delete | delete all, Region (Start / End) per
   pad with Full (as Lauki's trim), Vol. -60..+6 dB (default -1.4), Reverse /
   Mute / Lock. No Loop and no Retrigger (always looping). Right-click menu: see `guide-sync` below.
+- Every circle starts still, the handle at zero (owner, Dec 2026): New Pad (before, a random slow speed) and the start pads, also after
+  "new session" and "reset to default" (before, the original's start). Their handles point away from the centre.
+- A handle has its pad's colour only while its circle moves (owner, Dec 2026: "off" was not clear). At zero: a grey dot with a bar, no stalk.
+  With a speed but held by Freeze or Speed 0: grey, the stalk broken, so that the direction and speed still show.
+- A pad added while it plays (New Pad, Clone, a session) comes in softly (owner, Dec 2026: "it sounds like a pluck"): its circle grows from nothing in 0.8 s,
+  and so does what it adds to the circles it meets. Before, it was at full level in ~20 ms and the plate rang with it. Not when stopped.
+- A removed pad (Kill, another session) fades out (~0.1 s) before its slot is free; cut at once, it clicked. A new pad in the same slot waits in `next`
+  until then (C++: a second record per slot, no allocation).
+- Changes that would cut the wave of a sounding pad wait in `hold` while it fades out (10 ms), then it comes in again (8 ms, both rounded): another source or sample,
+  Reverse, a region that leaves the playhead out. Everything else in the message applies at once. A deleted sample leaves the engine's memory when no
+  pad sounds with it any more.
 - PAD CONTROL: New Pad, Kill (Del), Clone, Stop All (Esc), Scramble, Reset Positions (locked pads stay).
+- Scramble is three buttons (owner, Dec 2026): Pads (squares), Circles, Both (each to its own place; not "All", which reads as every pad). Words as Slicer's SCRAMBLE section, whose
+  buttons say only what they move; Lauki has one button, first called "Randomise Loc". Scrambling the squares no longer turns a bouncing circle.
+- Scramble always draws from the whole field, also with pads selected (owner, Dec 2026). Lauki keeps a selection inside the area it
+  covers, and that area shrinks every time (8 pads: 80 x 80 % of the field to 11 x 2 % in ten times).
   Up to 32 pads. Empty pads (dashed) take the last sample chosen when clicked; a loaded or sampled
   sound is armed for the next pad clicked.
 - SAMPLING as Lauki's (sources Input / Circles output / Input + Circles output, Start at with ~10 ms
@@ -51,7 +66,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - SAMPLING Gain (owner, Dec 2026, branch `sampling-gain`; the other apps have none): -24..+24 dB, one value per source, before the meter
   and Start at. A pad plays its sample 12.4 dB lower (pan law and headroom -9, pad -1.4, Main Vol -1.9), so each time the output was
   sampled again it came back that much quieter: Circles output and Input + Circles output start at +12.4 dB, Input at 0.
-- SETTINGS: Loop crossfade (5 ms equal power, at most 10 % of the region) and Pad animation as in Lauki,
+- Loop crossfade (5 ms equal power, at most 10 % of the region; per pad since Dec 2026, see "Sound sources") and, in SETTINGS, Pad animation as in Lauki,
   but only the red playhead: Lauki's colour fill over each cycle showed the same thing, owner dropped it.
   Sessions schema 2 (`mode: "pads"`): samples by name, pads with position, handle (`ha` radians, `hm` units),
   circle position and direction, volDb, reverse, muted, locked, trim; missing samples link by name.
@@ -77,6 +92,14 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   before. The pads that get a loaded file are fixed when the load starts. Browser limit: before the drop only the
   file types are known, not the names.
 
+## Full screen (Dec 2026, asked by the owner to try it; if it stays, it goes to the guide for every app)
+- Hides the top bar and the panel; only the field is left. Mouse, menus, keys and toasts go on; the guides keep their own key (G).
+- Button in the top bar, after Hide Panel; keys V (used by none of Lauki, Slicer, SpinDrum, GrainBox, StockSynth) and F11 (macOS keeps it for itself). Under 880 px the bar has no room and hides the button.
+- Esc closes a menu or Help first, then leaves full screen, and only the next one stops the sound: leaving must not cut a performance. The
+  browser leaves on Esc by itself, whatever is open. A toast says how to leave on entering; a button shows with the pointer near the top.
+- Not saved: the app always opens with its controls. If the browser refuses, the field fills the window (as a plugin would do).
+- The field's proportions change, so distances between circles, and with them their volume, may change a little, as with Hide Panel.
+
 ## Side panel drawn as in the other apps (Dec 2026, branch `panel-look`)
 - Controls as `IxiUiKit.h`: two-segment switches (OFF white, only ON has colour: Reverse violet, Mute slate, Lock
   rose, Bounce green, Freeze and Into selected blue, the two switches of SETTINGS dark), combos, 4 px sliders, pill
@@ -89,9 +112,16 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 
 ## Sound sources: synthesis besides samples (Dec 2026, branch `sound-source`)
 - Owner: synthesis in place of samples, as SonicPen, with a copy of its SOUND SOURCE card; samples stay as one more option.
-  The card is Sample | Lines | Spectral | Breath | Pluck, after the PAD card.
+  The card is Sample | Lines | Spectral | Breath | Pluck | Klang, after the PAD card.
+- Samples and synthesis both stay (owner, Dec 2026): a sample is one more sound source among the others.
 - **Per pad** (owner, Dec 2026; SonicPen has one source for the whole score): it changes the selected pads, or all of them when none is
-  selected (as Scramble); the badge says which. A pad that is given a sample goes back to Sample.
+  selected (as Scramble); the badge says which, and when it is every pad the whole card turns amber, with a solid ALL PADS
+  (owner, Dec 2026: it has to be much more visible). The Sample menu and Reverse do the same (owner, Dec 2026); only Region needs a
+  selected pad, as each pad has its own waveform. None selected and different samples: the menu shows none, so that any choice applies. A pad that is given a sample goes back to Sample.
+- The PAD card works the same (owner, Dec 2026): PAD #1, 3 PADS or ALL PADS, amber when it is every pad; with none selected, Vol., Mute and Lock act on all.
+  With more than one pad: Vol. is the loudest and the others keep their difference in dB (a touch must not flatten the mix; the mix comes back after
+  going down to -60 dB, until something else changes a volume); double-click sends all to -1.4 dB. A switch (also Reverse and Loop crossfade) lights
+  neither side when the pads differ. The badges (LOOPING, MUTED...) and the sound's name are only for one pad.
 - **Note** (new, C1..C6, default A3): a sample has its own pitch, an oscillator does not. It is what the pad plays at 0 st; the
   square's height, Pitch Range and Grid work on it as on a sample. Eight start pads: A minor pentatonic, A2..C5.
 - The engine is SonicPen's (`SonicEngine`: tables, string model, glide and shimmer curves). What its drawing did, here:
@@ -101,9 +131,17 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   - Pluck: there every new mark is plucked. Here, while the pad's circle meets another one, Repeat times per second (default 2),
     or once per meeting, at the closest point (Repeat all the way left). The circle's size at that moment is the
     strength, and the string rings on after they part. Mute, Stop and Kill silence it. 32 strings shared by all the pads.
+- **Klang** (owner, Dec 2026), the sixth source, after FishTank (https://github.com/enrike/FishTank): a struck object, a bank of 2-12 partials that die on their own.
+  - From FishTank: the partials (1, 1.43, 2.14, 2.76...), Harmonic between them and 1, 2, 3..., high partials die first, a harder blow is brighter, and
+    the slow swell of its proximity sound, here the Attack knob (2 ms to 1.5 s). Not brought: figures that swap timbre when they collide (an idea for later).
+  - Struck as Pluck is, but once per meeting by default, as in FishTank (Repeat has its own value, `blows`). With still circles that is one blow and silence.
+  - One fixed bank per pad (12 x phase, frequency, level), no voices: a new blow adds to what still rings, up to 1.5 times one blow, without a jump in phase.
+    It follows the height of its circle while it rings (35 ms). About two thirds of the CPU of Spectral.
+  - Once per meeting (also Pluck): it strikes when the circles part or when they have been still for 0.15 s; before, circles that met and stayed never sounded.
+  - Drawn as two round rings per blow; its icon is a bell.
 - One icon per source (owner, Dec 2026, branch `source-icons`: hard to tell which pad had which sound): bars, a sine, rows, grains and a
   dying vibration, drawn from the same paths on the pad (under its number), in the centre of its circle (in place of the
-  small red ring) and on the buttons of the card. The colour still tells which circle belongs to which pad.
+  small red ring; 14 px, made smaller by the owner) and on the buttons of the card. The colour still tells which circle belongs to which pad.
   The buttons are 39 px high (icon over name); what each source is went from a line of text to their tooltips.
 - Every sounding pad pulses, each source its own way (owner, Dec 2026, branch `source-pulses`; before, only Pluck did, at every pluck):
   Sample = bars around the square that follow the real level at the playhead (from the stored peaks); Lines = wavy rings, faster
@@ -112,7 +150,10 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - Not brought: "vivid colour adds grain and reed" (there is no colour that means anything here), PITCH and SPACE (tone filter, echo, reverb).
 - What belongs to samples (Sample menu, Load Sample(s) | delete | delete all, Region, Reverse) shows only on a pad whose source is Sample
   (owner, Dec 2026), and in the SOUND SOURCE card, under the buttons, as the controls of every other source (owner, Dec 2026, branch
-  `sample-in-source`; unlike Lauki's PAD card). The PAD card is always Vol., Mute, Lock. Also hidden there: reverse, import sound and sound in the right-click menu. Files dropped on any pad still give it a sample.
+  `sample-in-source`; unlike Lauki's PAD card). The PAD card is always Vol., Mute, Lock (Mute and Lock share a line, owner; one per line in Lauki; SpinDrum has no Lock). Also hidden there: reverse, import sound and sound in the right-click menu. Files dropped on any pad still give it a sample.
+- Loop crossfade is per pad and sits under Reverse with the other sample controls, not in SETTINGS (owner, Dec 2026; Lauki has one switch
+  there for every pad, all of them samples). Off by default; copied and cloned with the sound. Sessions: `loopXfade` in each pad; older ones
+  had it in `settings`, and it goes to all their pads.
 - Levels set so that Lines, Spectral and Breath have the RMS of the built-in samples (about -22 dB at full circle).
 - Sessions: per pad `source`, `note`, `tone`, `glide`, `bands`, `shimmer`, `ringTime`, `bright`, `rate`; without `source` it is a sample, so older
   sessions sound as before. A fresh start and "new session" give Lines (there are no empty pads then).
@@ -139,7 +180,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 
 ## Port notes (HTML → C++/JUCE)
 - Pads version: `Engine` holds 32 pad slots (fixed pool), each with sample id, region, reverse, mute,
-  volume, playhead, 3 ms start envelope and the smoothed circle gain; `Sampler` is Lauki's
+  volume, playhead, 8 ms rounded start envelope and the smoothed circle gain; `Sampler` is Lauki's
   SampleRecorder simplified. The node has one input for the sampling source, never sent to the output.
   Commands: `pad` (slot + changed fields), `sample` / `unsample`, `params`, `set`, `sampler*`, `rec`.
   Snapshot per pad: x, y, d, gain, phase, starts, sx, sy, in one Float32Array reused by the engine
@@ -160,7 +201,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   sub-blocks as Lauki does.
 - Samples are mixed to mono at load. A stereo version would read L/R per grain.
 - Sample swap: the worklet just swaps the buffer; in C++ use the spin-lock + graveyard of guide §6.
-- Master: 30 ms start/stop fade, volume, tanh soft clip; meters in dBFS with peak hold.
+- Master: 30 ms start/stop fade, volume, limiter (`Limiter`; until Dec 2026 a `tanh` soft clip); meters in dBFS with peak hold.
 
 ## Deliberate differences from the guide (to confirm with the owner)
 - Redraw at 60 fps all the time (guide: 15 fps, 60 while dragging), owner allowed raising it.
@@ -176,3 +217,25 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 ## Ideas not done yet
 - Proximity drone (idea 2) as a second mode on the same field.
 - Grain direction following the head's direction; grain size by proximity.
+
+## The field is a plate (Dec 2026, branch `plate`, an experiment)
+- Owner: the place of the squares should do something to the sound, after the source, so that it works on sources so different. Chosen
+  among a resonating plate, echoes between pads, a map of effects and a reverb by distance. The circle says what sounds
+  (pitch, pan, volume); the square, how the plate answers.
+- One plate for all the pads: 40 modes, each a resonator (fixed arrays; `Plate` in the engine). Shapes of a square plate with free
+  edges (Chladni), pitch as m^2 + n^2. The place of a square is its weight on every mode; total weight the same everywhere,
+  so moving it changes the timbre more than the level. The plate is slightly uneven (`plateShape`): a perfect square would sound the
+  same in eight places.
+- PLATE card: Amount (dry to only plate; off = nothing of it runs), Size (lowest mode 220..24 Hz), Ring (0.08..8 s). Default 50 %.
+  Sessions saved before it load with Amount off. The plate's output is soft-limited: a tone right on a mode gains up to ~16 dB.
+- Its limiter lowers the volume instead of bending the wave (owner, Dec 2026: "sometimes it distorts a little"). It was a `tanh` on the wave; now the
+  same curve is a gain that follows the peaks of both channels (15 ms up, 600 ms down). Plate only, 8 pads, what is not the clean sound
+  (median of 100 ms windows): Sample, Lines, Spectral and Breath from 5-24 % to 0.3-2.5 %; 0.4 to 2.5 dB quieter (RMS) in dense passages.
+- The same at the output (owner, Dec 2026): `Limiter` in place of `tanh`. Nothing is touched under -1 dBFS; over it the volume goes down 3 ms before
+  the peak and comes back in ~400 ms. The app is 3 ms later (for a plugin: report it as latency).
+- It rings on after a pad stops or is muted; Stop silences it. It is heard through two fixed pickups, so its stereo does not follow the
+  pan of the circles; the dry part does.
+- The sand on the field gathers where the ringing modes stand still, weighted by acceleration as real sand. Off with Pad animation.
+  Whole pixels, no smoothing, and faint (27 % opaque): it is the background (owner). Its colour is what the plate does at that place (owner asked for colours by effect): the mean pitch
+  of the modes a square there wakes, red (low) to violet (high), eight colours with the same area each. It does not change with Size.
+- 32 pads: 9 % of a core without it, 16 % with it (Node, one thread).
