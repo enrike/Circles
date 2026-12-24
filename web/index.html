@@ -140,12 +140,11 @@
   #drop.show { display:flex }
 </style>
 <style>
-  .pmulti { font:10px var(--mono); color:var(--blue) }
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:5px 6px }
   .grid2 .btn { width:100%; padding:0 4px }
-  /* SOUND SOURCE when it changes every pad: it must be seen before touching anything */
-  #srcCard.all { border-color:var(--amber); box-shadow:0 0 0 1px var(--amber); background:#fffbeb }
-  #srcCard.all #srcFor { color:#fff; background:var(--amber); border-color:var(--amber); font-size:11px; padding:0 9px }
+  /* PAD and SOUND SOURCE when they change every pad: it must be seen before touching anything */
+  #padCard.all, #srcCard.all { border-color:var(--amber); box-shadow:0 0 0 1px var(--amber); background:#fffbeb }
+  #padCard.all #padSource, #srcCard.all #srcFor { color:#fff; background:var(--amber); border-color:var(--amber); font-size:11px; padding:0 9px }
   .card.disabled .needpad { opacity:.45; pointer-events:none }
   #menu, #menu .sub { position:absolute; display:none; z-index:5; background:#fff; border:1px solid var(--border); border-radius:4px;
           box-shadow:0 6px 20px rgba(15,23,42,.15); padding:4px 0; font-size:12px; color:var(--dark); white-space:nowrap }
@@ -193,17 +192,17 @@
     <!-- ======================== PAD (as Lauki's) ======================== -->
     <div class="card" id="padCard">
       <div class="head" style="gap:4px">
-        <span class="ptitle" id="padTitle">PAD #-</span><span class="pmulti" id="padMulti"></span>
+        <span class="ptitle" id="padTitle">PAD #-</span>
         <span id="padTags" style="display:flex;gap:4px"></span><span class="spacer"></span>
         <span class="badge" id="padSource" style="flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis"></span>
       </div>
       <div class="needpad">
         <div class="row"><label>Vol.</label>
-          <input type="range" id="padVol" min="-60" max="6" step="0.1" title="Pad volume, -60 to +6 dB (double-click: -1.4 dB). Its circle scales it.">
+          <input type="range" id="padVol" min="-60" max="6" step="0.1" title="Pad volume, -60 to +6 dB (double-click: -1.4 dB). Its circle scales it. With more than one pad: the loudest one, and the others keep their difference with it.">
           <span class="val" id="padVolVal"></span></div>
         <div class="sep"></div>
         <div class="grid2 pair">
-        <div class="row"><label class="wide" title="Silence this pad (its circle keeps moving). Also in the right-click menu">Mute</label><div class="seg" id="muteSeg" style="--on:#475569"></div></div>
+        <div class="row"><label class="wide" title="Silence the pad (its circle keeps moving). Also in the right-click menu">Mute</label><div class="seg" id="muteSeg" style="--on:#475569"></div></div>
         <div class="row"><label class="wide" title="The pad cannot be moved by accident. Also in the right-click menu">Lock</label><div class="seg" id="lockSeg" style="--on:var(--rose)"></div></div>
         </div>
       </div>
@@ -353,6 +352,9 @@
         Changes in the PAD and SOUND SOURCE cards apply to every selected pad; selected pads move together.</li>
     <li><b>Vol.</b> −60 to +6 dB, then scaled by its circle. <b>Mute</b> silences the pad while its circle goes on.
         <b>Lock</b>: the pad cannot be moved.</li>
+    <li>The PAD card changes the selected pads; with none selected, all of them: like SOUND SOURCE, it turns amber and says ALL PADS. With more than
+        one pad, Vol. shows the loudest and moves them all together, keeping the differences (double-click: all to −1.4 dB), and a switch with neither
+        side lit means that some are on and some off.</li>
     <li>The icon on the square and in the centre of its circle is its sound source; the colour tells which circle belongs to which square.</li>
     <li>A sounding pad has a green border and pulses, bigger and stronger the louder it is: waves (Lines, faster the higher), rows (Spectral),
         grains (Breath), a ring at every pluck (Pluck), or bars that follow the level of its Sample, whose red playhead crosses the square once per loop.</li>
@@ -2071,18 +2073,19 @@ const primary = () => { const p = getPad(primaryId); return p && p.selected ? p 
 const targets = () => selectedPads();
 function refreshPanel () {
   needDraw = true;
-  const p = primary(), sel = targets();
-  $('padCard').classList.toggle('disabled', !p);
-  $('padTitle').textContent = 'PAD #' + (p ? padNum(p) : '-');
-  $('padMulti').textContent = sel.length > 1 ? '+' + (sel.length - 1) : '';
-  const s = p && getSample(p.sampleId), synth = !!(p && p.src);
-  $('padSource').textContent = synth ? soundName(p) + ' · ' + noteName(p.note) : s ? s.name + ' · ' + (s.data.length / s.sr).toFixed(2) + 's' : p && p.pending ? 'missing: ' + p.pending : p ? 'no sample' : '';
-  $('padSource').style.display = p ? '' : 'none';
-  const tags = [];
-  if (p && playing && p.sampleId && !p.muted && !synth) tags.push(['LOOPING', 'ok']);
-  if (p && p.reverse && !synth) tags.push(['REVERSE', 'info']);
-  if (p && p.muted) tags.push(['MUTED', 'warn']);
-  if (p && p.locked) tags.push(['LOCKED', '']);
+  const p = primary(), sel = targets(), list = sourcePads(), many = list.length > 1;
+  $('padCard').classList.toggle('disabled', !list.length);
+  $('padCard').classList.toggle('all', many && list.length === pads.length);
+  $('padTitle').textContent = many ? 'PAD' : 'PAD #' + (list[0] ? padNum(list[0]) : '-');
+  const one = many ? null : list[0], s = one && getSample(one.sampleId), synth = !!(p && p.src);
+  $('padSource').textContent = many ? forPads(list) : !one ? '' : one.src ? soundName(one) + ' · ' + noteName(one.note)
+    : s ? s.name + ' · ' + (s.data.length / s.sr).toFixed(2) + 's' : one.pending ? 'missing: ' + one.pending : 'no sample';
+  $('padSource').style.display = list.length ? '' : 'none';
+  const tags = [];                                    // of one pad; with several, the switches say it
+  if (one && playing && one.sampleId && !one.muted && !one.src) tags.push(['LOOPING', 'ok']);
+  if (one && one.reverse && !one.src) tags.push(['REVERSE', 'info']);
+  if (one && one.muted) tags.push(['MUTED', 'warn']);
+  if (one && one.locked) tags.push(['LOCKED', '']);
   $('padTags').innerHTML = tags.map(([t, c]) => `<span class="badge ${c}">${t}</span>`).join('');
   // sample menu: the primary pad's sample; none selected: the one every pad has, or none, so that any choice applies
   const all = p ? [] : sourcePads(), common = all.length && all.every(q => !q.src && q.sampleId === all[0].sampleId) ? all[0].sampleId : 0;
@@ -2093,25 +2096,36 @@ function refreshPanel () {
   m.value = String(shown);
   if (m.selectedIndex < 0) m.selectedIndex = 0;
   $('delBtn').disabled = !+m.value; $('delAllBtn').disabled = !library.length;
-  $('padVol').value = p ? p.volDb : DEFAULT_VOL_DB;
-  $('padVolVal').textContent = p ? (p.volDb <= -60 ? '-∞ dB' : (p.volDb > 0 ? '+' : '') + p.volDb.toFixed(1) + ' dB') : '';
-  for (const [id, key, q] of [['revSeg', 'reverse', p || all[0]], ['xfadeSeg', 'loopXfade', p || all[0]], ['muteSeg', 'muted', p], ['lockSeg', 'locked', p]])
-    $(id).querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', !!(q && q[key]) === (i === 1)));
+  const vol = list.length ? loudest(list) : DEFAULT_VOL_DB;
+  $('padVol').value = vol;
+  $('padVolVal').textContent = list.length ? (vol <= -60 ? '-∞ dB' : (vol > 0 ? '+' : '') + vol.toFixed(1) + ' dB') : '';
+  for (const [id, key] of [['revSeg', 'reverse'], ['xfadeSeg', 'loopXfade'], ['muteSeg', 'muted'], ['lockSeg', 'locked']])   // some on and some off: neither is lit
+    $(id).querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', !!list.length && list.every(q => !!q[key] === (i === 1))));
   $('killBtn').disabled = $('cloneBtn').disabled = !sel.length;
   refreshSource(); drawRegion(); updateRegionLabels(); paintSliders();
 }
-function padToggle (key, list = targets) {
+function padToggle (key) {
   const seg = $(key + 'Seg');
   seg.innerHTML = '<button>OFF</button><button>ON</button>';
   const field = { rev: 'reverse', xfade: 'loopXfade', mute: 'muted', lock: 'locked' }[key];
   seg.querySelectorAll('button').forEach((b, i) => b.onclick = () => {
-    for (const p of list()) { if (field === 'locked') { p.locked = i === 1; dirty = true; } else padField(p, { [field]: i === 1 }); }
+    for (const p of sourcePads()) { if (field === 'locked') { p.locked = i === 1; dirty = true; } else padField(p, { [field]: i === 1 }); }
     refreshPanel();
   });
 }
-padToggle('mute'); padToggle('lock'); padToggle('rev', () => sourcePads()); padToggle('xfade', () => sourcePads());
-$('padVol').oninput = e => { const v = +e.target.value; targets().forEach(p => padField(p, { volDb: v })); refreshPanel(); };
-$('padVol').ondblclick = () => { targets().forEach(p => padField(p, { volDb: DEFAULT_VOL_DB })); refreshPanel(); };
+padToggle('mute'); padToggle('lock'); padToggle('rev'); padToggle('xfade');
+// Vol. of several pads moves the mix: the slider is the loudest one and the others keep their difference. The mix is
+// remembered while nothing else touches these volumes, so pads that reached -60 dB come back to their place.
+let mix = null;
+const loudest = list => Math.max(...list.map(p => p.volDb));
+function setVolumes (list, v) {
+  if (!mix || mix.length !== list.length || !list.every((p, i) => mix[i].p === p && mix[i].now === p.volDb)) {
+    const top = loudest(list); mix = list.map(p => ({ p, off: p.volDb - top, now: 0 }));
+  }
+  for (const m of mix) { m.now = Math.max(-60, v + m.off); padField(m.p, { volDb: m.now }); }
+}
+$('padVol').oninput = e => { setVolumes(sourcePads(), +e.target.value); refreshPanel(); };
+$('padVol').ondblclick = () => { sourcePads().forEach(p => padField(p, { volDb: DEFAULT_VOL_DB })); refreshPanel(); };
 // Several selected pads take a new sound; they all keep looping with it (guide §3).
 $('sampleMenu').onchange = e => {
   const id = +e.target.value; if (!id) return;
@@ -2122,6 +2136,7 @@ $('sampleMenu').onchange = e => {
 };
 
 // ---------------------------------------------------------------- SOUND SOURCE (SonicPen's card, per pad)
+const forPads = list => list.length === pads.length && list.length > 1 ? 'ALL PADS' : list.length > 1 ? list.length + ' PADS' : 'PAD #' + padNum(list[0]);
 const sourcePads = () => { const t = targets(); return t.length ? t : pads; };       // none selected: all of them
 const pctText = v => Math.round(v * 100) + '%';
 const SRC_ROWS = [                     // key, label, sources that use it, step, text, tip
@@ -2159,7 +2174,7 @@ SOUND_SRC.forEach(([, name, note], i) => { const b = document.createElement('but
 function refreshSource () {
   const list = sourcePads(), p = primary() || list[0];
   const every = list.length === pads.length && list.length > 1;
-  $('srcFor').textContent = !p ? 'NO PADS' : every ? 'ALL PADS' : list.length > 1 ? list.length + ' PADS' : 'PAD #' + padNum(p);
+  $('srcFor').textContent = p ? forPads(list) : 'NO PADS';
   $('srcCard').classList.toggle('all', every);
   $('srcSeg').querySelectorAll('button').forEach((b, i) => { b.classList.toggle('on', !!p && p.src === i); b.disabled = !p; });
   srcRows.forEach(f => f(p));

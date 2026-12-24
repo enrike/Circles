@@ -118,6 +118,10 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   selected (as Scramble); the badge says which, and when it is every pad the whole card turns amber, with a solid ALL PADS
   (owner, Dec 2026: it has to be much more visible). The Sample menu and Reverse do the same (owner, Dec 2026); only Region needs a
   selected pad, as each pad has its own waveform. None selected and different samples: the menu shows none, so that any choice applies. A pad that is given a sample goes back to Sample.
+- The PAD card works the same (owner, Dec 2026): PAD #1, 3 PADS or ALL PADS, amber when it is every pad; with none selected, Vol., Mute and Lock act on all.
+  With more than one pad: Vol. is the loudest and the others keep their difference in dB (a touch must not flatten the mix; the mix comes back after
+  going down to -60 dB, until something else changes a volume); double-click sends all to -1.4 dB. A switch (also Reverse and Loop crossfade) lights
+  neither side when the pads differ. The badges (LOOPING, MUTED...) and the sound's name are only for one pad.
 - **Note** (new, C1..C6, default A3): a sample has its own pitch, an oscillator does not. It is what the pad plays at 0 st; the
   square's height, Pitch Range and Grid work on it as on a sample. Eight start pads: A minor pentatonic, A2..C5.
 - The engine is SonicPen's (`SonicEngine`: tables, string model, glide and shimmer curves). What its drawing did, here:

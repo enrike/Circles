@@ -16,6 +16,9 @@ The whole app is `web/index.html`. The owner treats it as an experiment: big cha
 - Sources per pad: Sample, Lines, Spectral, Breath, Pluck. Panel: PAD (Vol., Mute, Lock), SOUND SOURCE with the controls of each source,
   PAD CONTROL, MOTION, PLATE, SAMPLING, SETTINGS & SESSIONS.
 
+- PAD and SOUND SOURCE act on the selected pads, or on all (amber, ALL PADS) when none is selected; Vol. of several pads keeps the mix.
+- Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
+
 ## Waiting for the owner
 1. Does the plate stay? If so, `plate` goes into `circle-synth`. Its sound was only measured, never judged by ear here.
 2. By ear: the levels of the sources, the default Reach (200), Pluck's default Repeat (2 per second), and how much a pure tone jumps when it
