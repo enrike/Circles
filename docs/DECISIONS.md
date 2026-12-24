@@ -276,3 +276,13 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   Whole pixels, no smoothing, and faint (27 % opaque): it is the background (owner). Its colour is what the plate does at that place (owner asked for colours by effect): the mean pitch
   of the modes a square there wakes, red (low) to violet (high), eight colours with the same area each. It does not change with Size.
 - 32 pads: 9 % of a core without it, 16 % with it (Node, one thread).
+
+## Background image (trial, Dec 2026)
+Owner's idea for every app, tried first here; the guide comes after the owner's judgement. UI only, nothing in the sound.
+- SETTINGS, Image: Load Image / its name, × to remove; Amount (35 % at first, so that pads and guides read well) over the background colour; Fit: Stretch
+  (default) or Crop. Also dropped on the window, on a pad too: it is always the background. Audio and .json as before.
+- Stretch by default because the places of the pads are relative to the field: each one stays on the same point of the image when the window changes.
+- Under the sand, the guides and the circles; also in full screen; G does not hide it. One cached layer, never scaled per frame.
+- Sessions carry a copy (`image`: name, id, amount, fit, data), up to 1600 px and 600 000 characters, JPEG or PNG when it is transparent: the file opens whole
+  anywhere. In JUCE a path is possible, but a copy travels better. In the browser the images are kept apart from the state (about 5 MB for all).
+- `reset to default` and `new session` remove it, as they do with the background colour.

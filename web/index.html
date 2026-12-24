@@ -199,7 +199,7 @@
     <div id="toast"></div>
     <button class="btn" id="fullExit" title="Back to the top bar and the panel (Esc, V or F11)">Exit Full Screen</button>
     <div id="dropLabel"></div>
-    <div id="drop">Drop audio files (or Circles sessions) to load them</div>
+    <div id="drop">Drop audio files, Circles sessions or a background image</div>
   </div>
   <aside id="panel">
     <!-- ======================== PAD (as Lauki's) ======================== -->
@@ -340,6 +340,12 @@
         <button class="btn" id="guidesBtn" style="flex:1;padding:0"
                 title="Show or hide the pitch grid, the ruler and the pitch/pan labels (G)">Hide Guides (G)</button>
       </div>
+      <div class="row"><label style="width:52px" title="A picture of yours behind the field. It changes nothing in the sound">Image</label>
+        <button class="btn small" id="imgBtn" style="flex:1;min-width:0;height:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></button>
+        <button class="btn danger small" id="imgDel" style="width:22px;height:22px;padding:0" title="Remove the background image">×</button></div>
+      <div class="row imgOnly"><label style="width:52px">Amount</label>
+        <input type="range" id="imgAmount" min="0" max="1" step="0.01" title="How much of the image shows over the background colour (double-click: 35%)"><span class="val" id="imgAmountVal"></span></div>
+      <div class="row imgOnly"><label class="wide" title="Stretch: every pad stays on the same point of the image when the window changes. Crop: the image keeps its proportions and fills the field">Fit</label><div class="seg" id="imgFit"></div></div>
       <div class="sep"></div>
       <div class="row"><label class="wide" title="Playhead and pulses of the pads. Turn off to save CPU on slow computers">Pad animation</label><div class="seg" id="animSeg" style="--on:var(--dark)"></div></div>
       <div class="sep"></div>
@@ -465,8 +471,11 @@
     <li>Sessions save the settings, every pad and the names of their samples as JSON. Missing samples are listed and link by themselves
         when you load a file with that name.</li>
     <li><b>Pitch Range</b> and <b>Grid</b> (Off / Cents / Scale / Harmonic, as in Lauki): what the pitch of every circle is
-        rounded to as it moves; Off = it glides. <b>Background</b>, <b>Guides</b> (<kbd>G</kbd>) and
+        rounded to as it moves; Off = it glides. <b>Background</b> (its colour), <b>Guides</b> (<kbd>G</kbd>) and
         <b>Pad animation</b> (pulses and playhead; off saves CPU).</li>
+    <li><b>Image</b>: a picture of yours (PNG, JPG or WebP) behind the field, from the button or dropped on the window. <b>Amount</b> mixes it with the background
+        colour. <b>Stretch</b> fits it to the field, so every pad stays on the same point of the image whatever the window; <b>Crop</b> keeps its proportions.
+        <b>×</b> removes it. It changes nothing in the sound. The sessions carry a small copy of it.</li>
     <li>Meters in dBFS with peak hold (click to reset); <b>Rec WAV</b> records the output to a 24-bit stereo WAV in the
         browser's downloads. The ixi logo opens www.ixi-audio.net.</li>
     <li><b>Full Screen</b> (<kbd>V</kbd> or <kbd>F11</kbd>) leaves only the field; the mouse, the right-click menu and the keys go on working.
@@ -481,6 +490,7 @@
 </div></div>
 
 <input type="file" id="fileSample" accept="audio/*,.wav,.aif,.aiff,.flac,.ogg,.mp3,.WAV,.AIF,.AIFF,.FLAC,.OGG,.MP3" multiple hidden>
+<input type="file" id="fileImage" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>
 <input type="file" id="fileSession" accept=".json,.JSON,application/json" multiple hidden>
 
 <script id="pitchgrid">
@@ -1292,7 +1302,7 @@ const $ = id => document.getElementById(id);
 
 // ---------------------------------------------------------------- state
 const st = {
-  settings: { ...DEFAULTS }, vol: 0.8, bounce: false, freeze: false, guides: true, panel: true, anim: true, sand: true,
+  settings: { ...DEFAULTS }, image: null, vol: 0.8, bounce: false, freeze: false, guides: true, panel: true, anim: true, sand: true,
   sessions: [], session: -1,
   open: { smp: false, sess: false, set: true },     // the cards that fold; kept in the browser, not in the sessions
 };
@@ -1665,6 +1675,20 @@ function pitchStepCents () {
 }
 const fmtSt = v => (v > 0 ? '+' : '') + v;
 let gridCache = null, gridKey = '';
+// Background image (UI only): drawn once, over the background colour, into a layer that is made again only when something of it changes.
+let backCache = null, backKey = '';
+function backLayer () {
+  const im = st.image, dpr = window.devicePixelRatio || 1, W = Math.round(view.w * dpr), H = Math.round(view.h * dpr);
+  const key = [W, H, im.id, im.amount, im.fit, st.settings.background].join();
+  if (key === backKey) return backCache;
+  backKey = key; backCache = backCache || document.createElement('canvas'); backCache.width = W; backCache.height = H;
+  const g = backCache.getContext('2d'), iw = im.el.naturalWidth, ih = im.el.naturalHeight;
+  g.fillStyle = st.settings.background; g.fillRect(0, 0, W, H);
+  g.globalAlpha = im.amount; g.imageSmoothingQuality = 'high';
+  if (im.fit === 'crop') { const k = Math.max(W / iw, H / ih); g.drawImage(im.el, (W - iw * k) / 2, (H - ih * k) / 2, iw * k, ih * k); }
+  else g.drawImage(im.el, 0, 0, W, H);
+  return backCache;
+}
 function gridLayer () {
   const S = st.settings, dpr = window.devicePixelRatio || 1;
   const key = [view.w, view.h, dpr, S.pitchMin, S.pitchMax, S.grid, S.scale, st.guides].join();
@@ -1945,7 +1969,8 @@ function drawPulse (p, x, y) {
 }
 function draw () {
   const W = view.w, H = view.h, u = H / UNITS_H;
-  ctx.fillStyle = st.settings.background; ctx.fillRect(0, 0, W, H);
+  if (st.image && st.image.el) ctx.drawImage(backLayer(), 0, 0, W, H);
+  else { ctx.fillStyle = st.settings.background; ctx.fillRect(0, 0, W, H); }
   sand.draw(W, H);
   ctx.drawImage(gridLayer(), 0, 0, W, H);
   // circles: their size is the pad's volume
@@ -2846,7 +2871,7 @@ function showDrop (pad, overlay) {
 const isSession = f => /\.json$/i.test(f.name);
 function dropTarget (e) {
   const items = [...(e.dataTransfer.items || [])].filter(i => i.kind === 'file');
-  if (e.target !== canvas || (items.length && items.every(i => i.type === 'application/json'))) return null;
+  if (e.target !== canvas || (items.length && items.every(i => i.type === 'application/json' || i.type.startsWith('image/')))) return null;
   return hit(...point(e)) || null;
 }
 window.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; showDrop(dropTarget(e), true); });
@@ -2858,15 +2883,77 @@ window.addEventListener('drop', e => {
   const onto = pad ? soundTargets(pad) : null;
   showDrop(null, false);
   if (sessions.length) importSessions(sessions);
-  loadFiles(files.filter(f => !isSession(f)), onto);
+  const image = files.find(isImage); if (image) loadImage(image);
+  loadFiles(files.filter(f => !isSession(f) && !isImage(f)), onto);
 });
+
+// ---------------------------------------------------------------- background image
+// st.image: { name, id, data (a small copy, as a data URL, that goes into the sessions), amount, fit, el (the decoded image) }
+const IMAGE_SIDE = 1600, IMAGE_CHARS = 600000, IMAGE_AMOUNT = 0.35, IMAGE_STORE = 'circles.pads.images';
+const imageId = d => { let h = 2166136261; for (let i = 0; i < d.length; i++) h = Math.imul(h ^ d.charCodeAt(i), 16777619); return (h >>> 0).toString(36) + '-' + d.length; };
+const isImage = f => /\.(png|jpe?g|webp)$/i.test(f.name) || /^image\/(png|jpeg|webp)$/.test(f.type);
+const imageOk = d => typeof d === 'string' && d.length < 8e6 && /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(d);
+function setImage (o) {                      // o: null or { name, data, amount, fit }
+  st.image = null; needDraw = true;
+  if (o && imageOk(o.data)) {
+    const im = st.image = { name: String(o.name || 'image'), id: imageId(o.data), data: o.data, amount: Number.isFinite(o.amount) ? Math.max(0, Math.min(1, o.amount)) : IMAGE_AMOUNT,
+                            fit: o.fit === 'crop' ? 'crop' : 'stretch', el: null }, el = new Image();
+    el.onload = () => { if (st.image === im) { im.el = el; needDraw = true; } };
+    el.onerror = () => { if (st.image === im) { st.image = null; refresh(); toast('Could not read the image ' + im.name); dirty = true; } };
+    el.src = o.data;
+  }
+  refresh(); dirty = true;
+}
+async function loadImage (file) {            // a copy of up to 1600 px, light enough for a session: JPEG, or PNG when it has holes
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch { toast('Could not read the image ' + file.name); return; }
+  const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+  let k = Math.min(1, IMAGE_SIDE / Math.max(bmp.width, bmp.height)), data = '';
+  for (let turn = 0; turn < 8; turn++, k *= 0.75) {
+    c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+    g.imageSmoothingQuality = 'high'; g.drawImage(bmp, 0, 0, c.width, c.height);
+    let holes = false;
+    if (!/jpe?g$/i.test(file.type || file.name)) { const px = g.getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < px.length && !holes; i += 4) holes = px[i] < 250; }
+    data = holes ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.82);
+    if (data.length <= IMAGE_CHARS) break;
+  }
+  bmp.close();
+  setImage({ name: file.name, data, amount: st.image ? st.image.amount : IMAGE_AMOUNT, fit: st.image ? st.image.fit : 'stretch' });
+  toast('Background image: ' + file.name);
+}
+$('imgBtn').onclick = () => $('fileImage').click();
+$('fileImage').onchange = e => { if (e.target.files[0]) loadImage(e.target.files[0]); e.target.value = ''; };
+$('imgDel').onclick = () => { setImage(null); toast('Background image removed'); };
+$('imgAmount').oninput = e => { if (st.image) { st.image.amount = +e.target.value; refresh(); dirty = true; } };
+$('imgAmount').ondblclick = () => { if (st.image) { st.image.amount = IMAGE_AMOUNT; refresh(); dirty = true; } };
+seg($('imgFit'), [['Stretch', 'stretch'], ['Crop', 'crop']], () => st.image ? st.image.fit : '', v => { if (st.image) { st.image.fit = v; dirty = true; } });
+controls.push(() => {
+  const im = st.image; document.querySelectorAll('.imgOnly').forEach(e => { e.style.display = im ? '' : 'none'; });
+  $('imgBtn').textContent = im ? im.name : 'Load Image'; $('imgBtn').title = im ? im.name + '. Click to choose another' : 'Load a PNG, JPG or WebP (also: drop it on the window)';
+  $('imgDel').style.display = im ? '' : 'none';
+  if (im) { $('imgAmount').value = im.amount; $('imgAmountVal').textContent = Math.round(im.amount * 100) + '%'; }
+});
+// The browser keeps about 5 MB per page. The state is written every second, so it only names its images (by id), and their data goes apart, written when it changes.
+let imagesKept = '';
+const lightImage = d => d && d.image && d.image.data ? { ...d, image: { ...d.image, id: d.image.id || imageId(d.image.data), data: undefined } } : d;
+function keepImages () {
+  const all = {}, now = st.image, add = i => { if (i && i.data) all[i.id || (i.id = imageId(i.data))] = i.data; };
+  add(now); [...st.sessions].reverse().forEach(s => add(s.data.image));
+  const key = Object.keys(all).join(); if (key === imagesKept) return;
+  let room = 3e6; const out = {}; let left = 0;
+  for (const id in all) if (all[id].length <= room) { room -= all[id].length; out[id] = all[id]; } else left++;
+  try { localStorage.setItem(IMAGE_STORE, JSON.stringify(out)); } catch { left = Object.keys(all).length; }
+  imagesKept = key;
+  if (left) toast('No room in the browser for ' + left + (left > 1 ? ' background images' : ' background image') + ': save the session to keep it');
+}
+function storedImages () { try { return JSON.parse(localStorage.getItem(IMAGE_STORE) || '{}') || {}; } catch { return {}; } }
 
 // ---------------------------------------------------------------- sessions
 function sessionData () {
   const { background, ...rest } = st.settings;
   return { app: 'Circles', schema: 2, mode: 'pads', version: VERSION,
            settings: { ...rest, grid: PITCH_GRIDS[rest.grid][0], scale: SCALES[rest.scale][0] },
-           backgroundColor: background, vol: st.vol, bounce: st.bounce, freeze: st.freeze,
+           backgroundColor: background, ...(st.image ? { image: { name: st.image.name, id: st.image.id, amount: st.image.amount, fit: st.image.fit, data: st.image.data } } : {}), vol: st.vol, bounce: st.bounce, freeze: st.freeze,
            samples: library.map(s => ({ name: s.name })),
            pads: pads.map(p => ({ source: SOUND_SRC[p.src][0], ...synthOf(p), bands: BANDS[p.bands][0], sample: getSample(p.sampleId) ? getSample(p.sampleId).name : p.pending || null,
                                   hx: +p.hx.toFixed(5), hy: +p.hy.toFixed(5), ha: +p.ha.toFixed(4), hm: +p.hm.toFixed(2), x: +p.x.toFixed(5), y: +p.y.toFixed(5), sx: p.sx, sy: p.sy,
@@ -2885,6 +2972,7 @@ function applySession (d, quiet) {
   s.grid = gi >= 0 ? gi : GRID_OFF; s.scale = si >= 0 ? si : DEFAULT_SCALE;
   if (/^#[0-9a-f]{6}$/i.test(d.backgroundColor || '')) s.background = d.backgroundColor.toLowerCase();
   st.settings = { ...DEFAULTS, ...Object.fromEntries(Object.entries(s).filter(([k]) => k in DEFAULTS)) };
+  setImage(d.image || null);
   if (typeof d.vol === 'number') st.vol = d.vol;
   st.bounce = !!d.bounce; st.freeze = !!d.freeze;
   const missing = new Set();
@@ -2933,6 +3021,7 @@ async function importSessions (files) {
   dirty = true;
 }
 confirmButton($('sessNew'), () => {             // Lauki: empty pads and default settings; the library stays
+  setImage(null);
   st.settings = { ...DEFAULTS }; st.bounce = false; st.freeze = false;
   pads.forEach(p => post({ type: 'pad', i: p.slot, f: { active: false } })); pads = []; nextPadId = 1;
   for (let k = 0; k < 8; k++) { const [hx, hy] = clusterPos(k, view.aspect); createPad({ hx, hy, x: hx, y: hy, ...startHandle(hx, hy, view.aspect), src: 1, note: START_NOTES[k] }); }
@@ -2941,6 +3030,7 @@ confirmButton($('sessNew'), () => {             // Lauki: empty pads and default
   st.session = -1; refreshSessionMenu(); pushAll(); localProximity(); toast('New session: every pad plays Lines'); dirty = true;
 });
 confirmButton($('sessReset'), () => {           // parameters, settings and pad layout back; sounds and samples stay
+  setImage(null);
   st.settings = { ...DEFAULTS }; st.bounce = false; st.freeze = false;
   pads.forEach((p, k) => { const [hx, hy] = clusterPos(k, view.aspect); padField(p, { hx, hy, x: hx, y: hy, sx: 1, sy: 1, ...startHandle(hx, hy, view.aspect), volDb: DEFAULT_VOL_DB, reverse: false, loopXfade: false, muted: false }); p.locked = false; });
   refresh(); pushAll(); if (!ac) localProximity(); toast('Settings and pad layout back to default');
@@ -2979,10 +3069,10 @@ function toast (text) {
 let dirty = false;
 function persist () {
   try {
-    localStorage.setItem('circles.pads.state', JSON.stringify({ ...sessionData(), guides: st.guides, panel: st.panel, anim: st.anim, sand: st.sand,
-      sessions: st.sessions, session: st.session, sampler: { source: sampler.source, gain: sampler.gain, thr: sampler.thr, into: sampler.into }, open: st.open }));
+    localStorage.setItem('circles.pads.state', JSON.stringify({ ...lightImage(sessionData()), guides: st.guides, panel: st.panel, anim: st.anim, sand: st.sand,
+      sessions: st.sessions.map(s => s.data.image ? { ...s, data: lightImage(s.data) } : s), session: st.session, sampler: { source: sampler.source, gain: sampler.gain, thr: sampler.thr, into: sampler.into }, open: st.open }));
   } catch {}
-  dirty = false;
+  keepImages(); dirty = false;
 }
 setInterval(() => { if (dirty || playing) persist(); }, 1000);
 window.addEventListener('pagehide', persist);
@@ -2995,6 +3085,7 @@ defaultPads();
 try {
   const saved = JSON.parse(localStorage.getItem('circles.pads.state') || 'null');
   if (saved && saved.app === 'Circles' && Array.isArray(saved.pads)) {
+    const kept = storedImages(); for (const d of [saved, ...(saved.sessions || []).map(s => s.data)]) if (d && d.image) d.image.data = kept[d.image.id];
     applySession(saved, true);
     st.guides = saved.guides !== false; st.panel = saved.panel !== false; st.anim = saved.anim !== false; st.sand = saved.sand !== false;
     st.sessions = Array.isArray(saved.sessions) ? saved.sessions : []; st.session = saved.session ?? -1;
