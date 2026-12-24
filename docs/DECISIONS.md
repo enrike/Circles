@@ -87,7 +87,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 ## Sound sources: synthesis besides samples (Dec 2026, branch `sound-source`)
 - Owner: synthesis in place of samples, as SonicPen, with a copy of its SOUND SOURCE card; samples stay as one more option.
   The card is Sample | Lines | Spectral | Breath | Pluck, after the PAD card.
-- **Per pad** (SonicPen has one source for the whole score): it changes the selected pads, or all of them when none is
+- **Per pad** (owner, Dec 2026; SonicPen has one source for the whole score): it changes the selected pads, or all of them when none is
   selected (as Scramble); the badge says which. A pad that is given a sample goes back to Sample.
 - **Note** (new, C1..C6, default A3): a sample has its own pitch, an oscillator does not. It is what the pad plays at 0 st; the
   square's height, Pitch Range and Grid work on it as on a sample. Eight start pads: A minor pentatonic, A2..C5.
