@@ -3,7 +3,7 @@
 Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `docs/DECISIONS.md` (the why of everything), then this.
 The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it to others: keep them up to date. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
 
-Guide: 40d91ed (the guide commit this app is up to date with).
+Guide: 3ed4656 (the guide commit this app is up to date with).
 
 ## Branches
 - `session-presets`: the four presets, merged on 24 Dec 2026; it can be deleted.
