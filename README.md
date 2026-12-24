@@ -9,8 +9,8 @@ mixing as they meet and part. It plays by itself and is meant to be played live.
 It is a new version of Circles, a Python / Mirra app by ixi software, with the user interface of the other ixi audio apps
 ([Lauki](https://github.com/enrike/Lauki), [Slicer](https://github.com/enrike/slicer), [SpinDrum](https://github.com/enrike/spindrum)).
 
-**It is a prototype**: one web page, with no installation. It will be ported to C++ / [JUCE](https://juce.com), as a standalone app and a plugin, and it
-can still change a lot.
+> **This is a prototype**, one web page that runs in the browser. Soon it will be a native app in C++ / [JUCE](https://juce.com), like the other ixi audio
+> apps: standalone and as a VST3, LV2 and AU plugin, for Windows, macOS and Linux. Until then it can still change a lot.
 
 ## Try it
 
