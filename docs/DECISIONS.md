@@ -277,6 +277,11 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   of the modes a square there wakes, red (low) to violet (high), eight colours with the same area each. It does not change with Size.
 - 32 pads: 9 % of a core without it, 16 % with it (Node, one thread).
 
+## A ring for what still sounds (Dec 2026)
+A Pluck or Klang goes on sounding after its circle has gone (up to 10 s, and with a slow Attack it is loudest then), which looked like a fault. A 1 px ring in
+the pad's colour, at the place of its circle, shows it: as wide as the sound is loud (reach / 2 * level^0.7, never less than 11 px), it shrinks and fades with it.
+Only while it is wider than the circle itself, so it adds nothing when the circles meet. UI only; it stays with Pad animation off, because it tells what sounds.
+
 ## Sliders closer together (trial, Dec 2026)
 Two slider rows in a row are 21 px apart instead of 25 (20 px rows, 1 px gap); the other gaps of a card stay at 5 px. Owner's request; to the guide if they like it.
 

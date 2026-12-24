@@ -424,10 +424,10 @@
     <li><b>Spectral</b>: a cloud of up to 16 frequency bands around the circle's pitch: continuous, the notes of the Scale chosen in SETTINGS, or the
         harmonic series of the lowest pitch of the range. Shimmer makes them breathe. <b>Breath</b>: the same, but every band is noise.</li>
     <li><b>Pluck</b>: a string, plucked while its circle meets another one, harder the closer they are. Repeat: in BPM, or
-        once per meeting, when they are closest. Ring time and Brightness shape the string, which rings on when the circles part.</li>
+        once per meeting, when they are closest. Ring time and Brightness shape the string, which rings on when the circles part: a thin ring round its circle shows it, smaller and smaller until it is silent.</li>
     <li><b>Klang</b>: a bell or a piece of metal, struck once every time its circle meets another one (or again and again, with Repeat in BPM), harder and brighter
         the closer they are. Partials: how rich it is; Harmonic: from a bell to a string; Ring time; Attack: from a hard blow to a slow swell. It follows
-        the height of its circle while it rings. With still circles and Repeat on “once”, it sounds only one time: pull the handles, or bring the circles together by hand.</li>
+        the height of its circle while it rings, and a thin ring shows how much of it is left, as in Pluck. With still circles and Repeat on “once”, it sounds only one time: pull the handles, or bring the circles together by hand.</li>
     <li><b>Detune</b> (every source): makes the pitch dance at random around its place, up to ±100 cents (a semitone). Pluck and Klang take another pitch
         at every blow, Sample at every loop; Lines, Spectral and Breath drift. It comes after the Grid, so the notes of a scale leave their place too.
         Around ±10 it is a slight life in the sound; over ±40, clearly out of tune. Off all the way left.</li>
@@ -1981,6 +1981,8 @@ function draw () {
     ctx.fillStyle = audible ? colorOf(p) : 'rgba(148,163,184,.5)';
     ctx.globalAlpha = audible ? 0.18 + 0.32 * Math.min(1, p.pg * (playing ? 1 : 0) + (playing ? 0 : 0.6)) : 0.25;
     ctx.beginPath(); ctx.arc(p.x * W, p.y * H, r, 0, 2 * Math.PI); ctx.fill();
+    const rr = isStruck(p) && isSounding(p) ? Math.max(11, st.settings.reach / 2 * u * Math.pow(p.pg, 0.7)) : 0;      // Pluck, Klang: what still rings, once the circle is smaller than its sound
+    if (rr > r) { ctx.strokeStyle = colorOf(p); ctx.lineWidth = 1; ctx.globalAlpha = Math.min(0.9, 0.3 + p.pg); ctx.beginPath(); ctx.arc(p.x * W, p.y * H, rr, 0, 2 * Math.PI); ctx.stroke(); }
   }
   ctx.globalAlpha = 1;
   const mono = getComputedStyle(document.body).getPropertyValue('--mono');
