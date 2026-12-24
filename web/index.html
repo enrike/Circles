@@ -65,6 +65,8 @@
   #app.nopanel aside { display:none }
   .card { background:#fff; border:1px solid var(--border); border-radius:4px; padding:7px 9px; margin-bottom:6px }
   .card, .needpad { display:flex; flex-direction:column; gap:5px }
+  #padCols { display:flex; gap:2px; margin-right:2px } #padCols:empty { display:none }
+  #padCols i { width:14px; height:14px; border-radius:3px } #padCols i + i, #padCols i:not(:last-child) { width:9px }
   .card h3, .ptitle { margin:0; font-size:10px; line-height:14px; font-weight:normal; letter-spacing:.06em; color:var(--muted); white-space:nowrap }
   .card > h3, .head { margin-bottom:1px }
   .head { display:flex; align-items:center; gap:6px; height:14px }
@@ -203,6 +205,7 @@
     <!-- ======================== PAD (as Lauki's) ======================== -->
     <div class="card" id="padCard">
       <div class="head" style="gap:4px">
+        <span id="padCols" title="Colour of the selected pads on the field"></span>
         <span class="ptitle" id="padTitle">PAD #-</span>
         <span id="padTags" style="display:flex;gap:4px"></span><span class="spacer"></span>
         <span class="badge" id="padSource" style="flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis"></span>
@@ -380,6 +383,7 @@
         one pad, Vol. shows the loudest and moves them all together, keeping the differences (double-click: all to −1.4 dB), and a switch with neither
         side lit means that some are on and some off.</li>
     <li>The icon on the square and in the centre of its circle is its sound source; the colour tells which circle belongs to which square.
+        The PAD card shows the colour of the selected pad, or of each one of them.
         A selected pad has a blue frame around its square and a blue ring around the centre of its circle.</li>
     <li>The shape of a pad tells its sound. <b>Sample</b>: a square with the wave of its region (a small arrow: Reverse). <b>Lines</b>: a wavy edge, sharper with Tone.
         <b>Spectral</b>: smooth, or in steps with the notes of a scale or the harmonics (Bands). <b>Breath</b>: dots, more scattered with Shimmer. <b>Pluck</b>: a pick, sharper with
@@ -2352,6 +2356,9 @@ function refreshPanel () {
   $('padCard').classList.toggle('disabled', !list.length);
   $('padCard').classList.toggle('all', many && list.length === pads.length);
   $('padTitle').textContent = many ? 'PAD' : 'PAD #' + (list[0] ? padNum(list[0]) : '-');
+  // the colours of the selected pads, as on the field; none for ALL PADS, that has its amber badge
+  const cols = many && list.length === pads.length ? [] : [...new Set(list.map(colorOf))], key = cols.join();
+  if ($('padCols').dataset.key !== key) { $('padCols').dataset.key = key; $('padCols').innerHTML = cols.map(c => `<i style="background:${c}"></i>`).join(''); }
   const one = many ? null : list[0], s = one && getSample(one.sampleId), synth = !!(p && p.src);
   $('padSource').textContent = many ? forPads(list) : !one ? '' : one.src ? soundName(one) + ' · ' + noteName(one.note)
     : s ? s.name + ' · ' + (s.data.length / s.sr).toFixed(2) + 's' : one.pending ? 'missing: ' + one.pending : 'no sample';
