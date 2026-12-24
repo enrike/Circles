@@ -37,5 +37,7 @@ the physical size of the field, recompute it at most ~16 times a second, and che
 ## The guide and the other apps
 - In the guide's `main` since 24 Dec 2026: side panel measures (PR 32) and SAMPLING Gain (PR 33).
 - Lauki, Slicer, SpinDrum, GrainBox and SHELL were told about the Gain, before it was merged, and asked to change nothing until the owner says so.
+  Lauki says it has it in its `main` (PR 29), +1.4 dB for its own output.
 - In the guide's `main` too: Mute and Lock in one line (PR 34; Lauki has one per line) and full screen (PR 35; not tried in JUCE, Firefox, Safari or
-  macOS). The other sessions have not been told.
+  macOS). Lauki, Slicer, SpinDrum, GrainBox, StockSynth, SonicPen and SHELL
+  were told, and asked to change nothing until the owner says so. Asked SonicPen and SHELL whether they already use the V key.
