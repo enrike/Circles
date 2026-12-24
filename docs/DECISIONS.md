@@ -179,7 +179,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   sub-blocks as Lauki does.
 - Samples are mixed to mono at load. A stereo version would read L/R per grain.
 - Sample swap: the worklet just swaps the buffer; in C++ use the spin-lock + graveyard of guide §6.
-- Master: 30 ms start/stop fade, volume, tanh soft clip; meters in dBFS with peak hold.
+- Master: 30 ms start/stop fade, volume, limiter (`Limiter`; until Dec 2026 a `tanh` soft clip); meters in dBFS with peak hold.
 
 ## Deliberate differences from the guide (to confirm with the owner)
 - Redraw at 60 fps all the time (guide: 15 fps, 60 while dragging), owner allowed raising it.
@@ -209,6 +209,8 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - Its limiter lowers the volume instead of bending the wave (owner, Dec 2026: "sometimes it distorts a little"). It was a `tanh` on the wave; now the
   same curve is a gain that follows the peaks of both channels (15 ms up, 600 ms down). Plate only, 8 pads, what is not the clean sound
   (median of 100 ms windows): Sample, Lines, Spectral and Breath from 5-24 % to 0.3-2.5 %; 0.4 to 2.5 dB quieter (RMS) in dense passages.
+- The same at the output (owner, Dec 2026): `Limiter` in place of `tanh`. Nothing is touched under -1 dBFS; over it the volume goes down 3 ms before
+  the peak and comes back in ~400 ms. The app is 3 ms later (for a plugin: report it as latency).
 - It rings on after a pad stops or is muted; Stop silences it. It is heard through two fixed pickups, so its stereo does not follow the
   pan of the circles; the dry part does.
 - The sand on the field gathers where the ringing modes stand still, weighted by acceleration as real sand. Off with Pad animation.

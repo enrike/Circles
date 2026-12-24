@@ -745,9 +745,38 @@ class Plate {
   }
 }
 
+// Output limiter, both channels alike: over CEILING it lowers the volume, never bends the wave. The sound goes out
+// 3 ms late, so that the gain is already down when a peak comes; it recovers in ~400 ms. Fixed arrays.
+const CEILING = 0.89;                       // -1 dBFS
+class Limiter {
+  constructor (sr) {
+    const N = this.N = Math.max(8, Math.round(0.003 * sr));
+    this.l = new Float32Array(N); this.r = new Float32Array(N);           // the 3 ms
+    this.g = new Float32Array(N).fill(1); this.sum = N;                   // the last N gains: their mean is the ramp
+    this.v = new Float32Array(N); this.at = new Float64Array(N); this.head = 0; this.size = 0;      // lowest gain needed in the last N samples
+    this.gain = 1; this.t = 0; this.quiet = N; this.up = 1 - Math.exp(-1 / (0.4 * sr));
+  }
+  run (L, R, n) {
+    const { N, l, r, g, v, at } = this;
+    let gain = this.gain, sum = this.sum, t = this.t, head = this.head, size = this.size, quiet = this.quiet;
+    for (let i = 0; i < n; i++, t++) {
+      const k = t % N, x = Math.max(Math.abs(L[i]), Math.abs(R[i])), need = x > CEILING ? CEILING / x : 1;
+      quiet = x > 0 ? 0 : quiet + 1;
+      if (size && at[head] <= t - N) { head = (head + 1) % N; size--; }
+      while (size && v[(head + size - 1) % N] >= need) size--;
+      const e = (head + size++) % N; v[e] = need; at[e] = t;
+      const m = v[head]; gain = m < gain ? m : gain + (m - gain) * this.up;
+      sum -= g[k]; g[k] = gain; sum += g[k];
+      const a = sum / N, o = (t + 1) % N;                                 // o: the oldest sample, N - 1 back
+      l[k] = L[i]; r[k] = R[i]; L[i] = l[o] * a; R[i] = r[o] * a;
+    }
+    this.gain = gain; this.sum = sum; this.t = t; this.head = head; this.size = size; this.quiet = quiet;
+  }
+}
+
 class Engine {
   constructor (sr) {
-    this.sr = sr; this.synth = new Synth(sr);
+    this.sr = sr; this.synth = new Synth(sr); this.limiter = new Limiter(sr);
     this.plate = new Plate(sr); this.plateOn = false; this.mono = new Float32Array(MAX_BLOCK);
     this.aspect = 4 / 3;
     this.bounce = false; this.freeze = false; this.playing = false;
@@ -885,13 +914,14 @@ class Engine {
     if (this.gain === target) {                         // settled: a plain multiply
       const g = target * p.vol;
       if (g === 0) { L.fill(0); R.fill(0); }
-      else for (let i = 0; i < n; i++) { L[i] = Math.tanh(L[i] * g); R[i] = Math.tanh(R[i] * g); }
+      else for (let i = 0; i < n; i++) { L[i] *= g; R[i] *= g; }
     } else for (let i = 0; i < n; i++) {                // 30 ms ramp, per sample, only while it moves
       if (this.gain < target) this.gain = Math.min(target, this.gain + this.fadeStep);
       else if (this.gain > target) this.gain = Math.max(target, this.gain - this.fadeStep);
       const g = this.gain * p.vol;
-      L[i] = Math.tanh(L[i] * g); R[i] = Math.tanh(R[i] * g);
+      L[i] *= g; R[i] *= g;
     }
+    if (this.playing || this.gain > 0 || this.limiter.quiet < this.limiter.N) this.limiter.run(L, R, n);     // stopped: until its 3 ms are out
   }
   phase (pd) {                             // 0..1 through the region, for the pad's fill and playhead
     const s = this.samples.get(pd.sample);

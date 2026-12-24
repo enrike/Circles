@@ -22,9 +22,7 @@ The whole app is `web/index.html`. The owner treats it as an experiment: big cha
    falls right on a resonance of the plate (up to ~16 dB).
 3. The anchor, on hold: the circle orbits its square instead of crossing the whole field, so dragging the square moves its zone of pitch and
    pan. With the plate, the same drag would change two things at once.
-4. Distortion, heard by the owner and measured: the soft limiter inside the plate bends the wave when several sounds fall on its resonances
-   (plate only, 8 pads: 13-25 % residue, up to 39 %); the `tanh` of the output much less (up to 11 %, with samples). Proposed: limiters that lower the
-   gain instead, one commit each.
+4. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
 5. Full screen (V, F11), on trial here: if the owner likes it, propose it for the guide, on its own branch.
 
 ## Offered, not asked for
