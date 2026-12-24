@@ -1479,7 +1479,7 @@ function gridLayer () {
 // Sand on the plate: it gathers where the plate stands still (Chladni), for the modes that are ringing now. In silence it stays.
 // Its colour is what the plate does at that place: which modes a square put there wakes, low (red) to high (violet).
 const SAND_COLOURS = ['#dc2626', '#ea580c', '#d97706', '#65a30d', '#059669', '#0891b2', '#2563eb', '#7c3aed'];
-const SAND_GRAIN = 2;                      // px; whole pixels, never smoothed
+const SAND_GRAIN = 2, SAND_ALPHA = 70;     // px, whole and never smoothed; 0..255, faint: it is the background
 const sand = {
   W: 160, H: 120, on: false, dirty: false, at: 0, e: new Float32Array(PLATE_MODES), shape: null, cv: null, key: '',
   hear (level) {
@@ -1520,7 +1520,7 @@ const sand = {
     for (let i = 0, o = 0; i < this.cell.length; i++, o += 4) {
       const c = this.cell[i];
       if (this.grain[i] >= f[c]) { d[o + 3] = 0; continue; }           // one grain or none
-      const q = this.rgb[this.tone[c]]; d[o] = q[0]; d[o + 1] = q[1]; d[o + 2] = q[2]; d[o + 3] = 170;
+      const q = this.rgb[this.tone[c]]; d[o] = q[0]; d[o + 1] = q[1]; d[o + 2] = q[2]; d[o + 3] = SAND_ALPHA;
     }
     this.cv.getContext('2d').putImageData(this.img, 0, 0); this.dirty = false;
   },
