@@ -92,7 +92,8 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   The card is Sample | Lines | Spectral | Breath | Pluck, after the PAD card.
 - Samples and synthesis both stay (owner, Dec 2026): a sample is one more sound source among the others.
 - **Per pad** (owner, Dec 2026; SonicPen has one source for the whole score): it changes the selected pads, or all of them when none is
-  selected (as Scramble); the badge says which. A pad that is given a sample goes back to Sample.
+  selected (as Scramble); the badge says which. The Sample menu and Reverse do the same (owner, Dec 2026); only Region needs a
+  selected pad, as each pad has its own waveform. None selected and different samples: the menu shows none, so that any choice applies. A pad that is given a sample goes back to Sample.
 - **Note** (new, C1..C6, default A3): a sample has its own pitch, an oscillator does not. It is what the pad plays at 0 st; the
   square's height, Pitch Range and Grid work on it as on a sample. Eight start pads: A minor pentatonic, A2..C5.
 - The engine is SonicPen's (`SonicEngine`: tables, string model, glide and shimmer curves). What its drawing did, here:

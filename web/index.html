@@ -204,7 +204,7 @@
       <div class="seg choice" id="srcSeg" role="group" aria-label="Sound source"></div>
       <!-- a sample's own controls; the ones of synthesis are built in srcRows -->
       <div class="row menus sampleOnly"><label>Sample</label>
-        <select id="sampleMenu" title="The sound of the selected pad(s). Several selected: every one takes it."></select></div>
+        <select id="sampleMenu" title="The sound of the selected pad(s), or of every pad when none is selected"></select></div>
       <div class="row btns sampleOnly">
         <button class="btn dark" id="loadBtn" style="flex:1" title="Load audio files into the library (also: drop them on the window)">Load Sample(s)</button>
         <button class="btn danger small" id="delBtn" style="width:calc((100% - 12px) / 4);height:24px;padding:0" title="Remove the sample shown in the menu from the library (the pads that use it become empty)">delete</button>
@@ -219,9 +219,9 @@
                 title="Drag the handles to set Start/End, drag the band to move the region. Double-click: reset 0-100%"></canvas>
         <div class="scale3" style="margin-top:3px;color:var(--text2)"><span id="regIn"></span><span id="regDur" style="color:#1d4ed8"></span><span id="regOut"></span></div>
         </div>
-        <div class="sep"></div>
-        <div class="row"><label class="wide" title="Play the region backwards. Also in the right-click menu">Reverse</label><div class="seg" id="revSeg" style="--on:#7c3aed"></div></div>
       </div>
+      <div class="sep sampleOnly"></div>
+      <div class="row sampleOnly"><label class="wide" title="Play the region backwards. Also in the right-click menu">Reverse</label><div class="seg" id="revSeg" style="--on:#7c3aed"></div></div>
       <div id="srcRows" style="display:contents"></div>
     </div>
     <!-- ======================== PAD CONTROL ======================== -->
@@ -351,7 +351,7 @@
   <h4>SOUND SOURCE</h4>
   <ul>
     <li>What a pad sounds like: a <b>Sample</b>, or one of SonicPen's four synthesis sources. The card shows the controls of the source chosen.
-        It changes the selected pads; with none selected (click on the empty field), the source and the synthesis controls change all of them.</li>
+        It changes the selected pads; with none selected (click on the empty field), it changes all of them (only Region needs a selected pad).</li>
     <li><b>Sample</b>: choose one in the menu, or <b>Load Sample(s)</b> to add your own; <b>delete</b> takes the one shown out of the library, <b>delete all</b> empties it.
         <b>Region</b> is the part that loops: drag its handles or the band; a click outside the band brings the nearest edge there;
         <b>Full</b> or a double-click resets it. <b>Reverse</b> plays it backwards.</li>
@@ -1960,39 +1960,40 @@ function refreshPanel () {
   if (p && p.muted) tags.push(['MUTED', 'warn']);
   if (p && p.locked) tags.push(['LOCKED', '']);
   $('padTags').innerHTML = tags.map(([t, c]) => `<span class="badge ${c}">${t}</span>`).join('');
-  // sample menu: the primary pad's sample, else the last chosen
+  // sample menu: the primary pad's sample; none selected: the one every pad has, or none, so that any choice applies
+  const all = p ? [] : sourcePads(), common = all.length && all.every(q => !q.src && q.sampleId === all[0].sampleId) ? all[0].sampleId : 0;
+  const shown = synth ? 0 : p ? p.sampleId : all.length ? common : lastSampleId;
   const m = $('sampleMenu'); m.innerHTML = '';
-  if (!library.length || (p && (!p.sampleId || synth))) m.add(new Option('— Choose or import audio —', 0));
+  if (!getSample(shown)) m.add(new Option('— Choose or import audio —', 0));
   library.forEach(x => m.add(new Option(x.name, x.id)));
-  m.value = String(synth ? 0 : p && p.sampleId ? p.sampleId : p ? 0 : lastSampleId || (library[0] ? library[0].id : 0));
+  m.value = String(shown);
   if (m.selectedIndex < 0) m.selectedIndex = 0;
-  $('delBtn').disabled = !library.length || synth; $('delAllBtn').disabled = !library.length;
+  $('delBtn').disabled = !+m.value; $('delAllBtn').disabled = !library.length;
   $('padVol').value = p ? p.volDb : DEFAULT_VOL_DB;
   $('padVolVal').textContent = p ? (p.volDb <= -60 ? '-∞ dB' : (p.volDb > 0 ? '+' : '') + p.volDb.toFixed(1) + ' dB') : '';
-  for (const [id, key] of [['revSeg', 'reverse'], ['muteSeg', 'muted'], ['lockSeg', 'locked']])
-    $(id).querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', !!(p && p[key]) === (i === 1)));
+  for (const [id, key, q] of [['revSeg', 'reverse', p || all[0]], ['muteSeg', 'muted', p], ['lockSeg', 'locked', p]])
+    $(id).querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', !!(q && q[key]) === (i === 1)));
   $('killBtn').disabled = $('cloneBtn').disabled = !sel.length;
   refreshSource(); drawRegion(); updateRegionLabels(); paintSliders();
 }
-function padToggle (key) {
+function padToggle (key, list = targets) {
   const seg = $(key + 'Seg');
   seg.innerHTML = '<button>OFF</button><button>ON</button>';
   const field = { rev: 'reverse', mute: 'muted', lock: 'locked' }[key];
   seg.querySelectorAll('button').forEach((b, i) => b.onclick = () => {
-    for (const p of targets()) { if (field === 'locked') { p.locked = i === 1; dirty = true; } else padField(p, { [field]: i === 1 }); }
+    for (const p of list()) { if (field === 'locked') { p.locked = i === 1; dirty = true; } else padField(p, { [field]: i === 1 }); }
     refreshPanel();
   });
 }
-['rev', 'mute', 'lock'].forEach(padToggle);
+padToggle('mute'); padToggle('lock'); padToggle('rev', () => sourcePads());
 $('padVol').oninput = e => { const v = +e.target.value; targets().forEach(p => padField(p, { volDb: v })); refreshPanel(); };
 $('padVol').ondblclick = () => { targets().forEach(p => padField(p, { volDb: DEFAULT_VOL_DB })); refreshPanel(); };
 // Several selected pads take a new sound; they all keep looping with it (guide §3).
 $('sampleMenu').onchange = e => {
   const id = +e.target.value; if (!id) return;
-  lastSampleId = id; lastSound.src = 0;
-  const t = targets();
-  t.forEach(p => setPadSample(p, id));
-  if (!t.length) toast(getSample(id).name + ': click a pad to give it this sound');
+  lastSampleId = id; lastSound.src = 0; armedSampleId = 0;
+  sourcePads().forEach(p => setPadSample(p, id));
+  if (!targets().length) toast(getSample(id).name + (pads.length ? ' on every pad.' : ' goes to the next new pad.'));
   refreshPanel();
 };
 
@@ -2037,7 +2038,7 @@ function refreshSource () {
   $('srcSeg').querySelectorAll('button').forEach((b, i) => { b.classList.toggle('on', !!p && p.src === i); b.disabled = !p; });
   srcRows.forEach(f => f(p));
   $('srcCard').querySelectorAll('.sampleOnly').forEach(e => { e.style.display = p && p.src ? 'none' : ''; });
-  $('srcCard').classList.toggle('disabled', !primary());      // Region and Reverse need a selected pad
+  $('srcCard').classList.toggle('disabled', !primary());      // Region needs a selected pad: each one has its own waveform
   $('scaleMenu').disabled = st.settings.grid !== GRID_SCALE && !pads.some(q => (q.src === 2 || q.src === 3) && q.bands === 1);
 }
 

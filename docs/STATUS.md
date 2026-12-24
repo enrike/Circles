@@ -25,9 +25,6 @@ The whole app is `web/index.html`. The owner treats it as an experiment: big cha
 
 ## Offered, not asked for
 - A few loose grains all over the field, so that the colour map of the plate always shows whole.
-- With no pad selected, SOUND SOURCE says ALL PADS and its buttons and synthesis controls do act on all of them, but the Sample menu
-  changes none, and Region and Reverse are off. Bug found there: the menu's toast says "click a pad to give it this sound", but the click
-  gives nothing to a pad that already has a sound (only `armedSampleId` would, and the menu does not set it).
 
 ## Not started
 - MIDI. The JUCE port.
