@@ -75,7 +75,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - SAMPLING folds (owner, Dec 2026): sampling is done now and then and the panel is long. Also tried, a floating card opened from a button of the top bar: it
   covered PAD and SOUND SOURCE, and the bar had no room for the button in narrow windows; the owner chose this one. A click on its title line opens or closes it, with a triangle; closed, the line keeps the meter and the state badge.
   Closed at first, then as it was left (kept in the browser, not in the sessions). R samples in both cases and does not open it.
-- SESSIONS and SETTINGS are two cards, and they fold too (owner, Dec 2026; the guide has them in one). Closed, SESSIONS shows the session's name and SETTINGS
+- SESSIONS and SETTINGS are two cards, and they fold too (owner, Dec 2026; in the guide too). Closed, SESSIONS shows the session's name and SETTINGS
   the grid when it is not Off, because it changes what sounds. SAMPLING and SESSIONS start closed, SETTINGS open: grid and range are used while playing.
   "reset to default" went to SETTINGS: it resets the settings and the layout, not the sessions.
 - SAMPLING Gain (owner, Dec 2026, branch `sampling-gain`; the other apps have none): -24..+24 dB, one value per source, before the meter
@@ -146,6 +146,22 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   - Pluck: there every new mark is plucked. Here, while the pad's circle meets another one, Repeat times (default 120 BPM),
     or once per meeting, at the closest point (Repeat all the way left). The circle's size at that moment is the
     strength, and the string rings on after they part. Mute, Stop and Kill silence it. 32 strings shared by all the pads.
+- **The shape of a pad tells its sound** (owner, Dec 2026, chosen on a sheet of drawings): `padShape`. Sample: square with the wave of its region in place of the
+  icon, not mirrored with Reverse (the playhead goes back; a small arrow says it). Lines: one wave above and below, straight sides, sine to saw with
+  Tone (20 small teeth all around was tried; owner: untidy); its pulse is the same outline opening. Spectral: smooth, or steps (Bands).
+  Breath: dots, scattered by Shimmer. Pluck: a pick, sharper with Brightness. Klang: a side per partial (3-12), regular with Harmonic, standing on a side
+  so that 4 is not a pick. Not size (volume is in the circle) nor colour (it ties square and circle). The border keeps the state, the selection
+  frame stays a square and moves out where the shape does (3 to 7 px). The area to click is still the 24 px square. A dot goes round once per blow of
+  Repeat, only while the pad is being struck and with Pad animation on. Shapes are cached paths, made again when a value changes.
+- The PAD card shows the colour of the selected pad (owner, Dec 2026): a 14 px square before its title; with two or three, a narrower one per colour; none
+  with more (owner: it says nothing then) nor for ALL PADS. Not the badge itself: amber is also the colour of a pad and would read as ALL PADS.
+- Handle stalks: 1 px, with no white line around (owner, Dec 2026; before, 2 px on a white 4).
+- The lines of the pulses around the pads: 1 px as well (owner, Dec 2026; before, up to 2). How hard a blow was still shows in the opacity and size of its ring.
+- **Detune** (owner, Dec 2026), per pad, every source: a random microtonal detune, 0 (default) to +-100 cents, after the Grid, so the notes of a scale
+  leave their place too. A new one at every blow (Pluck, Klang) and at every loop (Sample); Lines, Spectral and Breath have no notes, so they wander (a new
+  target every 0.3-1.2 s, 0.15 s glide). Spectral and Breath have their bands at fixed pitches, so the whole bank moves. The circle does not move. A struck
+  Klang takes the new pitch at once. Session key `detune` (cents). First tried up to +-12 st and before the Grid; not what the owner meant. Then up to +-25 ct:
+  hardly heard (owner), as chance seldom reaches the maximum.
 - **Klang** (owner, Dec 2026), the sixth source, after FishTank (https://github.com/enrike/FishTank): a struck object, a bank of 2-12 partials that die on their own.
   - From FishTank: the partials (1, 1.43, 2.14, 2.76...), Harmonic between them and 1, 2, 3..., high partials die first, a harder blow is brighter, and
     the slow swell of its proximity sound, here the Attack knob (2 ms to 1.5 s). Not brought: figures that swap timbre when they collide (an idea for later).
@@ -255,7 +271,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   the peak and comes back in ~400 ms. The app is 3 ms later (for a plugin: report it as latency).
 - It rings on after a pad stops or is muted; Stop silences it. It is heard through two fixed pickups, so its stereo does not follow the
   pan of the circles; the dry part does.
-- The sand on the field gathers where the ringing modes stand still, weighted by acceleration as real sand. Off with Pad animation.
+- The sand on the field gathers where the ringing modes stand still, weighted by acceleration as real sand. Its own switch, Sand, in PLATE (owner, Dec 2026; before, it went with Pad animation, now only for the pads). Kept with the app, not in sessions.
   Whole pixels, no smoothing, and faint (27 % opaque): it is the background (owner). Its colour is what the plate does at that place (owner asked for colours by effect): the mean pitch
   of the modes a square there wakes, red (low) to violet (high), eight colours with the same area each. It does not change with Size.
 - 32 pads: 9 % of a core without it, 16 % with it (Node, one thread).
