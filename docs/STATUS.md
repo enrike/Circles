@@ -23,7 +23,7 @@ The whole app is `web/index.html`. The owner treats it as an experiment: big cha
 3. The anchor, on hold: the circle orbits its square instead of crossing the whole field, so dragging the square moves its zone of pitch and
    pan. With the plate, the same drag would change two things at once.
 4. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
-5. Full screen (V, F11), on trial here: if the owner likes it, propose it for the guide, on its own branch.
+5. Full screen (V, F11): proposed for every app, branch `full-screen` of the guide, not merged. Not tried in JUCE, Firefox, Safari or macOS.
 
 ## Offered, not asked for
 - A few loose grains all over the field, so that the colour map of the plate always shows whole.
