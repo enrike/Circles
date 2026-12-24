@@ -774,6 +774,7 @@ class Limiter {
   }
 }
 
+const DEAD = 1e-3;                          // -60 dB: a removed pad is silent
 const BIRTH = 0.8;                          // seconds a new circle takes to grow
 class Engine {
   constructor (sr) {
@@ -785,7 +786,7 @@ class Engine {
     this.samples = new Map();             // id -> { data: Float32Array (mono), sr }
     this.pads = [];
     for (let i = 0; i < MAX_PADS; i++)
-      this.pads.push({ active:false, hx:.5, hy:.5, ha:0, hm:0, x:.5, y:.5, sx:1, sy:1, d:0, prox:0, pg:0, born:1,
+      this.pads.push({ active:false, hx:.5, hy:.5, ha:0, hm:0, x:.5, y:.5, sx:1, sy:1, d:0, prox:0, pg:0, born:1, dying:false, next:null,
                        sample:0, t0:0, t1:1, reverse:false, loopXfade:false, muted:false, vol:0.85, pos:-1, env:0, starts:0, gl:0, gr:0,
                        src:0, note:57, tone:.15, glide:.35, bands:0, shimmer:.2, ringTime:.55, bright:.55, rate:2, level:0 });
     this.gain = 0;                        // master start/stop fade (30 ms)
@@ -799,13 +800,27 @@ class Engine {
   }
   restart (pd) { pd.pos = -1; pd.env = 0; pd.starts++; }
   setPad (i, f) {
-    const pd = this.pads[i], oldSample = pd.sample, oldSrc = pd.src, wasActive = pd.active;
+    const pd = this.pads[i];
+    if (pd.dying) {                                                  // still fading out: a new pad in its slot waits for the end (< 0.1 s)
+      if (f.active === false) pd.next = null;
+      else if (pd.next || f.active) pd.next = Object.assign(pd.next || {}, f);
+      return;
+    }
+    if (f.active === false && pd.active && pd.pg > DEAD) { pd.active = false; pd.dying = true; return; }
+    const oldSample = pd.sample, oldSrc = pd.src, wasActive = pd.active;
     Object.assign(pd, f);
     if ((f.ha !== undefined || f.hm !== undefined) && f.sx === undefined) { pd.sx = 1; pd.sy = 1; }   // a new heading
     if ((f.sample !== undefined && f.sample !== oldSample) || (f.active && !wasActive)) this.restart(pd);
     if (f.active && !wasActive) pd.born = this.playing ? 0 : 1;      // added while it plays: its circle grows from nothing
     if (pd.src !== oldSrc || pd.active !== wasActive) { this.synth.free(i); pd.env = 0; }
     if (f.reverse !== undefined) pd.env = Math.min(pd.env, 0.0);   // declick the turn
+  }
+  // A removed pad fades out before its slot is free: cut at once, it clicks.
+  buried (k, pd) {
+    if (pd.pg > DEAD && (pd.src !== SRC_SAMPLE || this.samples.has(pd.sample))) return false;
+    const f = pd.next; pd.dying = false; pd.next = null; pd.pg = pd.level = pd.env = 0; this.synth.free(k);
+    if (f) this.setPad(k, f);
+    return true;
   }
   move (dt) {
     // The handle of each square is its circle's velocity: direction ha, length hm (units).
@@ -839,7 +854,7 @@ class Engine {
   // when it is plucked and then rings by itself.
   synthPad (k, pd, L, R, n) {
     const y = this.synth, p = this.p, lo = p.pitchMin, hi = Math.max(p.pitchMax, lo + 1), pluck = pd.src === SRC_PLUCK;
-    const prox = this.playing ? pd.prox : 0, target = !pluck ? prox : this.playing && !pd.muted ? 1 : 0;
+    const on = this.playing && pd.active, prox = on ? pd.prox : 0, target = !pluck ? prox : on && !pd.muted ? 1 : 0;
     if (target === 0 && pd.pg < 1e-5) { pd.pg = pd.level = 0; if (pluck) y.free(k); return; }
     const st = quantisePitch(p.grid, p.scale, lo + (1 - pd.y) * (hi - lo), lo, hi, p.centsStep);      // from the circle, as with samples
     const th = Math.max(0, Math.min(1, pd.x)) * Math.PI / 2, tl = Math.cos(th) * pd.vol * 0.5, tr = Math.sin(th) * pd.vol * 0.5;
@@ -872,11 +887,12 @@ class Engine {
     const p = this.p, lo = p.pitchMin, hi = Math.max(p.pitchMax, lo + 1);
     for (let k = 0; k < MAX_PADS; k++) {
       const pd = this.pads[k];
-      if (!pd.active) continue;
+      if (pd.dying) this.buried(k, pd);
+      if (!pd.active && !pd.dying) continue;
       if (pd.src !== SRC_SAMPLE) { this.synthPad(k, pd, L, R, n); continue; }
       const s = this.samples.get(pd.sample);
       if (!s) { pd.pg = 0; continue; }
-      const target = this.playing ? pd.prox : 0;
+      const target = this.playing && pd.active ? pd.prox : 0;
       if (target === 0 && pd.pg < 1e-5) { pd.pg = 0; continue; }     // silent: the playhead waits
       const src = s.data, len = src.length, [a, b] = this.region(pd, len), span = b - a;
       // Lauki's crossfade: 5 ms, at most 10 % of the region
@@ -1034,6 +1050,7 @@ class CirclesProcessor extends AudioWorkletProcessor {
       const s = this.snap;
       for (let i = 0; i < MAX_PADS; i++) {
         const h = e.pads[i], o = i * SNAP;
+        if (h.next) { const f = h.next; s[o] = f.x; s[o + 1] = f.y; s[o + 6] = f.sx; s[o + 7] = f.sy; s[o + 2] = s[o + 3] = s[o + 4] = 0; }
         if (!h.active) continue;
         s[o] = h.x; s[o + 1] = h.y; s[o + 2] = h.d; s[o + 3] = h.src === SRC_SAMPLE ? h.pg : h.level; s[o + 4] = e.phase(h); s[o + 5] = h.starts; s[o + 6] = h.sx; s[o + 7] = h.sy;
       }
