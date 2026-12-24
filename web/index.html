@@ -1535,8 +1535,8 @@ const sand = {
   }
 };
 const iconPaths = SRC_ICONS.map(d => new Path2D(d));
-function drawIcon (src, x, y, colour) {
-  ctx.save(); ctx.translate(x, y); ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = iconWidth(src); ctx.strokeStyle = colour;
+function drawIcon (src, x, y, colour, size = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(size, size); ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = iconWidth(src) * (size < 1 ? 1.2 : 1); ctx.strokeStyle = colour;
   ctx.stroke(iconPaths[src]); ctx.restore();
 }
 // While a pad sounds, something leaves its square: each source its own way, as strong as the pad sounds.
@@ -1615,10 +1615,10 @@ function draw () {
     ctx.strokeStyle = colorOf(p); ctx.globalAlpha = .45; ctx.lineWidth = 1;
     ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(cx, cy); ctx.stroke(); ctx.setLineDash([]);
     ctx.globalAlpha = 1;
-    ctx.beginPath(); ctx.arc(cx, cy, hasSound(p) ? 11 : 4.5, 0, 2 * Math.PI);
+    ctx.beginPath(); ctx.arc(cx, cy, hasSound(p) ? 7 : 4.5, 0, 2 * Math.PI);
     if (hasSound(p)) { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fill(); }
     ctx.globalAlpha = p.muted ? .4 : 1; ctx.stroke();
-    if (hasSound(p)) drawIcon(p.src, cx, cy, p.muted ? '#94a3b8' : colorOf(p));
+    if (hasSound(p)) drawIcon(p.src, cx, cy, p.muted ? '#94a3b8' : colorOf(p), 0.62);
     ctx.globalAlpha = 1;
   }
   if (st.anim) for (const p of pads) if (isSounding(p)) drawPulse(p, p.hx * W, p.hy * H);

@@ -103,7 +103,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
     strength, and the string rings on after they part. Mute, Stop and Kill silence it. 32 strings shared by all the pads.
 - One icon per source (owner, Dec 2026, branch `source-icons`: hard to tell which pad had which sound): bars, a sine, rows, grains and a
   dying vibration, drawn from the same paths on the pad (under its number), in the centre of its circle (in place of the
-  small red ring) and on the buttons of the card. The colour still tells which circle belongs to which pad.
+  small red ring; 14 px, made smaller by the owner) and on the buttons of the card. The colour still tells which circle belongs to which pad.
   The buttons are 39 px high (icon over name); what each source is went from a line of text to their tooltips.
 - Every sounding pad pulses, each source its own way (owner, Dec 2026, branch `source-pulses`; before, only Pluck did, at every pluck):
   Sample = bars around the square that follow the real level at the playhead (from the stored peaks); Lines = wavy rings, faster
