@@ -10,6 +10,7 @@ Guide: 40d91ed (the guide commit this app is up to date with).
 - `main`: the main branch (owner, 24 Dec 2026), as in the other apps. Changes reach it by pull request from `plate`, when the owner says so.
 - `plate`: where work goes on.
 - `pads` (the main branch before) and `circle-synth`: all their work is in `main`; the owner can delete them.
+- The guide is changed only by its own session (owner, 24 Dec 2026): from here, propose it to the owner, do not edit it.
 - Way of working (owner): one commit per change on the working branch, a new branch only for experiments.
 
 ## What it is now (branch `plate`)

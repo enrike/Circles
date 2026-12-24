@@ -240,14 +240,15 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - Sample swap: the worklet just swaps the buffer; in C++ use the spin-lock + graveyard of guide §6.
 - Master: 30 ms start/stop fade, volume, limiter (`Limiter`; until Dec 2026 a `tanh` soft clip); meters in dBFS with peak hold.
 
-## Deliberate differences from the guide (to confirm with the owner)
-- Redraw at 60 fps all the time (guide: 15 fps, 60 while dragging), owner allowed raising it.
+## Deliberate differences from the guide
+The first three were accepted by the owner on 24 Dec 2026.
+- Redraw at 60 fps all the time (guide: 15 fps, 60 while dragging): frame time is for the C++ version.
   The engine does not depend on the frame rate.
 - Space = wrap / bounce (the original's key), not play/stop. Esc stops.
+- No MIDI in the prototype: it is for the JUCE version.
 - The ixi logo is embedded in the page as base64 (from ixi-juce-guide `templates/Resources/ixi_logo.png`).
 - Browser limits: sessions keep only the sample *name*; samples loaded by the user are not kept
-  between visits (only the built-in texture); a plain <select> does not reload when the selected
-  session is picked again.
+  between visits (only the built-in texture).
 - The worklet is loaded from a `data:` URL so the page works from `file://` (Chrome refuses a
   `blob:` worklet there).
 
