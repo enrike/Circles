@@ -246,6 +246,9 @@
         <div style="flex:1"><canvas id="recMeter" title="Level of the source (amber mark = Start at)"></canvas></div>
         <span class="badge" id="recBadge">READY</span></div>
       <div class="row menus"><label style="width:52px">Source</label><select id="recSource"></select></div>
+      <div class="row"><label style="width:52px">Gain</label>
+        <input type="range" id="recGain" min="-24" max="24" step="0.1" title="Level of what is recorded, one setting per source (double-click: default). Circles output is recorded at +12 dB, because a pad plays its sample about 12 dB lower: so it comes back as loud as it was">
+        <span class="val" id="recGainVal"></span></div>
       <div class="row"><label style="width:52px">Start at</label>
         <input type="range" id="recThr" min="-61" max="0" step="1" title="Wait until the source reaches this level (all the way left: off, record at once)">
         <span class="val" id="recThrVal"></span></div>
@@ -359,6 +362,8 @@
   <ul>
     <li>Records a sound into the library. Source: Input (the browser's microphone / audio input, mono), Circles output, or Input +
         Circles output (stereo). The input is never heard through Circles.</li>
+    <li><b>Gain</b>: the level of the recording, one setting per source. Circles output starts at +12 dB, so that a pad plays the
+        recording about as loud as what you sampled.</li>
     <li><b>Start at</b> (off all the way left) waits until the source reaches that level, keeping ~10 ms before it.
         <b>Sample</b> (<kbd>R</kbd>) starts and stops; recordings stop by themselves after 1 minute and are called rec-001, rec-002…</li>
     <li><b>Into selected</b> off: the recording goes to the next pad you click. On: straight to the selected pad(s).</li>
@@ -753,7 +758,7 @@ class Engine {
 // pre-roll, 1-minute limit. Chunks go to the UI, which builds the sample.
 class Sampler {
   constructor (sr) {
-    this.sr = sr; this.source = 1; this.thr = -61; this.state = 'idle';
+    this.sr = sr; this.source = 1; this.gain = 1; this.thr = -61; this.state = 'idle';
     this.pre = { l: new Float32Array(Math.ceil(0.01 * sr)), r: new Float32Array(Math.ceil(0.01 * sr)), i: 0, full: false };
     this.chunk = null; this.frames = 0; this.pkL = 0; this.pkR = 0;
   }
@@ -771,6 +776,7 @@ class Sampler {
       if (this.source === 0) { l = r = im; }
       else if (this.source === 1) { l = outL[i]; r = outR[i]; }
       else { l = outL[i] + im; r = outR[i] + im; }
+      l *= this.gain; r *= this.gain;                     // before the meter and Start at: what they show is what is recorded
       const al = Math.abs(l), ar = Math.abs(r);
       if (al > this.pkL) this.pkL = al;
       if (ar > this.pkR) this.pkR = ar;
@@ -1969,11 +1975,15 @@ function setFreeze (v) { st.freeze = v; post({ type: 'set', key: 'freeze', value
 
 // ---------------------------------------------------------------- SAMPLING
 const SOURCES = ['Input', 'Circles output', 'Input + Circles output'];
-const sampler = { source: 1, thr: -61, into: false, state: 'idle', frames: 0, l: -Infinity, r: -Infinity };
+const REC_GAIN = [0, 12.4, 12.4];            // dB per source: a pad plays its sample ~12 dB lower (pan law, headroom, volumes)
+const sampler = { source: 1, gain: [...REC_GAIN], thr: -61, into: false, state: 'idle', frames: 0, l: -Infinity, r: -Infinity };
 let sampChunks = [];
 SOURCES.forEach((s, i) => $('recSource').add(new Option(s, i)));
-function pushSampler () { post({ type: 'samplerSet', f: { source: sampler.source, thr: sampler.thr } }); }
+function pushSampler () { post({ type: 'samplerSet', f: { source: sampler.source, gain: dbToGain(sampler.gain[sampler.source]), thr: sampler.thr } }); }
 $('recSource').onchange = e => { if (sampler.state !== 'idle') return; sampler.source = +e.target.value; pushSampler(); refreshSampler(); dirty = true; };
+const setRecGain = db => { sampler.gain[sampler.source] = db; pushSampler(); refreshSampler(); dirty = true; };
+$('recGain').oninput = e => setRecGain(+e.target.value);
+$('recGain').ondblclick = () => setRecGain(REC_GAIN[sampler.source]);
 $('recThr').oninput = e => { sampler.thr = +e.target.value; pushSampler(); refreshSampler(); dirty = true; };
 seg($('intoSeg'), [['OFF', false], ['ON', true]], () => sampler.into, v => { sampler.into = v; dirty = true; refreshSampler(); });
 async function ensureInput () {
@@ -2019,6 +2029,8 @@ function refreshSampler () {
   $('recBtn').textContent = s === 'idle' ? '● Sample (R)' : s === 'rec' ? '■ Stop (R)' : 'Waiting… (R to cancel)';
   $('recBtn').className = 'btn ' + (s === 'idle' ? 'danger' : s === 'rec' ? 'recording' : 'active');
   $('recSource').value = sampler.source; $('recSource').disabled = s !== 'idle';
+  const db = sampler.gain[sampler.source];
+  $('recGain').value = db; $('recGainVal').textContent = (db > 0 ? '+' : '') + db.toFixed(1) + ' dB';
   $('recThr').value = sampler.thr; $('recThrVal').textContent = sampler.thr <= -61 ? 'off' : sampler.thr + ' dB';
   $('intoTag').textContent = sampler.into ? 'SELECTED PAD' : 'NEXT PAD CLICKED';
   $('intoTag').className = 'badge' + (sampler.into ? ' info' : '');
@@ -2285,7 +2297,7 @@ let dirty = false;
 function persist () {
   try {
     localStorage.setItem('circles.pads.state', JSON.stringify({ ...sessionData(), guides: st.guides, panel: st.panel, anim: st.anim,
-      sessions: st.sessions, session: st.session, sampler: { source: sampler.source, thr: sampler.thr, into: sampler.into } }));
+      sessions: st.sessions, session: st.session, sampler: { source: sampler.source, gain: sampler.gain, thr: sampler.thr, into: sampler.into } }));
   } catch {}
   dirty = false;
 }
@@ -2303,7 +2315,7 @@ try {
     applySession(saved, true);
     st.guides = saved.guides !== false; st.panel = saved.panel !== false; st.anim = saved.anim !== false;
     st.sessions = Array.isArray(saved.sessions) ? saved.sessions : []; st.session = saved.session ?? -1;
-    if (saved.sampler) Object.assign(sampler, { source: saved.sampler.source ?? 1, thr: saved.sampler.thr ?? -61, into: !!saved.sampler.into });
+    if (saved.sampler) Object.assign(sampler, { source: saved.sampler.source ?? 1, gain: REC_GAIN.map((d, i) => { const g = (saved.sampler.gain || [])[i]; return Number.isFinite(g) ? Math.max(-24, Math.min(24, g)) : d; }), thr: saved.sampler.thr ?? -61, into: !!saved.sampler.into });
   }
 } catch {}
 $('play').innerHTML = PLAY_ICON + 'Play';

@@ -48,6 +48,9 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   sound is armed for the next pad clicked.
 - SAMPLING as Lauki's (sources Input / Circles output / Input + Circles output, Start at with ~10 ms
   pre-roll, 1-minute limit, rec-NNN.wav, Into selected). Recordings are mixed to mono like every sample.
+- SAMPLING Gain (owner, Dec 2026, branch `sampling-gain`; the other apps have none): -24..+24 dB, one value per source, before the meter
+  and Start at. A pad plays its sample 12.4 dB lower (pan law and headroom -9, pad -1.4, Main Vol -1.9), so each time the output was
+  sampled again it came back that much quieter: Circles output and Input + Circles output start at +12.4 dB, Input at 0.
 - SETTINGS: Loop crossfade (5 ms equal power, at most 10 % of the region) and Pad animation as in Lauki,
   but only the red playhead: Lauki's colour fill over each cycle showed the same thing, owner dropped it.
   Sessions schema 2 (`mode: "pads"`): samples by name, pads with position, handle (`ha` radians, `hm` units),
