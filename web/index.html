@@ -414,6 +414,8 @@
         the closer they are. Partials: how rich it is; Harmonic: from a bell to a string; Ring time; Attack: from a hard blow to a slow swell. It follows
         the height of its circle while it rings. With still circles and Repeat on “once”, it sounds only one time: pull the handles, or bring the circles together by hand.</li>
   </ul>
+  <p><b>Sync</b> (Pluck and Klang, with Repeat in BPM): the pads that have it on count from the same moment, that of Play, each at its own BPM. Two pads at 120
+     strike together; 120 and 180 make two against three. A pad comes in on its next beat, even if its circle has been away. Off, each pad starts to count when its circle meets another.</p>
   <h4>MOTION</h4>
   <ul>
     <li>Drag a square's handle around it to aim its circle; pull it out for speed, push it to the square's edge to stop it.</li>
@@ -662,8 +664,14 @@ class Synth {
   }
   // Pluck: when does a pad pluck its string? While its circle meets another one, `rate` times per second;
   // with rate 0 once per meeting, when the circles are closest.
-  trigger (k, rate, prox, m) {
+  // With `clock` (samples since Play; -1 = not synced) the blows fall on the multiples of the period, the same for every synced pad.
+  trigger (k, rate, prox, m, clock) {
     if (prox < 0.001) { this.met[k] = 0; return false; }
+    if (clock >= 0 && rate > 0) {
+      const period = this.sr / rate, next = Math.ceil(clock / period) * period;
+      this.met[k] = 1; this.armed[k] = 0; this.low[k] = prox; this.wait[k] = next - clock > 0 ? next - clock : period;     // for when Sync goes off
+      return next < clock + m;
+    }
     if (!this.met[k]) {                     // they meet
       this.met[k] = 1; this.wait[k] = rate > 0 ? this.sr / rate : 0; this.high[k] = this.low[k] = prox; this.armed[k] = 1; this.still[k] = 0;
       if (rate > 0 || prox > 0.05) { this.armed[k] = 0; return true; }
@@ -869,14 +877,14 @@ class Engine {
     this.sr = sr; this.synth = new Synth(sr); this.limiter = new Limiter(sr);
     this.plate = new Plate(sr); this.plateOn = false; this.mono = new Float32Array(MAX_BLOCK);
     this.aspect = 4 / 3;
-    this.bounce = false; this.freeze = false; this.playing = false;
+    this.bounce = false; this.freeze = false; this.playing = false; this.clock = -1;      // samples since Play, for the synced pads
     this.p = { speed:1, reach:200, pitchMin:-12, pitchMax:12, grid:0, scale:6, centsStep:10, vol:0.8, plate:0, plateSize:.5, plateRing:.5 };
     this.samples = new Map();             // id -> { data: Float32Array (mono), sr }
     this.pads = [];
     for (let i = 0; i < MAX_PADS; i++)
       this.pads.push({ active:false, hx:.5, hy:.5, ha:0, hm:0, x:.5, y:.5, sx:1, sy:1, d:0, prox:0, pg:0, born:1, dying:false, next:null, hold:null, held:0, tx:0, ty:0,
                        sample:0, t0:0, t1:1, reverse:false, loopXfade:false, muted:false, vol:0.85, pos:-1, env:0, starts:0, gl:0, gr:0,
-                       src:0, note:57, tone:.15, glide:.35, bands:0, shimmer:.2, ringTime:.55, bright:.55, rate:2, partials:8, harmonic:0, decay:.5, attack:0, blows:0, level:0 });
+                       src:0, note:57, tone:.15, glide:.35, bands:0, shimmer:.2, ringTime:.55, bright:.55, rate:2, partials:8, harmonic:0, decay:.5, attack:0, blows:0, sync:0, level:0 });
     this.gain = 0;                        // master start/stop fade (30 ms)
     this.fadeStep = 1 / (0.03 * sr);
     this.envStep = 1 / (0.008 * sr);      // 8 ms fade-in when a pad's sound (re)starts
@@ -990,7 +998,7 @@ class Engine {
       const m = Math.min(SUB_BLOCK, n - o), v = y.buf;
       if (struck) {
         const klang = pd.src === SRC_KLANG;
-        if (y.trigger(k, klang ? pd.blows : pd.rate, prox, m)) { if (klang) y.strike(k, pd, st, prox); else y.pluck(k, pd, st, prox); pd.starts++; }
+        if (y.trigger(k, klang ? pd.blows : pd.rate, prox, m, pd.sync ? this.clock + o : -1)) { if (klang) y.strike(k, pd, st, prox); else y.pluck(k, pd, st, prox); pd.starts++; }
         level = Math.max(level, klang ? y.klang(k, pd, st, m) : y.strings(k, m));
       } else if (pd.src === SRC_LINES) y.lines(k, pd, st, m, pg < 1e-5);
       else y.spec(k, pd, st, m, lo, p.scale);
@@ -1011,6 +1019,7 @@ class Engine {
     if (this.plateOn) plate.tune(this.p.plateSize, this.p.plateRing, n);
     if (this.gone.length) this.sweep();
     const p = this.p, lo = p.pitchMin, hi = Math.max(p.pitchMax, lo + 1);
+    if (!this.playing) this.clock = -1; else if (this.clock < 0) this.clock = 0;
     for (let k = 0; k < MAX_PADS; k++) {
       const pd = this.pads[k];
       if (pd.dying) this.buried(k, pd);
@@ -1066,6 +1075,7 @@ class Engine {
       pd.pos = pos; pd.pg = pg; pd.env = env; pd.gl = gl; pd.gr = gr;
       if (this.plateOn) plate.drive(k, pd.hx, pd.hy, mono, n);
     }
+    if (this.playing) this.clock += n;
     if (this.plateOn) plate.run(L, R, n, p.plate);
     const target = this.playing ? 1 : 0;
     if (this.gain === target) {                         // settled: a plain multiply
@@ -1236,7 +1246,7 @@ const srcIcon = src => `<svg viewBox="-8 -7 16 14" width="19" height="16" fill="
 const BANDS = [['cont', 'Continuous'], ['scale', 'Scale notes'], ['harm', 'Harmonic series']];
 const SYNTH = {                        // key: [min, max, default], per pad
   note: [24, 84, 57], tone: [0, 1, .15], glide: [0, 1, .35], bands: [0, 2, 0], shimmer: [0, 1, .2], ringTime: [0, 1, .55], bright: [0, 1, .55], rate: [0, 12, 2],
-  partials: [2, 12, 8], harmonic: [0, 1, 0], decay: [0, 1, .5], attack: [0, 1, 0], blows: [0, 12, 0],
+  partials: [2, 12, 8], harmonic: [0, 1, 0], decay: [0, 1, .5], attack: [0, 1, 0], blows: [0, 12, 0], sync: [0, 1, 0],
 };
 const SYNTH_DEFAULTS = Object.fromEntries(Object.entries(SYNTH).map(([k, v]) => [k, v[2]]));
 const START_NOTES = [45, 52, 57, 60, 64, 67, 69, 72];      // A minor pentatonic over the eight first pads
@@ -2265,7 +2275,7 @@ function refreshPanel () {
     $(id).querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', !!list.length && list.every(q => !!q[key] === (i === 1))));
   $('cloneBtn').disabled = !sel.length; $('killBtn').disabled = !pads.length;
   if (sel.length || !pads.length) killAsk(false);
-  refreshSource(); drawRegion(); updateRegionLabels(); paintSliders();
+  refreshSource(); refreshSync(); drawRegion(); updateRegionLabels(); paintSliders();
 }
 function padToggle (key) {
   const seg = $(key + 'Seg');
@@ -2332,6 +2342,18 @@ const srcRows = SRC_ROWS.map(([key, label, used, step, text, tip, scale]) => {
   $('srcRows').appendChild(row);
   return p => { row.style.display = p && used.includes(p.src) ? '' : 'none'; if (p) { input.value = scale ? scale.place(p[key]) : p[key]; if (text) row.children[2].textContent = text(p[key]); } };
 });
+// Sync, under Repeat: the pads with it count from the same clock, that of Play, each at its own BPM.
+const syncRow = document.createElement('div'); syncRow.className = 'row';
+syncRow.title = 'On: every pad with Sync counts from the same moment, each at its own BPM, so they stay in time. Off: each one starts to count when its circle meets another';
+syncRow.innerHTML = '<label class="wide">Sync</label><div class="seg" id="syncSeg" style="--on:var(--blue)"><button>OFF</button><button>ON</button></div>';
+$('srcRows').appendChild(syncRow);
+$('syncSeg').querySelectorAll('button').forEach((b, i) => b.onclick = () => { sourcePads().filter(isStruck).forEach(p => padField(p, { sync: i })); lastSound.sync = i; refreshPanel(); });
+function refreshSync () {
+  const list = sourcePads(), p = primary() || list[0], struck = list.filter(isStruck);
+  syncRow.style.display = p && isStruck(p) ? '' : 'none';
+  const once = struck.every(q => !(q.src === 5 ? q.blows : q.rate));             // nothing to sync
+  $('syncSeg').querySelectorAll('button').forEach((b, i) => { b.disabled = once; b.classList.toggle('on', !once && struck.every(q => q.sync === i)); });
+}
 function setSource (src) {
   const list = sourcePads(); lastSound.src = src;
   for (const p of list) {

@@ -151,6 +151,9 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
     the slow swell of its proximity sound, here the Attack knob (2 ms to 1.5 s). Not brought: figures that swap timbre when they collide (an idea for later).
   - Repeat, of Pluck and Klang, is in BPM (owner, Dec 2026; before, blows per second): once, then 20 to 720 BPM, the slider in equal ratios. Per pad, without
     a global tempo: only these two sources would use it. Our own addition: SonicPen has no Repeat. The engine and the sessions keep blows per second.
+  - Sync, per pad, of Pluck and Klang (owner, Dec 2026): the pads with it on strike on the multiples of their own period from one clock, the samples since
+    Play, so equal BPMs stay together and different ones make polyrhythms, also after their circles part and meet again. Off (default) each pad counts from
+    its meeting. A switch, not a "sync now" button: that would be lost at the next meeting. Session key `sync` (0 / 1).
   - Struck as Pluck is, but once per meeting by default, as in FishTank (Repeat has its own value, `blows`). With still circles that is one blow and silence.
   - One fixed bank per pad (12 x phase, frequency, level), no voices: a new blow adds to what still rings, up to 1.5 times one blow, without a jump in phase.
     It follows the height of its circle while it rings (35 ms). About two thirds of the CPU of Spectral.
