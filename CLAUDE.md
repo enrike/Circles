@@ -5,4 +5,8 @@
   of DOM code so it ports 1:1 (see `docs/DECISIONS.md`).
 - Same rules as the other ixi apps; shared decisions live in https://github.com/enrike/ixi-juce-guide (read it first,
   reuse `templates/` when the JUCE port starts).
+- **The common line comes first** (guide, "The common line comes first" and §1 "Stay in sync"). All the ixi apps follow one line,
+  as far as each one allows. Before any change, check how the guide and the other apps do it, and do it the same way (names, texts,
+  sizes, behaviour, session format, code). Never change a file copied from `templates/` only here: change the template. If another
+  app could want what you did, propose it for the guide. Differ only with the owner's yes, and write the reason in `docs/DECISIONS.md`.
 - Commit locally after every change; push only when the owner says so; never push to `main`.
