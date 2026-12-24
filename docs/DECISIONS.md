@@ -14,6 +14,9 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - The pad's left / right gains are smoothed (~20 ms): a circle wrapping from side to side does not click. A wrap from
   top to bottom jumps from one end of the Pitch Range to the other; Bounce avoids it.
 - A circle cannot be dragged: only its handle steers it, and Reset Positions puts it back.
+- Joined with the sound sources (branch `circle-synth`, owner, Dec 2026): synthesis takes its pitch and pan from the circle too, so Glide
+  acts all the time, a string is plucked at the pitch its circle has at that moment, and the bands of Spectral / Breath
+  move with it. In "Sound sources" below, "the square's height" is here the circle's.
 
 ## The idea (v0.2.0, branch `pads`): every box is a looping pad
 - Every square is a Lauki pad with its own sample. Unlike Lauki, pads are never triggered: while the
@@ -80,6 +83,26 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   switches 20, titles 14 + 6. One gap of 5 px between the widgets of a card, separators included. The common blocks
   (session rows, region, pitch range) keep their own inner spacing. Width 25 % of the window, 300 to 350 px.
 - The page has a style for each row type (`.row`, `.row.menus`, `.row.btns`, `.stack`): no margins on single widgets.
+
+## Sound sources: synthesis besides samples (Dec 2026, branch `sound-source`)
+- Owner: synthesis in place of samples, as SonicPen, with a copy of its SOUND SOURCE card; samples stay as one more option.
+  The card is Sample | Lines | Spectral | Breath | Pluck, after the PAD card.
+- **Per pad** (SonicPen has one source for the whole score): it changes the selected pads, or all of them when none is
+  selected (as Scramble); the badge says which. A pad that is given a sample goes back to Sample.
+- **Note** (new, C1..C6, default A3): a sample has its own pitch, an oscillator does not. It is what the pad plays at 0 st; the
+  square's height, Pitch Range and Grid work on it as on a sample. Eight start pads: A minor pentatonic, A2..C5.
+- The engine is SonicPen's (`SonicEngine`: tables, string model, glide and shimmer curves). What its drawing did, here:
+  - Lines: one voice per pad (there: one per stroke). Breath and Spectral: a window (raised cosine) around the pad's pitch
+    over the same three frequency grids, at most 16 bands: Continuous 0.375 st apart, +/-3 st; Scale notes up to +/-12 st, with
+    the Scale of SETTINGS; Harmonic series of the lowest pitch of the range. Rows enter and leave at zero level.
+  - Pluck: there every new mark is plucked. Here, while the pad's circle meets another one, Repeat times per second (default 2),
+    or once per meeting, at the closest point (Repeat all the way left). The circle's size at that moment is the
+    strength, and the string rings on after they part. Mute, Stop and Kill silence it. 32 strings shared by all the pads.
+- Not brought: "vivid colour adds grain and reed" (there is no colour that means anything here), PITCH and SPACE (tone filter, echo, reverb).
+- Region and Reverse mean nothing for synthesis: hidden in the PAD card (which also makes room for the new card), disabled in the menu.
+- Levels set so that Lines, Spectral and Breath have the RMS of the built-in samples (about -22 dB at full circle).
+- Sessions: per pad `source`, `note`, `tone`, `glide`, `bands`, `shimmer`, `ringTime`, `bright`, `rate`; without `source` it is a sample, so older
+  sessions sound as before. A fresh start and "new session" give Lines (there are no empty pads then).
 
 ## The granular idea (v0.1.0, branch `granular-prototype`)
 - Eight circles = eight granular read heads over one sample. The waveform lies across the field:
