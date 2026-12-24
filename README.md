@@ -33,10 +33,14 @@ listen. Nothing else is needed, not even a connection. It is tested in Chromium;
   moves the pitch of any pad at random, up to a semitone, also away from the notes of a scale.
 - **One pad, several or all.** The cards of the panel act on the selected pads, or on all of them when none is selected; their label says which.
 - **Pitch Grid.** Off, Cents, Scale or Harmonic, as in Slicer and Lauki: what the pitch of every circle is rounded to as it moves.
+- **Background image.** Put a picture of yours behind the field and play over it: a score, a graphic score, a map, a photo... Load it in SETTINGS or drop it on
+  the window; *Amount* mixes it with the background colour. It is only to be seen: it does not change the sound.
 - **Scramble** sends the squares, the circles or both to random places. Up to 32 pads.
 - **Sampling** records an audio input, the output of Circles or both into a new sample (up to 1 minute). **Rec WAV** records what you hear.
-- **Sessions** store every pad, the settings and the names of the samples as JSON files.
+- **Sessions** store every pad, the settings, the background image and the names of the samples as JSON files.
 - **Full screen** (V) leaves only the field.
+
+![Circles with a graphic score as the background image: the circles travel over its staves, curves and blots](docs/background.png)
 
 Press **Help** in the app for the full description of every control and the shortcuts.
 
