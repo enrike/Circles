@@ -233,7 +233,7 @@
         <button class="btn danger" id="killBtn" title="Remove the selected pads (Del). Also in the right-click menu">Kill</button>
         <button class="btn" id="cloneBtn" title="Copy the selected pads next to them. Also in the right-click menu">Clone</button>
         <button class="btn danger" id="stopAllBtn" title="Stop every pad (Esc)">Stop All</button>
-        <button class="btn" id="scrambleBtn" title="Shuffle the selected pads inside the area they cover (or all pads across the field if none are selected). Locked pads stay.">Scramble</button>
+        <button class="btn" id="scrambleBtn" title="Random places all over the field for the selected pads, or for all of them when none is selected. Locked pads stay.">Scramble</button>
         <button class="btn" id="resetPosBtn" title="Put the selected pads (or all) back together in the middle, with their circles. Locked pads stay.">Reset Positions</button>
       </div>
     </div>
@@ -2140,9 +2140,8 @@ $('stopAllBtn').onclick = () => setPlaying(false);
 $('scrambleBtn').onclick = () => {
   const sel = targets(), list = (sel.length ? sel : pads).filter(p => !p.locked);
   if (!list.length) return;
-  let x0 = 0.08, x1 = 0.92, y0 = 0.08, y1 = 0.92;
-  if (sel.length > 1) { x0 = Math.min(...list.map(p => p.hx)); x1 = Math.max(...list.map(p => p.hx)); y0 = Math.min(...list.map(p => p.hy)); y1 = Math.max(...list.map(p => p.hy)); }
-  list.forEach(p => padField(p, { hx: x0 + Math.random() * (x1 - x0), hy: y0 + Math.random() * (y1 - y0), sx: 1, sy: 1 }));
+  const at = () => 0.08 + Math.random() * 0.84;              // always the whole field: inside the area of the selection it shrank every time
+  list.forEach(p => padField(p, { hx: at(), hy: at(), sx: 1, sy: 1 }));
   toast(sel.length ? 'Scrambled the selected pads' : 'Scrambled every pad');
 };
 $('resetPosBtn').onclick = () => {
