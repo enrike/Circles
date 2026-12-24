@@ -13,14 +13,14 @@ The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it
 - Circle: pan (x), pitch (y), volume (how close another circle is). Square: where the pad drives the plate. Handle: the circle's direction and speed.
   A circle can also be dragged by its centre while it travels (C + drag when a square covers it).
 - Sources per pad: Sample, Lines, Spectral, Breath, Pluck, Klang (from FishTank; heard and approved by the owner, 24 Dec 2026). Panel: PAD (Vol., Mute, Lock), SOUND SOURCE with the controls of each source,
-  PAD CONTROL, MOTION, PLATE, SAMPLING, SETTINGS & SESSIONS.
+  PAD CONTROL, MOTION, PLATE, SAMPLING, SESSIONS, SETTINGS (these three fold; not in the guide yet).
 
 - PAD and SOUND SOURCE act on the selected pads, or on all (badge ALL PADS in amber) when none is selected; Vol. of several pads keeps the mix.
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
 1. The plate stays (merged on 24 Dec 2026). Its sound was only measured, never judged by ear here.
-2. By ear: the levels of the sources, the default Reach (200), Pluck's default Repeat (2 per second), and how much a pure tone jumps when it
+2. By ear: the levels of the sources, the default Reach (200), Pluck's default Repeat (120 BPM), and how much a pure tone jumps when it
    falls right on a resonance of the plate (up to ~16 dB).
 3. The anchor, on hold: the circle orbits its square instead of crossing the whole field, so dragging the square moves its zone of pitch and
    pan. With the plate, the same drag would change two things at once.

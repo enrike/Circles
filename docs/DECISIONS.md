@@ -72,6 +72,12 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   sound is armed for the next pad clicked.
 - SAMPLING as Lauki's (sources Input / Circles output / Input + Circles output, Start at with ~10 ms
   pre-roll, 1-minute limit, rec-NNN.wav, Into selected). Recordings are mixed to mono like every sample.
+- SAMPLING folds (owner, Dec 2026): sampling is done now and then and the panel is long. Also tried, a floating card opened from a button of the top bar: it
+  covered PAD and SOUND SOURCE, and the bar had no room for the button in narrow windows; the owner chose this one. A click on its title line opens or closes it, with a triangle; closed, the line keeps the meter and the state badge.
+  Closed at first, then as it was left (kept in the browser, not in the sessions). R samples in both cases and does not open it.
+- SESSIONS and SETTINGS are two cards, and they fold too (owner, Dec 2026; the guide has them in one). Closed, SESSIONS shows the session's name and SETTINGS
+  the grid when it is not Off, because it changes what sounds. SAMPLING and SESSIONS start closed, SETTINGS open: grid and range are used while playing.
+  "reset to default" went to SETTINGS: it resets the settings and the layout, not the sessions.
 - SAMPLING Gain (owner, Dec 2026, branch `sampling-gain`; the other apps have none): -24..+24 dB, one value per source, before the meter
   and Start at. A pad plays its sample 12.4 dB lower (pan law and headroom -9, pad -1.4, Main Vol -1.9), so each time the output was
   sampled again it came back that much quieter: Circles output and Input + Circles output start at +12.4 dB, Input at 0.
@@ -137,12 +143,17 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   - Lines: one voice per pad (there: one per stroke). Breath and Spectral: a window (raised cosine) around the pad's pitch
     over the same three frequency grids, at most 16 bands: Continuous 0.375 st apart, +/-3 st; Scale notes up to +/-12 st, with
     the Scale of SETTINGS; Harmonic series of the lowest pitch of the range. Rows enter and leave at zero level.
-  - Pluck: there every new mark is plucked. Here, while the pad's circle meets another one, Repeat times per second (default 2),
+  - Pluck: there every new mark is plucked. Here, while the pad's circle meets another one, Repeat times (default 120 BPM),
     or once per meeting, at the closest point (Repeat all the way left). The circle's size at that moment is the
     strength, and the string rings on after they part. Mute, Stop and Kill silence it. 32 strings shared by all the pads.
 - **Klang** (owner, Dec 2026), the sixth source, after FishTank (https://github.com/enrike/FishTank): a struck object, a bank of 2-12 partials that die on their own.
   - From FishTank: the partials (1, 1.43, 2.14, 2.76...), Harmonic between them and 1, 2, 3..., high partials die first, a harder blow is brighter, and
     the slow swell of its proximity sound, here the Attack knob (2 ms to 1.5 s). Not brought: figures that swap timbre when they collide (an idea for later).
+  - Repeat, of Pluck and Klang, is in BPM (owner, Dec 2026; before, blows per second): once, then 20 to 720 BPM, the slider in equal ratios. Per pad, without
+    a global tempo: only these two sources would use it. Our own addition: SonicPen has no Repeat. The engine and the sessions keep blows per second.
+  - Sync, per pad, of Pluck and Klang (owner, Dec 2026): the pads with it on strike on the multiples of their own period from one clock, the samples since
+    Play, so equal BPMs stay together and different ones make polyrhythms, also after their circles part and meet again. Off (default) each pad counts from
+    its meeting. A switch, not a "sync now" button: that would be lost at the next meeting. Session key `sync` (0 / 1).
   - Struck as Pluck is, but once per meeting by default, as in FishTank (Repeat has its own value, `blows`). With still circles that is one blow and silence.
   - One fixed bank per pad (12 x phase, frequency, level), no voices: a new blow adds to what still rings, up to 1.5 times one blow, without a jump in phase.
     It follows the height of its circle while it rings (35 ms). About two thirds of the CPU of Spectral.
@@ -179,7 +190,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - Pan follows x (`stereo` amount). Grain level is normalised by sqrt(density * size).
 - Region (Start / Len) as in Slicer (guide §3): the field and the heads cover only the region; grains
   wrap inside it. Session key `clip: {start, end}`; reset to default and new session go back to 0..1.
-- SETTINGS & SESSIONS card as in Lauki and Slicer (guide §3): sessions; Pitch Range + Grid;
+- SETTINGS & SESSIONS as in Lauki and Slicer (guide §3; two cards since Dec 2026): sessions; Pitch Range + Grid;
   Background swatch | Hide Guides (G). Background stored in the session as `backgroundColor` (Lauki's key).
 - Pitch grid as in Lauki and Slicer (guide §3, "Pitch grid"): Off / Cents / Scale / Harmonic, same
   scales and ids, same ruler and lines (G), Pitch min / max (-36..+36, default ±12). Adaptation: the
