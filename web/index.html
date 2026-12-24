@@ -68,6 +68,17 @@
   .card h3, .ptitle { margin:0; font-size:10px; line-height:14px; font-weight:normal; letter-spacing:.06em; color:var(--muted); white-space:nowrap }
   .card > h3, .head { margin-bottom:1px }
   .head { display:flex; align-items:center; gap:6px; height:14px }
+  /* a card that folds: its title line stays */
+  .foldhead { cursor:pointer }
+  .fold { all:unset; display:flex; align-items:center; gap:5px; cursor:pointer }
+  .fold svg { width:8px; height:8px; fill:currentColor; flex:none }
+  .fold[aria-expanded=true] svg { transform:rotate(90deg) }
+  .foldhead:hover .fold { color:var(--text) }
+  .fold:focus-visible { outline:2px solid var(--blue); outline-offset:2px }
+  #smpBody { display:flex; flex-direction:column; gap:5px }
+  #smpCard.folded { gap:0 }
+  #smpCard.folded #smpBody { display:none }
+  #smpCard.folded .head { margin-bottom:0 }
   .row { display:flex; align-items:center; gap:6px; height:20px }
   .row.menus { height:22px }
   .row.btns { height:24px }
@@ -261,10 +272,11 @@
       <div id="plateSliders" style="display:contents"></div>
     </div>
     <!-- ======================== SAMPLING (as Lauki's) ======================== -->
-    <div class="card">
-      <div class="head" style="gap:8px"><h3>SAMPLING</h3>
+    <div class="card" id="smpCard">
+      <div class="head foldhead" id="smpHead" style="gap:8px" title="Click to open or close this card. R samples in both cases"><h3><button class="fold" id="smpFold" aria-controls="smpBody"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 .8 6 4 2 7.2z"/></svg>SAMPLING</button></h3>
         <div style="flex:1"><canvas id="recMeter" title="Level of the source (amber mark = Start at)"></canvas></div>
         <span class="badge" id="recBadge">READY</span></div>
+      <div id="smpBody">
       <div class="row menus"><label style="width:52px">Source</label><select id="recSource"></select></div>
       <div class="row"><label style="width:52px">Gain</label>
         <input type="range" id="recGain" min="-24" max="24" step="0.1" title="Level of what is recorded, one setting per source (double-click: default). Circles output is recorded at +12 dB, because a pad plays its sample about 12 dB lower: so it comes back as loud as it was">
@@ -275,6 +287,7 @@
       <div class="sep"></div>
       <div class="row"><label class="wide">Into selected</label><span class="badge" id="intoTag"></span><div class="seg" id="intoSeg" style="--on:var(--blue)"></div></div>
       <button class="btn danger" id="recBtn" style="font-size:12px;height:26px">● Sample (R)</button>
+      </div>
     </div>
     <!-- ======================== SETTINGS & SESSIONS ======================== -->
     <div class="card">
@@ -410,6 +423,8 @@
   </ul>
   <h4>SAMPLING</h4>
   <ul>
+    <li>A click on its title opens or closes the card. Closed, its line still shows the level and the state (READY, WAITING or the time), and
+        <kbd>R</kbd> works the same.</li>
     <li>Records a sound into the library. Source: Input (the browser's microphone / audio input, mono), Circles output, or Input +
         Circles output (stereo). The input is never heard through Circles.</li>
     <li><b>Gain</b>: the level of the recording, one setting per source. Circles output starts at +12.4 dB, so that a pad plays the
@@ -2446,7 +2461,7 @@ function setFreeze (v) { st.freeze = v; post({ type: 'set', key: 'freeze', value
 // ---------------------------------------------------------------- SAMPLING
 const SOURCES = ['Input', 'Circles output', 'Input + Circles output'];
 const REC_GAIN = [0, 12.4, 12.4];            // dB per source: a pad plays its sample ~12 dB lower (pan law, headroom, volumes)
-const sampler = { source: 1, gain: [...REC_GAIN], thr: -61, into: false, state: 'idle', frames: 0, l: -Infinity, r: -Infinity };
+const sampler = { source: 1, gain: [...REC_GAIN], thr: -61, into: false, open: false, state: 'idle', frames: 0, l: -Infinity, r: -Infinity };
 let sampChunks = [];
 SOURCES.forEach((s, i) => $('recSource').add(new Option(s, i)));
 function pushSampler () { post({ type: 'samplerSet', f: { source: sampler.source, gain: dbToGain(sampler.gain[sampler.source]), thr: sampler.thr } }); }
@@ -2522,6 +2537,8 @@ function samplerDone (m) {
   sampChunks = []; refreshPanel(); dirty = true;
 }
 $('recBtn').onclick = toggleSampling;
+$('smpHead').onclick = () => { sampler.open = !sampler.open; foldSampling(); dirty = true; };
+function foldSampling () { $('smpCard').classList.toggle('folded', !sampler.open); $('smpFold').setAttribute('aria-expanded', sampler.open); }
 
 // ---------------------------------------------------------------- SETTINGS
 PITCH_GRIDS.forEach(([, name], i) => $('gridMenu').add(new Option(name, i)));
@@ -2792,7 +2809,7 @@ let dirty = false;
 function persist () {
   try {
     localStorage.setItem('circles.pads.state', JSON.stringify({ ...sessionData(), guides: st.guides, panel: st.panel, anim: st.anim,
-      sessions: st.sessions, session: st.session, sampler: { source: sampler.source, gain: sampler.gain, thr: sampler.thr, into: sampler.into } }));
+      sessions: st.sessions, session: st.session, sampler: { source: sampler.source, gain: sampler.gain, thr: sampler.thr, into: sampler.into, open: sampler.open } }));
   } catch {}
   dirty = false;
 }
@@ -2810,11 +2827,11 @@ try {
     applySession(saved, true);
     st.guides = saved.guides !== false; st.panel = saved.panel !== false; st.anim = saved.anim !== false;
     st.sessions = Array.isArray(saved.sessions) ? saved.sessions : []; st.session = saved.session ?? -1;
-    if (saved.sampler) Object.assign(sampler, { source: saved.sampler.source ?? 1, gain: REC_GAIN.map((d, i) => { const g = (saved.sampler.gain || [])[i]; return Number.isFinite(g) ? Math.max(-24, Math.min(24, g)) : d; }), thr: saved.sampler.thr ?? -61, into: !!saved.sampler.into });
+    if (saved.sampler) Object.assign(sampler, { source: saved.sampler.source ?? 1, gain: REC_GAIN.map((d, i) => { const g = (saved.sampler.gain || [])[i]; return Number.isFinite(g) ? Math.max(-24, Math.min(24, g)) : d; }), thr: saved.sampler.thr ?? -61, into: !!saved.sampler.into, open: !!saved.sampler.open });
   }
 } catch {}
 $('play').innerHTML = PLAY_ICON + 'Play';
-refreshSessionMenu(); refreshSampler(); localProximity();
+refreshSessionMenu(); foldSampling(); refreshSampler(); localProximity();
 requestAnimationFrame(resize);
 new ResizeObserver(resize).observe($('field'));
 let lastFrame = performance.now();
