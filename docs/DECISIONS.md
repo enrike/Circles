@@ -115,10 +115,10 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   The card is Sample | Lines | Spectral | Breath | Pluck | Klang, after the PAD card.
 - Samples and synthesis both stay (owner, Dec 2026): a sample is one more sound source among the others.
 - **Per pad** (owner, Dec 2026; SonicPen has one source for the whole score): it changes the selected pads, or all of them when none is
-  selected (as Scramble); the badge says which, and when it is every pad the whole card turns amber, with a solid ALL PADS
-  (owner, Dec 2026: it has to be much more visible). The Sample menu and Reverse do the same (owner, Dec 2026); only Region needs a
+  selected (as Scramble); the badge says which, and when it is every pad it turns solid amber, ALL PADS
+  (owner, Dec 2026: it has to be much more visible; the whole card in amber was tried and was not needed: only the badge). The Sample menu and Reverse do the same (owner, Dec 2026); only Region needs a
   selected pad, as each pad has its own waveform. None selected and different samples: the menu shows none, so that any choice applies. A pad that is given a sample goes back to Sample.
-- The PAD card works the same (owner, Dec 2026): PAD #1, 3 PADS or ALL PADS, amber when it is every pad; with none selected, Vol., Mute and Lock act on all.
+- The PAD card works the same (owner, Dec 2026): PAD #1, 3 PADS or ALL PADS, the badge in amber when it is every pad; with none selected, Vol., Mute and Lock act on all.
   With more than one pad: Vol. is the loudest and the others keep their difference in dB (a touch must not flatten the mix; the mix comes back after
   going down to -60 dB, until something else changes a volume); double-click sends all to -1.4 dB. A switch (also Reverse and Loop crossfade) lights
   neither side when the pads differ. The badges (LOOPING, MUTED...) and the sound's name are only for one pad.

@@ -15,7 +15,7 @@ The whole app is `web/index.html`. The owner treats it as an experiment: big cha
 - Sources per pad: Sample, Lines, Spectral, Breath, Pluck, Klang (from FishTank; heard and approved by the owner, 24 Dec 2026). Panel: PAD (Vol., Mute, Lock), SOUND SOURCE with the controls of each source,
   PAD CONTROL, MOTION, PLATE, SAMPLING, SETTINGS & SESSIONS.
 
-- PAD and SOUND SOURCE act on the selected pads, or on all (amber, ALL PADS) when none is selected; Vol. of several pads keeps the mix.
+- PAD and SOUND SOURCE act on the selected pads, or on all (badge ALL PADS in amber) when none is selected; Vol. of several pads keeps the mix.
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner

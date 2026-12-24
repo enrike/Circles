@@ -143,7 +143,6 @@
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:5px 6px }
   .grid2 .btn { width:100%; padding:0 4px }
   /* PAD and SOUND SOURCE when they change every pad: it must be seen before touching anything */
-  #padCard.all, #srcCard.all { border-color:var(--amber); box-shadow:0 0 0 1px var(--amber); background:#fffbeb }
   #padCard.all #padSource, #srcCard.all #srcFor { color:#fff; background:var(--amber); border-color:var(--amber); font-size:11px; padding:0 9px }
   .card.disabled .needpad { opacity:.45; pointer-events:none }
   #menu, #menu .sub { position:absolute; display:none; z-index:5; background:#fff; border:1px solid var(--border); border-radius:4px;
@@ -352,7 +351,7 @@
         Changes in the PAD and SOUND SOURCE cards apply to every selected pad; selected pads move together.</li>
     <li><b>Vol.</b> −60 to +6 dB, then scaled by its circle. <b>Mute</b> silences the pad while its circle goes on.
         <b>Lock</b>: the pad cannot be moved.</li>
-    <li>The PAD card changes the selected pads; with none selected, all of them: like SOUND SOURCE, it turns amber and says ALL PADS. With more than
+    <li>The PAD card changes the selected pads; with none selected, all of them: as in SOUND SOURCE, its label lights up in amber: ALL PADS. With more than
         one pad, Vol. shows the loudest and moves them all together, keeping the differences (double-click: all to −1.4 dB), and a switch with neither
         side lit means that some are on and some off.</li>
     <li>The icon on the square and in the centre of its circle is its sound source; the colour tells which circle belongs to which square.</li>
@@ -370,7 +369,7 @@
   <ul>
     <li>What a pad sounds like: a <b>Sample</b>, or one of five synthesis sources (four from SonicPen, Klang from FishTank). The card shows the controls of the source chosen.
         It changes the selected pads; with none selected (click on the empty field), it changes all of them (only Region needs a selected pad):
-        the card turns amber and says ALL PADS.</li>
+        its label lights up in amber: ALL PADS.</li>
     <li><b>Sample</b>: choose one in the menu, or <b>Load Sample(s)</b> to add your own; <b>delete</b> takes the one shown out of the library, <b>delete all</b> empties it.
         <b>Region</b> is the part that loops: drag its handles or the band; a click outside the band brings the nearest edge there;
         <b>Full</b> or a double-click resets it. <b>Reverse</b> plays it backwards.
