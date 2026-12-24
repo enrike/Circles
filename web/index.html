@@ -414,6 +414,8 @@
         the closer they are. Partials: how rich it is; Harmonic: from a bell to a string; Ring time; Attack: from a hard blow to a slow swell. It follows
         the height of its circle while it rings. With still circles and Repeat on “once”, it sounds only one time: pull the handles, or bring the circles together by hand.</li>
   </ul>
+  <p><b>Detune</b>, for every source: chaos in the pitch, up to ±12 semitones around the height of the circle. Pluck and Klang take another pitch at every blow and
+     Sample at every loop (a short region gets close to a granular sound); Lines, Spectral and Breath wander slowly. With the Grid on, it hops between its notes, so a small Detune may not be heard.</p>
   <p><b>Sync</b> (Pluck and Klang, with Repeat in BPM): the pads that have it on count from the same moment, that of Play, each at its own BPM. Two pads at 120
      strike together; 120 and 180 make two against three. A pad comes in on its next beat, even if its circle has been away. Off, each pad starts to count when its circle meets another.</p>
   <h4>MOTION</h4>
@@ -690,6 +692,10 @@ class Synth {
     else if (prox > this.low[k] + 0.02) { this.armed[k] = 1; this.high[k] = prox; this.still[k] = 0; }
     return false;
   }
+  tune (k, pd, st) {                        // Klang with Detune: a blow takes its new pitch at once, it does not slide to it
+    const f0 = this.freq(pd, st);
+    for (let i = 0; i < MAX_PARTIALS; i++) this.kf[k * MAX_PARTIALS + i] = Math.min(f0 * this.ratio(i, pd.harmonic), this.sr * 0.44);
+  }
   // Klang: a blow gives each partial its share; every one dies away on its own, the high ones first. Struck again while
   // it rings, it goes on from where it is (up to 1.5 times one blow): the phase never jumps.
   ratio (i, h) { return i === 0 ? 1 : KLANG[i] * (1 - h) + (i + 1) * h; }
@@ -884,7 +890,7 @@ class Engine {
     for (let i = 0; i < MAX_PADS; i++)
       this.pads.push({ active:false, hx:.5, hy:.5, ha:0, hm:0, x:.5, y:.5, sx:1, sy:1, d:0, prox:0, pg:0, born:1, dying:false, next:null, hold:null, held:0, tx:0, ty:0,
                        sample:0, t0:0, t1:1, reverse:false, loopXfade:false, muted:false, vol:0.85, pos:-1, env:0, starts:0, gl:0, gr:0,
-                       src:0, note:57, tone:.15, glide:.35, bands:0, shimmer:.2, ringTime:.55, bright:.55, rate:2, partials:8, harmonic:0, decay:.5, attack:0, blows:0, sync:0, level:0 });
+                       src:0, note:57, tone:.15, glide:.35, bands:0, shimmer:.2, ringTime:.55, bright:.55, rate:2, partials:8, harmonic:0, decay:.5, attack:0, blows:0, sync:0, detune:0, dr:0, drTo:0, drWait:0, level:0 });
     this.gain = 0;                        // master start/stop fade (30 ms)
     this.fadeStep = 1 / (0.03 * sr);
     this.envStep = 1 / (0.008 * sr);      // 8 ms fade-in when a pad's sound (re)starts
@@ -981,13 +987,24 @@ class Engine {
       h.prox = h.muted ? 0 : h.d / reach;          // no circle, no sound
     }
   }
+  // The pitch of a pad in semitones: the height of its circle, off by its Detune (dr, -1..1, is drawn at every blow or loop; the
+  // sources without them wander), then the grid. So with a scale the chaos hops between its notes.
+  pitch (pd, lo, hi) {
+    const p = this.p, st = lo + (1 - pd.y) * (hi - lo);
+    return quantisePitch(p.grid, p.scale, pd.detune > 0 ? st + pd.dr * pd.detune : st, lo, hi, p.centsStep);
+  }
+  wander (pd, n) {                           // a new target every 0.3 to 1.2 s, reached slowly
+    if ((pd.drWait -= n) <= 0) { pd.drTo = this.synth.rnd(); pd.drWait = (0.75 + 0.45 * this.synth.rnd()) * this.sr; }
+    pd.dr += (pd.drTo - pd.dr) * (1 - Math.exp(-n / (0.35 * this.sr)));
+  }
   // A pad with a synthesis source. Its circle is the level, as with samples; a string or a Klang takes it
   // when it is struck and then rings by itself.
   synthPad (k, pd, L, R, n) {
     const y = this.synth, p = this.p, lo = p.pitchMin, hi = Math.max(p.pitchMax, lo + 1), struck = pd.src >= SRC_PLUCK;
     const on = this.playing && pd.active, prox = on ? pd.prox : 0, target = !struck ? prox : on && !pd.muted ? 1 : 0;
     if (target === 0 && pd.pg < 1e-5) { pd.pg = pd.level = 0; if (struck) y.free(k); return; }
-    const st = quantisePitch(p.grid, p.scale, lo + (1 - pd.y) * (hi - lo), lo, hi, p.centsStep);      // from the circle, as with samples
+    if (pd.detune > 0 && !struck) this.wander(pd, n);
+    let st = this.pitch(pd, lo, hi);        // from the circle, as with samples
     const th = Math.max(0, Math.min(1, pd.x)) * Math.PI / 2, tl = Math.cos(th) * pd.vol * 0.5, tr = Math.sin(th) * pd.vol * 0.5;
     if (pd.pg === 0) { pd.gl = tl; pd.gr = tr; }
     let gl = pd.gl, gr = pd.gr;
@@ -998,7 +1015,12 @@ class Engine {
       const m = Math.min(SUB_BLOCK, n - o), v = y.buf;
       if (struck) {
         const klang = pd.src === SRC_KLANG;
-        if (y.trigger(k, klang ? pd.blows : pd.rate, prox, m, pd.sync ? this.clock + o : -1)) { if (klang) y.strike(k, pd, st, prox); else y.pluck(k, pd, st, prox); pd.starts++; }
+        if (y.trigger(k, klang ? pd.blows : pd.rate, prox, m, pd.sync ? this.clock + o : -1)) {
+          if (pd.detune > 0) { pd.dr = y.rnd(); st = this.pitch(pd, lo, hi); }
+          if (klang) y.strike(k, pd, st, prox); else y.pluck(k, pd, st, prox);
+          if (klang && pd.detune > 0) y.tune(k, pd, st);
+          pd.starts++;
+        }
         level = Math.max(level, klang ? y.klang(k, pd, st, m) : y.strings(k, m));
       } else if (pd.src === SRC_LINES) y.lines(k, pd, st, m, pg < 1e-5);
       else y.spec(k, pd, st, m, lo, p.scale);
@@ -1033,14 +1055,15 @@ class Engine {
       // Lauki's crossfade: 5 ms, at most 10 % of the region
       const X = pd.loopXfade ? Math.min(Math.floor(0.005 * s.sr), Math.floor(span * 0.1)) : 0;
       if (pd.pos < a || pd.pos >= b) { pd.pos = pd.reverse ? b - 1 : a; pd.env = 0; }   // never outside its region
-      // pitch from the circle's height (rounded by the grid), pan from its x
-      const st = quantisePitch(p.grid, p.scale, lo + (1 - pd.y) * (hi - lo), lo, hi, p.centsStep);
-      const inc = Math.pow(2, st / 12) * s.sr / this.sr;
+      // pitch from the circle's height (Detune, then the grid), pan from its x
+      let inc = Math.pow(2, this.pitch(pd, lo, hi) / 12) * s.sr / this.sr;
+      const again = () => { pd.dr = this.synth.rnd(); inc = Math.pow(2, this.pitch(pd, lo, hi) / 12) * s.sr / this.sr; };      // Detune: every loop, another pitch
       if (target === 0 && pd.pg < 1e-5) {                 // silent: only the playhead goes on, at the same speed
         pd.pg = 0;
         if (this.playing && pd.active) {
           const first = X > 0 ? a + X : a, last = X > 0 ? b - 1 - X : b - 1, turn = Math.max(1, span - 1 - X);
           pd.pos += pd.reverse ? -inc * n : inc * n;
+          if (pd.detune > 0 && (pd.reverse ? pd.pos < a : pd.pos >= b - 1)) again();
           if (!pd.reverse && pd.pos >= b - 1) pd.pos = first + (pd.pos - (b - 1)) % turn;
           else if (pd.reverse && pd.pos < a) pd.pos = last - (a - pd.pos) % turn;
         }
@@ -1062,12 +1085,12 @@ class Engine {
           v = lerp(pos);
           if (X > 0 && pos >= b - X) { const t = (pos - (b - X)) / X; v = Math.cos(t * Math.PI / 2) * v + Math.sin(t * Math.PI / 2) * lerp(a + (pos - (b - X))); }
           pos += inc;
-          if (pos >= b - 1) pos = (X > 0 ? a + X : a) + (pos - (b - 1)) % Math.max(1, span - 1 - X);
+          if (pos >= b - 1) { pos = (X > 0 ? a + X : a) + (pos - (b - 1)) % Math.max(1, span - 1 - X); if (pd.detune > 0) again(); }
         } else {
           v = lerp(pos);
           if (X > 0 && pos < a + X) { const t = (a + X - pos) / X; v = Math.cos(t * Math.PI / 2) * v + Math.sin(t * Math.PI / 2) * lerp(b - 1 - (a + X - pos)); }
           pos -= inc;
-          if (pos < a) pos = (X > 0 ? b - 1 - X : b - 1) - (a - pos) % Math.max(1, span - 1 - X);
+          if (pos < a) { pos = (X > 0 ? b - 1 - X : b - 1) - (a - pos) % Math.max(1, span - 1 - X); if (pd.detune > 0) again(); }
         }
         const g = v * pg * env * env * (3 - 2 * env);      // rounded: a straight ramp has audible corners
         L[i] += g * gl; R[i] += g * gr; mono[i] = g * mv;
@@ -1246,7 +1269,7 @@ const srcIcon = src => `<svg viewBox="-8 -7 16 14" width="19" height="16" fill="
 const BANDS = [['cont', 'Continuous'], ['scale', 'Scale notes'], ['harm', 'Harmonic series']];
 const SYNTH = {                        // key: [min, max, default], per pad
   note: [24, 84, 57], tone: [0, 1, .15], glide: [0, 1, .35], bands: [0, 2, 0], shimmer: [0, 1, .2], ringTime: [0, 1, .55], bright: [0, 1, .55], rate: [0, 12, 2],
-  partials: [2, 12, 8], harmonic: [0, 1, 0], decay: [0, 1, .5], attack: [0, 1, 0], blows: [0, 12, 0], sync: [0, 1, 0],
+  partials: [2, 12, 8], harmonic: [0, 1, 0], decay: [0, 1, .5], attack: [0, 1, 0], blows: [0, 12, 0], sync: [0, 1, 0], detune: [0, 12, 0],
 };
 const SYNTH_DEFAULTS = Object.fromEntries(Object.entries(SYNTH).map(([k, v]) => [k, v[2]]));
 const START_NOTES = [45, 52, 57, 60, 64, 67, 69, 72];      // A minor pentatonic over the eight first pads
@@ -2316,8 +2339,10 @@ const pctText = v => Math.round(v * 100) + '%';
 const bpmText = v => v > 0 ? Math.round(v * 60) + ' BPM' : 'once';
 const BPM_SLIDER = { max: 200, value: i => i > 0 ? Math.round(20 * Math.pow(36, (i - 1) / 199)) / 60 : 0,
                      place: v => v > 0 ? Math.max(1, Math.round(1 + 199 * Math.log(v * 3) / Math.log(36))) : 0 };
+const DETUNE_SLIDER = { max: 100, value: i => Math.round(12 * (i / 100) ** 2 * 100) / 100, place: v => Math.round(100 * Math.sqrt(v / 12)) };      // semitones, finer near 0
 const SRC_ROWS = [                     // key, label, sources that use it, step, text, tip, scale of the slider
   ['note',    'Note',       [1, 2, 3, 4, 5], 1,   v => noteName(v), 'What the pad plays at 0 st; the height of its circle goes up and down from there'],
+  ['detune',  'Detune',     [0, 1, 2, 3, 4, 5], 1, v => !v ? 'off' : v < 1 ? '±' + Math.round(v * 100) + ' ct' : '±' + v.toFixed(1) + ' st', 'Random pitch around the height of the circle: another one at every blow (Pluck, Klang) or loop (Sample); the others wander. Before the Grid: with a scale it hops between its notes', DETUNE_SLIDER],
   ['tone',    'Tone',       [1],    0.01, pctText, 'Tone, pure to reedy'],
   ['glide',   'Glide',      [1],    0.01, pctText, 'How slowly the pitch follows the circle, or slides between the notes of the Grid'],
   ['bands',   'Bands',      [2, 3], 1,    null, 'Frequency grid: continuous, the notes of the Scale in SETTINGS, or the harmonic series of the lowest pitch of the range'],
