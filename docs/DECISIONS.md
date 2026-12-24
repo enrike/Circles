@@ -149,8 +149,8 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - **The shape of a pad tells its sound** (owner, Dec 2026, chosen on a sheet of drawings): `padShape`. Sample: square with the wave of its region in place of the
   icon, not mirrored with Reverse (the playhead goes back; a small arrow says it). Lines: a gentle sine above and below (1 to 2.2 px), straight sides, deeper with Tone
   (tried and dropped, owner: 20 small teeth all around, untidy; one wave from sine to saw, odd); its pulse is the same outline opening. Spectral: smooth, or steps (Bands).
-  Breath: dots, scattered by Shimmer. Pluck: a pick, sharper with Brightness. Klang: a side per partial (3-12), regular with Harmonic, standing on a side
-  so that 4 is not a pick. Not size (volume is in the circle) nor colour (it ties square and circle). The border keeps the state, the selection
+  Breath: dots, scattered by Shimmer. Pluck: a pick, sharper with Brightness. Klang: the quadrilateral of FishTank, its real vertices (owner), leaning
+  with Partials and more even with Harmonic, never quite a square (before, a side per partial, 3-12). Not size (volume is in the circle) nor colour (it ties square and circle). The border keeps the state, the selection
   frame stays a square and moves out where the shape does (3 to 7 px). The area to click is still the 24 px square. A dot goes round once per blow of
   Repeat, only while the pad is being struck and with Pad animation on. Shapes are cached paths, made again when a value changes.
 - The PAD card shows the colour of the selected pad (owner, Dec 2026): a 14 px square before its title; with two or three, a narrower one per colour; none
@@ -174,7 +174,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   - One fixed bank per pad (12 x phase, frequency, level), no voices: a new blow adds to what still rings, up to 1.5 times one blow, without a jump in phase.
     It follows the height of its circle while it rings (35 ms). About two thirds of the CPU of Spectral.
   - Once per meeting (also Pluck): it strikes when the circles part or when they have been still for 0.15 s; before, circles that met and stayed never sounded.
-  - Drawn as two round rings per blow; its icon is a bell.
+  - Drawn as two outlines of the pad's figure per blow, as FishTank's pulses; its icon is a bell.
 - One icon per source (owner, Dec 2026, branch `source-icons`: hard to tell which pad had which sound): bars, a sine, rows, grains and a
   dying vibration, drawn from the same paths on the pad (under its number), in the centre of its circle (in place of the
   small red ring; 14 px, made smaller by the owner) and on the buttons of the card. The colour still tells which circle belongs to which pad.
