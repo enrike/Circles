@@ -15,7 +15,7 @@
   * { box-sizing:border-box }
   html,body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--text);
               font:13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif }
-  #app { display:grid; grid-template-rows:44px 1fr; grid-template-columns:1fr 300px; height:100vh; height:100dvh }
+  #app { display:grid; grid-template-rows:44px 1fr; grid-template-columns:1fr clamp(300px,25vw,350px); height:100vh; height:100dvh }
   #app.nopanel { grid-template-columns:1fr 0 }
   header { grid-column:1/3; display:flex; align-items:center; gap:10px; padding:0 10px;
            border-bottom:1px solid var(--border); white-space:nowrap; overflow:hidden }
@@ -26,11 +26,15 @@
   .spacer { flex:1 }
   .master { display:flex; align-items:center; gap:8px; border:1px solid var(--border2); border-radius:4px;
             padding:3px 8px; background:var(--s50) }
-  .badge { font:10px var(--mono); color:var(--muted); border:1px solid var(--border); border-radius:3px; padding:1px 4px; background:#fff }
-  .badge.on { color:var(--green); border-color:var(--green) }
+  .badge { font:9px/15px var(--mono); color:var(--muted); border:1px solid var(--border2); border-radius:9px; padding:0 6px;
+           height:16px; background:var(--s100); white-space:nowrap; flex:none }
+  .badge.ok, .badge.on { color:#065f46; background:#d1fae5; border-color:#6ee7b7 }
+  .badge.info { color:#1e40af; background:#dbeafe; border-color:#93c5fd }
+  .badge.warn { color:#92400e; background:#fef3c7; border-color:#fcd34d }
+  .badge.bad { color:#9f1239; background:#ffe4e6; border-color:#fda4af }
   #meter { width:110px; height:16px; cursor:pointer }
   .btn { font:12px system-ui,sans-serif; color:var(--text2); background:#fff; border:1px solid var(--border);
-         border-radius:3px; padding:3px 9px; cursor:pointer; height:24px }
+         border-radius:4px; padding:0 9px; cursor:pointer; height:24px }
   .btn:hover { background:var(--s100) }
   .btn:disabled { opacity:.45; cursor:default; background:#fff }
   .btn.dark { background:var(--dark); border-color:var(--dark); color:#fff }
@@ -50,35 +54,58 @@
   .btn.small { font-size:10px; height:20px; padding:1px 6px }
   #field { position:relative; overflow:hidden; min-width:0; min-height:0 }
   #field canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; user-select:none }
-  aside { background:var(--panel); border-left:1px solid var(--border); overflow-y:auto; padding:8px; min-width:0 }
+  /* side panel: the measures every ixi app uses (6 px between cards, 8 px card padding, 24 px buttons) and one
+     5 px gap between the widgets of a card; .stack = a common block with its own inner spacing */
+  aside { background:var(--panel); border-left:1px solid var(--border); overflow-y:auto; padding:6px 8px; min-width:0 }
   #app.nopanel aside { display:none }
-  .card { background:#fff; border:1px solid var(--border2); border-radius:5px; padding:8px; margin-bottom:8px }
-  .card h3 { margin:0 0 7px; font-size:11px; font-weight:normal; letter-spacing:.06em; color:var(--muted) }
-  .row { display:flex; align-items:center; gap:6px; margin:5px 0 }
-  .row label { font-size:11px; color:var(--text2); width:78px; flex:none }
-  .row input[type=range] { flex:1; min-width:0; accent-color:var(--dark) }
-  .row .val { font:11px var(--mono); color:var(--muted); width:58px; text-align:right; flex:none }
-  select { flex:1; min-width:0; height:22px; font:12px system-ui,sans-serif; color:var(--text2);
-           border:1px solid var(--border); border-radius:3px; background:#fff }
-  .seg { display:flex; flex:1 }
-  .seg button { flex:1; font:11px system-ui,sans-serif; height:22px; border:1px solid var(--border); background:#fff;
-                color:var(--muted); cursor:pointer }
-  .seg button + button { border-left:none }
-  .seg button:first-child { border-radius:3px 0 0 3px }
-  .seg button:last-child { border-radius:0 3px 3px 0 }
-  .seg button.on { color:#fff; background:var(--green); border-color:var(--green) }
-  .sep { border-top:1px solid var(--sep); margin:8px -8px }
-  .dual { position:relative; height:22px; margin:0 -2px }
-  .dual input { position:absolute; left:0; right:0; top:0; width:100%; margin:0; height:22px; background:none;
-                pointer-events:none; -webkit-appearance:none; appearance:none; accent-color:var(--dark) }
-  .dual input::-webkit-slider-thumb { pointer-events:auto; -webkit-appearance:none; width:13px; height:13px; border-radius:50%;
-                                      background:var(--dark); border:2px solid #fff; box-shadow:0 0 0 1px var(--dark); cursor:pointer }
-  .dual input::-moz-range-thumb { pointer-events:auto; width:11px; height:11px; border-radius:50%; background:var(--dark);
-                                  border:2px solid #fff; box-shadow:0 0 0 1px var(--dark); cursor:pointer }
-  .dual .track { position:absolute; left:6px; right:6px; top:10px; height:3px; border-radius:2px; background:var(--border2) }
-  .dual .fill { position:absolute; top:10px; height:3px; border-radius:2px; background:var(--dark) }
-  .scale3 { display:flex; justify-content:space-between; font:9px var(--mono); color:var(--muted) }
-  .swatch { width:28px; height:20px; border:1px solid var(--border); border-radius:3px; background:#fff; padding:2px; cursor:pointer; flex:none }
+  .card { background:#fff; border:1px solid var(--border); border-radius:4px; padding:7px 9px; margin-bottom:6px }
+  .card, .needpad { display:flex; flex-direction:column; gap:5px }
+  .card h3, .ptitle { margin:0; font-size:10px; line-height:14px; font-weight:normal; letter-spacing:.06em; color:var(--muted); white-space:nowrap }
+  .card > h3, .head { margin-bottom:1px }
+  .head { display:flex; align-items:center; gap:6px; height:14px }
+  .row { display:flex; align-items:center; gap:6px; height:20px }
+  .row.menus { height:22px }
+  .row.btns { height:24px }
+  .row label { font-size:11px; color:var(--text2); width:44px; flex:none }
+  .row label.wide { width:auto; flex:1 }
+  .row .val { font:10px var(--mono); color:var(--text2); width:52px; text-align:right; flex:none; white-space:nowrap }
+  .stack { display:block }
+  aside .btn { font-size:11px }
+  aside .btn.small { font-size:10px }
+  select { flex:1; min-width:0; height:22px; font:12px system-ui,sans-serif; color:var(--dark); border:1px solid var(--border);
+           border-radius:3px; padding:0 18px 0 4px; -webkit-appearance:none; appearance:none; text-overflow:ellipsis;
+           background:var(--s50) url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="7" height="4"><path d="M0 0h7L3.5 4z" fill="%2364748b"/></svg>') no-repeat right 7px center }
+  select:focus { outline:none; border-color:#3b82f6 }
+  button:focus-visible, input[type=range]:focus-visible { outline:1px solid #3b82f6; outline-offset:1px }
+  select:disabled { opacity:.5 }
+  /* sliders: 4 px track, dark up to the thumb (--p, set by paintSliders) */
+  input[type=range] { -webkit-appearance:none; appearance:none; height:20px; margin:0; background:none; cursor:pointer; --p:0 }
+  .row input[type=range] { flex:1; min-width:0 }
+  input[type=range]::-webkit-slider-runnable-track { height:4px; border-radius:2px;
+    background:linear-gradient(to right, var(--text) calc(6.5px + (100% - 13px) * var(--p)), var(--border2) 0) }
+  input[type=range]::-moz-range-track { height:4px; border-radius:2px; background:var(--border2) }
+  input[type=range]::-moz-range-progress { height:4px; border-radius:2px; background:var(--text) }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:13px; height:13px; margin-top:-4.5px; border-radius:50%;
+    background:var(--text); border:1px solid #fff; cursor:pointer }
+  input[type=range]::-moz-range-thumb { width:11px; height:11px; border-radius:50%; background:var(--text); border:1px solid #fff }
+  input[type=range]:hover::-webkit-slider-thumb { background:var(--text2) }
+  /* two-segment switch (IxiUiKit.h SegmentedToggle): the off side is white, only the on side has colour (--on) */
+  .seg { display:flex; flex:none; min-width:76px; height:20px; background:var(--s100); border:1px solid var(--border2); border-radius:3px;
+         padding:1px; --on:var(--green) }
+  .seg button { flex:1 1 auto; font:10px var(--mono); padding:0 8px; border:none; border-radius:2px; background:none; color:var(--muted); cursor:pointer }
+  .seg button.on { color:var(--dark); background:#fff; box-shadow:0 1px 1px rgba(0,0,0,.12) }
+  .seg button.on:last-child { color:#fff; background:var(--on); box-shadow:none }
+  .sep { height:1px; background:var(--sep); flex:none }
+  .dual { position:relative; height:21px; margin:0 -2px }
+  .dual input { position:absolute; left:0; top:0; width:100%; height:21px; pointer-events:none }
+  .dual input::-webkit-slider-runnable-track { background:none }
+  .dual input::-moz-range-track, .dual input::-moz-range-progress { background:none }
+  .dual input::-webkit-slider-thumb { pointer-events:auto }
+  .dual input::-moz-range-thumb { pointer-events:auto }
+  .dual .track { position:absolute; left:2px; right:2px; top:8.5px; height:4px; border-radius:2px; background:var(--border2) }
+  .dual .fill { position:absolute; top:8.5px; height:4px; background:var(--text) }
+  .scale3 { display:flex; justify-content:space-between; font:9px/12px var(--mono); color:var(--muted) }
+  .swatch { width:26px; height:20px; border:1px solid var(--border); border-radius:3px; background:#fff; padding:2px; cursor:pointer; flex:none }
   .swatch span { display:block; width:100%; height:100%; border-radius:1.5px }
   .btn.active { color:#78350f; background:#fef3c7; border-color:#fbbf24 }
   .btn.active:hover { background:#fde68a }
@@ -102,17 +129,9 @@
   #drop.show { display:flex }
 </style>
 <style>
-  .ptitle { font-size:11px; letter-spacing:.06em; color:var(--muted) }
   .pmulti { font:10px var(--mono); color:var(--blue) }
-  .tag { font:9px var(--mono); border-radius:3px; padding:1px 4px; border:1px solid var(--border2); color:var(--muted); background:var(--s50) }
-  .tag.green { color:var(--green); border-color:#a7f3d0; background:#ecfdf5 }
-  .tag.amber { color:var(--amber); border-color:#fde68a; background:#fffbeb }
-  .tag.violet { color:var(--violet); border-color:#ddd6fe; background:#f5f3ff }
-  .togrow { display:flex; align-items:center; gap:6px; height:24px }
-  .togrow label { font-size:11px; color:var(--text2); flex:1 }
-  .togrow .seg { flex:none; width:76px }
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:5px 6px }
-  .grid2 .btn { width:100% }
+  .grid2 .btn { width:100%; padding:0 4px }
   .card.disabled .needpad { opacity:.45; pointer-events:none }
   #menu, #menu .sub { position:absolute; display:none; z-index:5; background:#fff; border:1px solid var(--border); border-radius:4px;
           box-shadow:0 6px 20px rgba(15,23,42,.15); padding:4px 0; font-size:12px; color:var(--dark); white-space:nowrap }
@@ -128,7 +147,7 @@
   #menu .msep { border-top:1px solid var(--sep); margin:4px 0 }
   #dropLabel { position:absolute; left:50%; top:14px; transform:translateX(-50%); display:none; background:var(--dark); color:#fff;
                font-size:12px; padding:6px 12px; border-radius:4px; pointer-events:none; max-width:80%; z-index:4 }
-  #recMeter { width:100%; height:10px; display:block }
+  #recMeter { width:100%; height:10px; display:block; border-radius:2px }
 </style>
 
 <div id="app">
@@ -141,7 +160,7 @@
       <span class="badge" id="engine" title="Audio engine">off</span>
       <canvas id="meter" title="Output level, dBFS (click to reset the peaks)"></canvas>
       <span style="font-size:11px;color:var(--muted)">Vol</span>
-      <input type="range" id="vol" min="0" max="1" step="0.01" style="width:70px;accent-color:var(--dark)">
+      <input type="range" id="vol" min="0" max="1" step="0.01" style="width:70px">
     </div>
     <button class="btn" id="rec" title="Record the stereo master output (24-bit WAV, circles_YYYY_MM_DD_HH_MM_SS.wav in the browser's downloads)">Rec WAV</button>
     <button class="btn" id="helpBtn" title="Help (H)">Help</button>
@@ -157,43 +176,45 @@
   <aside id="panel">
     <!-- ======================== PAD (as Lauki's) ======================== -->
     <div class="card" id="padCard">
-      <div class="row" style="margin:0 0 6px;gap:4px">
+      <div class="head" style="gap:4px">
         <span class="ptitle" id="padTitle">PAD #-</span><span class="pmulti" id="padMulti"></span>
         <span id="padTags" style="display:flex;gap:4px"></span><span class="spacer"></span>
-        <span class="badge" id="padSource" style="max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+        <span class="badge" id="padSource" style="flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis"></span>
       </div>
-      <div class="row"><label style="width:46px">Sample</label>
+      <div class="row menus"><label>Sample</label>
         <select id="sampleMenu" title="The sound of the selected pad(s). Several selected: every one takes it."></select></div>
-      <div class="row">
+      <div class="row btns">
         <button class="btn dark" id="loadBtn" style="flex:1" title="Load audio files into the library (also: drop them on the window)">Load Sample(s)</button>
-        <button class="btn danger small" id="delBtn" style="width:24%;height:24px" title="Remove the sample shown in the menu from the library (the pads that use it become empty)">delete</button>
-        <button class="btn danger small" id="delAllBtn" style="width:24%;height:24px" title="Empty the sample library (every pad becomes empty)">delete all</button>
+        <button class="btn danger small" id="delBtn" style="width:calc((100% - 12px) / 4);height:24px;padding:0" title="Remove the sample shown in the menu from the library (the pads that use it become empty)">delete</button>
+        <button class="btn danger small" id="delAllBtn" style="width:calc((100% - 12px) / 4);height:24px;padding:0" title="Empty the sample library (every pad becomes empty)">delete all</button>
       </div>
       <div class="needpad">
         <div class="sep"></div>
-        <div class="row" style="margin:0 0 3px"><label style="width:auto;flex:1" title="Double-click the region to reset to 0-100%">Region (Start / End)</label>
+        <div class="stack">
+        <div class="row" style="height:18px;margin-bottom:3px"><label class="wide" title="Double-click the region to reset to 0-100%">Region (Start / End)</label>
           <button class="btn small" id="fullBtn" style="width:40px;height:18px;padding:0" title="Reset to full region (0% - 100%). Also: double-click the region">Full</button></div>
         <canvas id="region" style="display:block;width:100%;height:26px;touch-action:none"
                 title="Drag the handles to set Start/End, drag the band to move the region. Double-click: reset 0-100%"></canvas>
-        <div class="scale3" style="margin-top:2px"><span id="regIn"></span><span id="regDur" style="color:#1d4ed8"></span><span id="regOut"></span></div>
+        <div class="scale3" style="margin-top:3px;color:var(--text2)"><span id="regIn"></span><span id="regDur" style="color:#1d4ed8"></span><span id="regOut"></span></div>
+        </div>
         <div class="sep"></div>
-        <div class="row" style="margin:0"><label style="width:32px">Vol.</label>
+        <div class="row"><label>Vol.</label>
           <input type="range" id="padVol" min="-60" max="6" step="0.1" title="Pad volume, -60 to +6 dB (double-click: -1.4 dB). Its circle scales it.">
           <span class="val" id="padVolVal"></span></div>
         <div class="sep"></div>
-        <div class="togrow"><label title="Play the region backwards. Also in the right-click menu">Reverse</label><div class="seg" id="revSeg"></div></div>
-        <div class="togrow"><label title="Silence this pad (its circle keeps moving). Also in the right-click menu">Mute</label><div class="seg" id="muteSeg"></div></div>
-        <div class="togrow"><label title="The pad cannot be moved by accident. Also in the right-click menu">Lock</label><div class="seg" id="lockSeg"></div></div>
+        <div class="row"><label class="wide" title="Play the region backwards. Also in the right-click menu">Reverse</label><div class="seg" id="revSeg" style="--on:#7c3aed"></div></div>
+        <div class="row"><label class="wide" title="Silence this pad (its circle keeps moving). Also in the right-click menu">Mute</label><div class="seg" id="muteSeg" style="--on:#475569"></div></div>
+        <div class="row"><label class="wide" title="The pad cannot be moved by accident. Also in the right-click menu">Lock</label><div class="seg" id="lockSeg" style="--on:var(--rose)"></div></div>
       </div>
     </div>
     <!-- ======================== PAD CONTROL ======================== -->
     <div class="card">
       <h3>PAD CONTROL</h3>
       <div class="grid2">
-        <button class="btn" id="newBtn" title="Add a pad near the centre with the last sample chosen">New Pad</button>
-        <button class="btn" id="killBtn" title="Remove the selected pads (Del). Also in the right-click menu">Kill</button>
+        <button class="btn dark" id="newBtn" title="Add a pad near the centre with the last sample chosen">New Pad</button>
+        <button class="btn danger" id="killBtn" title="Remove the selected pads (Del). Also in the right-click menu">Kill</button>
         <button class="btn" id="cloneBtn" title="Copy the selected pads next to them. Also in the right-click menu">Clone</button>
-        <button class="btn" id="stopAllBtn" title="Stop every pad (Esc)">Stop All</button>
+        <button class="btn danger" id="stopAllBtn" title="Stop every pad (Esc)">Stop All</button>
         <button class="btn" id="scrambleBtn" title="Shuffle the selected pads inside the area they cover (or all pads across the field if none are selected). Locked pads stay.">Scramble</button>
         <button class="btn" id="resetPosBtn" title="Put the selected pads (or all) back together in the middle, with their circles. Locked pads stay.">Reset Positions</button>
       </div>
@@ -201,27 +222,28 @@
     <!-- ======================== MOTION ======================== -->
     <div class="card">
       <h3>MOTION</h3>
-      <div id="motionSliders"></div>
-      <div class="row"><label>Edges (Space)</label><div class="seg" id="edgeSeg"></div></div>
-      <div class="row"><label>Freeze (F)</label><div class="seg" id="freezeSeg"></div></div>
+      <div id="motionSliders" style="display:contents"></div>
+      <div class="row"><label class="wide">Edges (Space)</label><div class="seg" id="edgeSeg"></div></div>
+      <div class="row"><label class="wide">Freeze (F)</label><div class="seg" id="freezeSeg" style="--on:var(--blue)"></div></div>
     </div>
     <!-- ======================== SAMPLING (as Lauki's) ======================== -->
     <div class="card">
-      <div class="row" style="margin:0 0 7px;gap:8px"><h3 style="margin:0">SAMPLING</h3>
+      <div class="head" style="gap:8px"><h3>SAMPLING</h3>
         <div style="flex:1"><canvas id="recMeter" title="Level of the source (amber mark = Start at)"></canvas></div>
         <span class="badge" id="recBadge">READY</span></div>
-      <div class="row"><label style="width:52px">Source</label><select id="recSource"></select></div>
+      <div class="row menus"><label style="width:52px">Source</label><select id="recSource"></select></div>
       <div class="row"><label style="width:52px">Start at</label>
         <input type="range" id="recThr" min="-61" max="0" step="1" title="Wait until the source reaches this level (all the way left: off, record at once)">
         <span class="val" id="recThrVal"></span></div>
       <div class="sep"></div>
-      <div class="togrow"><label>Into selected</label><span class="tag" id="intoTag"></span><div class="seg" id="intoSeg"></div></div>
-      <button class="btn dark" id="recBtn" style="width:100%;height:26px;margin-top:4px">● Sample (R)</button>
+      <div class="row"><label class="wide">Into selected</label><span class="badge" id="intoTag"></span><div class="seg" id="intoSeg" style="--on:var(--blue)"></div></div>
+      <button class="btn danger" id="recBtn" style="font-size:12px;height:26px">● Sample (R)</button>
     </div>
     <!-- ======================== SETTINGS & SESSIONS ======================== -->
     <div class="card">
       <h3>SETTINGS &amp; SESSIONS</h3>
-      <div class="row" style="height:22px">
+      <div class="stack">
+      <div class="row menus">
         <label style="width:auto">Session</label>
         <select id="sessionMenu"></select>
         <button class="btn danger small" id="sessDel" style="width:22px;padding:0;height:22px"
@@ -237,28 +259,31 @@
         <button class="btn danger small" id="sessReset" style="width:104px"
                 title="Back to the default settings and pad layout (keeps the samples, the pad sounds and the session list)">reset to default</button>
       </div>
+      </div>
       <div class="sep"></div>
-      <div class="row" style="margin:0"><label style="width:auto;flex:1">Pitch Range</label>
+      <div class="stack">
+      <div class="row" style="height:16px"><label class="wide">Pitch Range</label>
         <span id="pitchVal" style="font:10px var(--mono);color:var(--text2)"></span></div>
       <div class="dual" title="Bottom = minimum, Top = maximum. Double-click: reset to +/-12 st">
         <div class="track"></div><div class="fill" id="pitchFill"></div>
         <input type="range" id="pitchLo" min="-36" max="36" step="1"><input type="range" id="pitchHi" min="-36" max="36" step="1">
       </div>
       <div class="scale3"><span>-36</span><span>0 st</span><span>+36</span></div>
-      <div class="row" style="margin-top:6px"><label style="width:auto">Grid</label>
+      </div>
+      <div class="row menus"><label style="width:38px">Grid</label>
         <select id="gridMenu" style="flex:none;width:92px" title="What the pitch of every circle is rounded to as it moves"></select>
         <select id="scaleMenu" title="Scale for the Scale grid. Its root is each sample's own pitch (0 st)."></select></div>
       <div class="sep"></div>
-      <div class="row" style="margin:0">
-        <div style="flex:1;display:flex;align-items:center;gap:8px"><label style="width:auto">Background</label>
+      <div class="row btns">
+        <div style="flex:1;display:flex;align-items:center;gap:6px"><label style="width:auto">Background</label>
           <button class="swatch" id="bgSwatch"><span></span></button>
           <input type="color" id="bgPicker" style="position:absolute;opacity:0;width:0;height:0;pointer-events:none"></div>
-        <button class="btn small" id="guidesBtn" style="flex:1;height:22px"
+        <button class="btn" id="guidesBtn" style="flex:1;padding:0"
                 title="Show or hide the pitch grid, the ruler and the pitch/pan labels (G)">Hide Guides (G)</button>
       </div>
       <div class="sep"></div>
-      <div class="togrow"><label title="5 ms equal-power crossfade at the loop point (max 10% of the region)">Loop crossfade</label><div class="seg" id="xfadeSeg"></div></div>
-      <div class="togrow"><label title="Playhead on the pads. Turn off to save CPU on slow computers">Pad animation</label><div class="seg" id="animSeg"></div></div>
+      <div class="row"><label class="wide" title="5 ms equal-power crossfade at the loop point (max 10% of the region)">Loop crossfade</label><div class="seg" id="xfadeSeg" style="--on:var(--dark)"></div></div>
+      <div class="row"><label class="wide" title="Playhead on the pads. Turn off to save CPU on slow computers">Pad animation</label><div class="seg" id="animSeg" style="--on:var(--dark)"></div></div>
     </div>
   </aside>
 </div>
@@ -1397,6 +1422,10 @@ function seg (el, options, get, set) {
   });
   controls.push(() => bs.forEach(([b, v]) => b.classList.toggle('on', get() === v)));
 }
+function paintSliders () {                // Chrome has no style for the part of the track before the thumb
+  document.querySelectorAll('input[type=range]').forEach(i => i.style.setProperty('--p', (i.value - i.min) / (i.max - i.min)));
+}
+document.addEventListener('input', e => { if (e.target.type === 'range') paintSliders(); });
 function confirmButton (b, action) {          // first click: "Sure?" for 3 s, second click confirms
   const text = b.textContent, cls = b.className; let timer = null;
   b.onclick = () => {
@@ -1429,11 +1458,11 @@ function refreshPanel () {
   $('padSource').textContent = s ? s.name + ' · ' + (s.data.length / s.sr).toFixed(2) + 's' : p && p.pending ? 'missing: ' + p.pending : p ? 'no sample' : '';
   $('padSource').style.display = p ? '' : 'none';
   const tags = [];
-  if (p && playing && p.sampleId && !p.muted) tags.push(['LOOPING', 'green']);
-  if (p && p.reverse) tags.push(['REVERSE', 'violet']);
-  if (p && p.muted) tags.push(['MUTED', 'amber']);
+  if (p && playing && p.sampleId && !p.muted) tags.push(['LOOPING', 'ok']);
+  if (p && p.reverse) tags.push(['REVERSE', 'info']);
+  if (p && p.muted) tags.push(['MUTED', 'warn']);
   if (p && p.locked) tags.push(['LOCKED', '']);
-  $('padTags').innerHTML = tags.map(([t, c]) => `<span class="tag ${c}">${t}</span>`).join('');
+  $('padTags').innerHTML = tags.map(([t, c]) => `<span class="badge ${c}">${t}</span>`).join('');
   // sample menu: the primary pad's sample, else the last chosen
   const m = $('sampleMenu'); m.innerHTML = '';
   if (!library.length || (p && !p.sampleId)) m.add(new Option('— Choose or import audio —', 0));
@@ -1446,7 +1475,7 @@ function refreshPanel () {
   for (const [id, key] of [['revSeg', 'reverse'], ['muteSeg', 'muted'], ['lockSeg', 'locked']])
     $(id).querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', !!(p && p[key]) === (i === 1)));
   $('killBtn').disabled = $('cloneBtn').disabled = !sel.length;
-  drawRegion(); updateRegionLabels();
+  drawRegion(); updateRegionLabels(); paintSliders();
 }
 function padToggle (key) {
   const seg = $(key + 'Seg');
@@ -1621,24 +1650,26 @@ function drawRecMeter () {
   if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
   const pos = db => Math.max(0, Math.min(1, (db + 60) / 66)) * w;
-  const bars = sampler.source === 0 ? [[sampler.l, 0, h]] : [[sampler.l, 0, h / 2 - 0.5], [sampler.r, h / 2 + 0.5, h / 2 - 0.5]];
-  for (const [v, y, bh] of bars) { g.fillStyle = '#e2e8f0'; g.fillRect(0, y, w, bh); g.fillStyle = v > 0 ? '#ef4444' : '#059669'; g.fillRect(0, y, pos(v), bh); }
-  if (sampler.thr > -61) { g.fillStyle = '#d97706'; g.fillRect(pos(sampler.thr) - 1, 0, 2, h); }
+  g.fillStyle = '#171b22'; g.fillRect(0, 0, w, h);
+  const grad = g.createLinearGradient(0, 0, w, 0);
+  for (const [db, c] of [[-60, '#15803d'], [-18, '#22c55e'], [-9, '#a3e635'], [-6, '#facc15'], [-3, '#fb923c'], [0, '#ef4444'], [6, '#b91c1c']]) grad.addColorStop((db + 60) / 66, c);
+  const bars = sampler.source === 0 ? [[sampler.l, 1, h - 2]] : [[sampler.l, 1, h / 2 - 2], [sampler.r, h / 2 + 1, h / 2 - 2]];
+  g.fillStyle = grad; for (const [v, y, bh] of bars) g.fillRect(0, y, pos(v), bh);
+  g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(pos(0), 1, 1, h - 2);
+  if (sampler.thr > -61) { g.fillStyle = '#fbbf24'; g.fillRect(pos(sampler.thr) - 1, 0, 2, h); }
 }
 function refreshSampler () {
   const s = sampler.state, b = $('recBadge');
-  b.className = 'badge' + (s === 'rec' ? ' on' : '');
-  b.style.color = s === 'rec' ? '#dc2626' : s === 'wait' || s === 'starting' ? '#d97706' : '';
-  b.style.borderColor = s === 'rec' ? '#dc2626' : s === 'wait' || s === 'starting' ? '#d97706' : '';
+  b.className = 'badge' + (s === 'rec' ? ' bad' : s === 'idle' ? '' : ' warn');
   if (s === 'rec') { const t = sampler.frames / (ac ? ac.sampleRate : 48000); b.textContent = '● REC ' + Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0'); }
   else b.textContent = s === 'wait' || s === 'starting' ? 'WAITING' : 'READY';
-  $('recBtn').textContent = s === 'idle' ? '● Sample (R)' : '■ Stop (R)';
-  $('recBtn').className = 'btn ' + (s === 'idle' ? 'dark' : 'recording');
+  $('recBtn').textContent = s === 'idle' ? '● Sample (R)' : s === 'rec' ? '■ Stop (R)' : 'Waiting… (R to cancel)';
+  $('recBtn').className = 'btn ' + (s === 'idle' ? 'danger' : s === 'rec' ? 'recording' : 'active');
   $('recSource').value = sampler.source; $('recSource').disabled = s !== 'idle';
   $('recThr').value = sampler.thr; $('recThrVal').textContent = sampler.thr <= -61 ? 'off' : sampler.thr + ' dB';
   $('intoTag').textContent = sampler.into ? 'SELECTED PAD' : 'NEXT PAD CLICKED';
-  $('intoTag').className = 'tag' + (sampler.into ? ' violet' : '');
-  drawRecMeter();
+  $('intoTag').className = 'badge' + (sampler.into ? ' info' : '');
+  drawRecMeter(); paintSliders();
 }
 function samplerDone (m) {
   sampler.state = 'idle'; refreshSampler();
@@ -1679,7 +1710,7 @@ controls.push(() => {
   $('pitchLo').value = lo; $('pitchHi').value = hi;
   $('pitchVal').textContent = fmtSt(lo) + ' to ' + fmtSt(hi) + ' st';
   const f = $('pitchFill'), a = (lo + 36) / 72, b = (hi + 36) / 72;
-  f.style.left = `calc(6px + (100% - 12px) * ${a})`; f.style.width = `calc((100% - 12px) * ${b - a})`;
+  f.style.left = `calc(6.5px + (100% - 13px) * ${a})`; f.style.width = `calc((100% - 13px) * ${b - a})`;
 });
 $('bgSwatch').onclick = () => { $('bgPicker').value = st.settings.background; $('bgPicker').click(); };
 $('bgPicker').oninput = e => { st.settings.background = e.target.value; refresh(); dirty = true; };

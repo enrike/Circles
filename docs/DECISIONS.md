@@ -71,6 +71,16 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   before. The pads that get a loaded file are fixed when the load starts. Browser limit: before the drop only the
   file types are known, not the names.
 
+## Side panel drawn as in the other apps (Dec 2026, branch `panel-look`)
+- Controls as `IxiUiKit.h`: two-segment switches (OFF white, only ON has colour: Reverse violet, Mute slate, Lock
+  rose, Bounce green, Freeze and Into selected blue, the two switches of SETTINGS dark), combos, 4 px sliders, pill
+  badges, cards (`#cfd4dc`, radius 4), 10 px titles. New Pad dark, Kill and Stop All danger (Lauki); Sample danger,
+  "Waiting... (R to cancel)" while it waits; dark level meter in SAMPLING.
+- Measures of Lauki and SpinDrum: 6 px between cards, card padding 8 (10 at the sides), buttons 24, menus 22, sliders and
+  switches 20, titles 14 + 6. One gap of 5 px between the widgets of a card, separators included. The common blocks
+  (session rows, region, pitch range) keep their own inner spacing. Width 25 % of the window, 300 to 350 px.
+- The page has a style for each row type (`.row`, `.row.menus`, `.row.btns`, `.stack`): no margins on single widgets.
+
 ## The granular idea (v0.1.0, branch `granular-prototype`)
 - Eight circles = eight granular read heads over one sample. The waveform lies across the field:
   circle x = position in the sample, circle y = pitch (top = +range semitones, bottom = -range).
