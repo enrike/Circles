@@ -1871,7 +1871,7 @@ function padShape (p) {
       if (p.reverse) { marks.moveTo(-h + 2, -h + 4.5); marks.lineTo(-h + 5, -h + 2); marks.lineTo(-h + 5, -h + 7); marks.closePath(); }
     }
   } else if (p.src === 1) {
-    const edge = f => (1.6 + 2.4 * p.tone) * Math.sin(f * 2 * Math.PI), n = 48;      // one sine, the same above and below
+    const edge = f => (1 + 1.2 * p.tone) * Math.sin(f * 2 * Math.PI), n = 48;      // one sine, the same above and below
     for (let i = 0; i <= n; i++) path.lineTo(-h + BOX * i / n, -h - edge(i / n));
     for (let i = n; i >= 0; i--) path.lineTo(-h + BOX * i / n, h - edge(i / n));
     path.closePath(); frame = 5;
