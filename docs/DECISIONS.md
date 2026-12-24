@@ -51,7 +51,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - SAMPLING Gain (owner, Dec 2026, branch `sampling-gain`; the other apps have none): -24..+24 dB, one value per source, before the meter
   and Start at. A pad plays its sample 12.4 dB lower (pan law and headroom -9, pad -1.4, Main Vol -1.9), so each time the output was
   sampled again it came back that much quieter: Circles output and Input + Circles output start at +12.4 dB, Input at 0.
-- SETTINGS: Loop crossfade (5 ms equal power, at most 10 % of the region) and Pad animation as in Lauki,
+- Loop crossfade (5 ms equal power, at most 10 % of the region; per pad since Dec 2026, see "Sound sources") and, in SETTINGS, Pad animation as in Lauki,
   but only the red playhead: Lauki's colour fill over each cycle showed the same thing, owner dropped it.
   Sessions schema 2 (`mode: "pads"`): samples by name, pads with position, handle (`ha` radians, `hm` units),
   circle position and direction, volDb, reverse, muted, locked, trim; missing samples link by name.
@@ -115,6 +115,9 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - What belongs to samples (Sample menu, Load Sample(s) | delete | delete all, Region, Reverse) shows only on a pad whose source is Sample
   (owner, Dec 2026), and in the SOUND SOURCE card, under the buttons, as the controls of every other source (owner, Dec 2026, branch
   `sample-in-source`; unlike Lauki's PAD card). The PAD card is always Vol., Mute, Lock (Mute and Lock share a line, owner; one per line in Lauki; SpinDrum has no Lock). Also hidden there: reverse, import sound and sound in the right-click menu. Files dropped on any pad still give it a sample.
+- Loop crossfade is per pad and sits under Reverse with the other sample controls, not in SETTINGS (owner, Dec 2026; Lauki has one switch
+  there for every pad, all of them samples). Off by default; copied and cloned with the sound. Sessions: `loopXfade` in each pad; older ones
+  had it in `settings`, and it goes to all their pads.
 - Levels set so that Lines, Spectral and Breath have the RMS of the built-in samples (about -22 dB at full circle).
 - Sessions: per pad `source`, `note`, `tone`, `glide`, `bands`, `shimmer`, `ringTime`, `bright`, `rate`; without `source` it is a sample, so older
   sessions sound as before. A fresh start and "new session" give Lines (there are no empty pads then).

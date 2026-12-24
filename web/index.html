@@ -222,6 +222,7 @@
       </div>
       <div class="sep sampleOnly"></div>
       <div class="row sampleOnly"><label class="wide" title="Play the region backwards. Also in the right-click menu">Reverse</label><div class="seg" id="revSeg" style="--on:#7c3aed"></div></div>
+      <div class="row sampleOnly"><label class="wide" title="5 ms equal-power crossfade at the loop point (max 10% of the region)">Loop crossfade</label><div class="seg" id="xfadeSeg" style="--on:var(--dark)"></div></div>
       <div id="srcRows" style="display:contents"></div>
     </div>
     <!-- ======================== PAD CONTROL ======================== -->
@@ -307,7 +308,6 @@
                 title="Show or hide the pitch grid, the ruler and the pitch/pan labels (G)">Hide Guides (G)</button>
       </div>
       <div class="sep"></div>
-      <div class="row"><label class="wide" title="5 ms equal-power crossfade at the loop point (max 10% of the region)">Loop crossfade</label><div class="seg" id="xfadeSeg" style="--on:var(--dark)"></div></div>
       <div class="row"><label class="wide" title="Playhead and pulses of the pads, and the sand of the plate. Turn off to save CPU on slow computers">Pad animation</label><div class="seg" id="animSeg" style="--on:var(--dark)"></div></div>
     </div>
   </aside>
@@ -345,7 +345,7 @@
     <li>Right-click a pad for its menu: mute, copy its sound to another pad, lock, clone, delete, stop all sounds, freeze the circles; with a
         Sample, also reverse, import or choose the sound. On a selected pad it acts on the whole selection.</li>
     <li><b>Copy a sound</b>: drag from one pad to another with the right button (<kbd>Ctrl</kbd>+drag on a Mac). The source and all its
-        settings are copied (of a sample, also its region and Reverse), not the volume or the place. On a selected pad, every selected pad gets it. <kbd>Esc</kbd> cancels.</li>
+        settings are copied (of a sample, also its region, Reverse and Loop crossfade), not the volume or the place. On a selected pad, every selected pad gets it. <kbd>Esc</kbd> cancels.</li>
     <li>PAD CONTROL: New Pad, Kill (<kbd>Del</kbd>), Clone, Stop All (<kbd>Esc</kbd>), Scramble, Reset Positions. Up to 32 pads.</li>
   </ul>
   <h4>SOUND SOURCE</h4>
@@ -354,7 +354,8 @@
         It changes the selected pads; with none selected (click on the empty field), it changes all of them (only Region needs a selected pad).</li>
     <li><b>Sample</b>: choose one in the menu, or <b>Load Sample(s)</b> to add your own; <b>delete</b> takes the one shown out of the library, <b>delete all</b> empties it.
         <b>Region</b> is the part that loops: drag its handles or the band; a click outside the band brings the nearest edge there;
-        <b>Full</b> or a double-click resets it. <b>Reverse</b> plays it backwards.</li>
+        <b>Full</b> or a double-click resets it. <b>Reverse</b> plays it backwards.
+        <b>Loop crossfade</b> smooths the point where it repeats (5 ms).</li>
     <li>You can also drop audio files on the window. On a pad, the first file goes to that pad (or to the selection it is part of), whatever its source, and the pad
         changes to Sample. Otherwise one file goes to the selected pad(s) and to the next pad you click; several files go, in order, to the pads that have no sample.</li>
     <li>A Sample pad that is empty (dashed) takes the last sample you chose when you click it.</li>
@@ -396,7 +397,7 @@
     <li>Sessions save the settings, every pad and the names of their samples as JSON. Missing samples are listed and link by themselves
         when you load a file with that name.</li>
     <li><b>Pitch Range</b> and <b>Grid</b> (Off / Cents / Scale / Harmonic, as in Lauki): what the pitch of every circle is
-        rounded to as it moves; Off = it glides. <b>Background</b>, <b>Guides</b> (<kbd>G</kbd>), <b>Loop crossfade</b> (samples),
+        rounded to as it moves; Off = it glides. <b>Background</b>, <b>Guides</b> (<kbd>G</kbd>) and
         <b>Pad animation</b> (pulses, playhead and sand; off saves CPU).</li>
     <li>Meters in dBFS with peak hold (click to reset); <b>Rec WAV</b> records the output to a 24-bit stereo WAV in the
         browser's downloads. The ixi logo opens www.ixi-audio.net.</li>
@@ -729,12 +730,12 @@ class Engine {
     this.plate = new Plate(sr); this.plateOn = false; this.mono = new Float32Array(MAX_BLOCK);
     this.aspect = 4 / 3;
     this.bounce = false; this.freeze = false; this.playing = false;
-    this.p = { speed:1, reach:200, pitchMin:-12, pitchMax:12, grid:0, scale:6, centsStep:10, loopXfade:false, vol:0.8, plate:0, plateSize:.5, plateRing:.5 };
+    this.p = { speed:1, reach:200, pitchMin:-12, pitchMax:12, grid:0, scale:6, centsStep:10, vol:0.8, plate:0, plateSize:.5, plateRing:.5 };
     this.samples = new Map();             // id -> { data: Float32Array (mono), sr }
     this.pads = [];
     for (let i = 0; i < MAX_PADS; i++)
       this.pads.push({ active:false, hx:.5, hy:.5, ha:0, hm:0, x:.5, y:.5, sx:1, sy:1, d:0, prox:0, pg:0,
-                       sample:0, t0:0, t1:1, reverse:false, muted:false, vol:0.85, pos:-1, env:0, starts:0, gl:0, gr:0,
+                       sample:0, t0:0, t1:1, reverse:false, loopXfade:false, muted:false, vol:0.85, pos:-1, env:0, starts:0, gl:0, gr:0,
                        src:0, note:57, tone:.15, glide:.35, bands:0, shimmer:.2, ringTime:.55, bright:.55, rate:2, level:0 });
     this.gain = 0;                        // master start/stop fade (30 ms)
     this.fadeStep = 1 / (0.03 * sr);
@@ -825,7 +826,7 @@ class Engine {
       if (target === 0 && pd.pg < 1e-5) { pd.pg = 0; continue; }     // silent: the playhead waits
       const src = s.data, len = src.length, [a, b] = this.region(pd, len), span = b - a;
       // Lauki's crossfade: 5 ms, at most 10 % of the region
-      const X = p.loopXfade ? Math.min(Math.floor(0.005 * s.sr), Math.floor(span * 0.1)) : 0;
+      const X = pd.loopXfade ? Math.min(Math.floor(0.005 * s.sr), Math.floor(span * 0.1)) : 0;
       if (pd.pos < a || pd.pos >= b) { pd.pos = pd.reverse ? b - 1 : a; pd.env = 0; }   // never outside its region
       // pitch from the circle's height (rounded by the grid), pan from its x
       const st = quantisePitch(p.grid, p.scale, lo + (1 - pd.y) * (hi - lo), lo, hi, p.centsStep);
@@ -1001,7 +1002,7 @@ const MAX_PADS = 32, UNITS_H = 600, BOX = 24, SNAP = 8;
 const HANDLE_R0 = 20, HANDLE_MAX = 80;   // units: the handle's ring (speed 0) and its longest reach past it
 const COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#be123c', '#0891b2', '#65a30d', '#db2777'];
 const DEFAULTS = { speed:1, reach:200, pitchMin:-12, pitchMax:12, grid:GRID_OFF, scale:DEFAULT_SCALE,
-                   loopXfade:false, background:'#ffffff', plate:0.5, plateSize:0.5, plateRing:0.5 };
+                   background:'#ffffff', plate:0.5, plateSize:0.5, plateRing:0.5 };
 const MAX_SAMPLE_SECONDS = 30 * 60, MAX_SAMPLE_BYTES = 2e9;   // as Slicer: longer files are refused
 const DEFAULT_VOL_DB = -1.4, MIN_CLIP_SPAN = 0.01, PAD_GAP = 32;   // units between pads in the start cluster
 // SOUND SOURCE: ids for the sessions, names and notes for the card (SonicPen's, adapted to pads)
@@ -1037,7 +1038,7 @@ const st = {
   settings: { ...DEFAULTS }, vol: 0.8, bounce: false, freeze: false, guides: true, panel: true, anim: true,
   sessions: [], session: -1,
 };
-let pads = [];                     // [{id, slot, sampleId, pending, hx, hy, x, y, sx, sy, volDb, reverse, muted, locked, t0, t1, ...}]
+let pads = [];                     // [{id, slot, sampleId, pending, hx, hy, x, y, sx, sy, volDb, reverse, muted, locked, t0, t1, loopXfade, ...}]
 let library = [];                  // [{id, name, data (mono), sr, peaks}]
 let nextPadId = 1, nextSampleId = 1;
 let primaryId = -1;                // the pad shown in the PAD card
@@ -1132,7 +1133,7 @@ function freeSlot () { for (let s = 0; s < MAX_PADS; s++) if (!pads.some(p => p.
 function createPad (props) {
   if (pads.length >= MAX_PADS) { toast('Up to ' + MAX_PADS + ' pads'); return null; }
   const p = { id: nextPadId++, slot: freeSlot(), sampleId: 0, pending: null, hx: .5, hy: .5, ha: 0, hm: 0, x: .5, y: .5, sx: 1, sy: 1,
-              volDb: DEFAULT_VOL_DB, reverse: false, muted: false, locked: false, t0: 0, t1: 1,
+              volDb: DEFAULT_VOL_DB, reverse: false, loopXfade: false, muted: false, locked: false, t0: 0, t1: 1,
               src: 0, ...SYNTH_DEFAULTS,
               d: 0, pg: 0, phase: 0, starts: 0, flash: 0, ring: 0, beat: Math.random(), lev: 0, hit: 1, selected: false, ...props };
   pads.push(p);
@@ -1141,7 +1142,7 @@ function createPad (props) {
 }
 function pushPad (p, all) {
   const f = all ? { active: true, hx: p.hx, hy: p.hy, ha: p.ha, hm: p.hm, x: p.x, y: p.y, sx: p.sx, sy: p.sy, sample: p.sampleId, t0: p.t0, t1: p.t1,
-                    reverse: p.reverse, muted: p.muted, vol: dbToGain(p.volDb), src: p.src, ...synthOf(p) } : {};
+                    reverse: p.reverse, loopXfade: p.loopXfade, muted: p.muted, vol: dbToGain(p.volDb), src: p.src, ...synthOf(p) } : {};
   post({ type: 'pad', i: p.slot, f });
 }
 function padField (p, f) { Object.assign(p, f); post({ type: 'pad', i: p.slot, f: engineFields(f) }); dirty = true; }
@@ -1150,7 +1151,7 @@ function engineFields (f) {
   for (const k in f) {
     if (k === 'volDb') o.vol = dbToGain(f.volDb);
     else if (k === 'sampleId') o.sample = f.sampleId;
-    else if (['hx', 'hy', 'ha', 'hm', 'x', 'y', 'sx', 'sy', 't0', 't1', 'reverse', 'muted', 'src'].includes(k) || k in SYNTH) o[k] = f[k];
+    else if (['hx', 'hy', 'ha', 'hm', 'x', 'y', 'sx', 'sy', 't0', 't1', 'reverse', 'loopXfade', 'muted', 'src'].includes(k) || k in SYNTH) o[k] = f[k];
   }
   return o;
 }
@@ -1164,13 +1165,13 @@ function setPadSample (p, id, link) {       // the pad plays its sample from now
 // The pads that get a sound given to `pad`: the whole selection when it is part of it (guide §3).
 const soundTargets = pad => !pad ? [] : pad.selected ? selectedPads() : [pad];
 const padsText = list => list.length === 1 ? 'pad ' + padNum(list[0]) : list.length + ' pads';
-function copySound (from, list) {          // sample, region and reverse; not the place, the volume or the circle
+function copySound (from, list) {          // sample, region, reverse and crossfade; not the place, the volume or the circle
   list = list.filter(p => p !== from);
   if (!list.length) return;
   const s = from.src || getSample(from.sampleId);
   if (!s && !from.pending) { toast('Pad ' + padNum(from) + ' has no sound to copy.'); return; }
   for (const p of list) {
-    const f = { src: from.src, ...synthOf(from), sampleId: from.sampleId, pending: from.pending, t0: from.t0, t1: from.t1 };
+    const f = { src: from.src, ...synthOf(from), sampleId: from.sampleId, pending: from.pending, t0: from.t0, t1: from.t1, loopXfade: from.loopXfade };
     if (p.reverse !== from.reverse) f.reverse = from.reverse;
     padField(p, f); if (s) p.flash = p.ring = 1;
   }
@@ -1188,7 +1189,7 @@ function killPads (list) {
 function clonePads (list) {
   const made = [];
   for (const p of list) {
-    const c = createPad({ src: p.src, ...synthOf(p), sampleId: p.sampleId, pending: p.pending, ha: p.ha, hm: p.hm, volDb: p.volDb, reverse: p.reverse, muted: p.muted, t0: p.t0, t1: p.t1,
+    const c = createPad({ src: p.src, ...synthOf(p), sampleId: p.sampleId, pending: p.pending, ha: p.ha, hm: p.hm, volDb: p.volDb, reverse: p.reverse, loopXfade: p.loopXfade, muted: p.muted, t0: p.t0, t1: p.t1,
                           hx: Math.min(1, p.hx + (BOX + 6) / view.w), hy: p.hy, x: Math.min(1, p.hx + (BOX + 6) / view.w), y: p.hy });
     if (!c) break;
     made.push(c);
@@ -1971,7 +1972,7 @@ function refreshPanel () {
   $('delBtn').disabled = !+m.value; $('delAllBtn').disabled = !library.length;
   $('padVol').value = p ? p.volDb : DEFAULT_VOL_DB;
   $('padVolVal').textContent = p ? (p.volDb <= -60 ? '-∞ dB' : (p.volDb > 0 ? '+' : '') + p.volDb.toFixed(1) + ' dB') : '';
-  for (const [id, key, q] of [['revSeg', 'reverse', p || all[0]], ['muteSeg', 'muted', p], ['lockSeg', 'locked', p]])
+  for (const [id, key, q] of [['revSeg', 'reverse', p || all[0]], ['xfadeSeg', 'loopXfade', p || all[0]], ['muteSeg', 'muted', p], ['lockSeg', 'locked', p]])
     $(id).querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', !!(q && q[key]) === (i === 1)));
   $('killBtn').disabled = $('cloneBtn').disabled = !sel.length;
   refreshSource(); drawRegion(); updateRegionLabels(); paintSliders();
@@ -1979,13 +1980,13 @@ function refreshPanel () {
 function padToggle (key, list = targets) {
   const seg = $(key + 'Seg');
   seg.innerHTML = '<button>OFF</button><button>ON</button>';
-  const field = { rev: 'reverse', mute: 'muted', lock: 'locked' }[key];
+  const field = { rev: 'reverse', xfade: 'loopXfade', mute: 'muted', lock: 'locked' }[key];
   seg.querySelectorAll('button').forEach((b, i) => b.onclick = () => {
     for (const p of list()) { if (field === 'locked') { p.locked = i === 1; dirty = true; } else padField(p, { [field]: i === 1 }); }
     refreshPanel();
   });
 }
-padToggle('mute'); padToggle('lock'); padToggle('rev', () => sourcePads());
+padToggle('mute'); padToggle('lock'); padToggle('rev', () => sourcePads()); padToggle('xfade', () => sourcePads());
 $('padVol').oninput = e => { const v = +e.target.value; targets().forEach(p => padField(p, { volDb: v })); refreshPanel(); };
 $('padVol').ondblclick = () => { targets().forEach(p => padField(p, { volDb: DEFAULT_VOL_DB })); refreshPanel(); };
 // Several selected pads take a new sound; they all keep looping with it (guide §3).
@@ -2270,7 +2271,6 @@ controls.push(() => { $('bgSwatch').firstChild.style.background = st.settings.ba
 function setGuides (v) { st.guides = v; refresh(); dirty = true; toast(v ? 'Pitch grid, ruler and labels shown' : 'Pitch grid, ruler and labels hidden'); }
 $('guidesBtn').onclick = () => setGuides(!st.guides);
 controls.push(() => { $('guidesBtn').textContent = st.guides ? 'Hide Guides (G)' : 'Show Guides (G)'; $('guidesBtn').classList.toggle('active', !st.guides); });
-seg($('xfadeSeg'), [['OFF', false], ['ON', true]], () => st.settings.loopXfade, v => { st.settings.loopXfade = v; pushParams(); dirty = true; });
 seg($('animSeg'), [['OFF', false], ['ON', true]], () => st.anim, v => { st.anim = v; dirty = true; });
 
 $('vol').oninput = e => { st.vol = +e.target.value; pushParams(); dirty = true; };
@@ -2380,7 +2380,7 @@ function sessionData () {
            samples: library.map(s => ({ name: s.name })),
            pads: pads.map(p => ({ source: SOUND_SRC[p.src][0], ...synthOf(p), bands: BANDS[p.bands][0], sample: getSample(p.sampleId) ? getSample(p.sampleId).name : p.pending || null,
                                   hx: +p.hx.toFixed(5), hy: +p.hy.toFixed(5), ha: +p.ha.toFixed(4), hm: +p.hm.toFixed(2), x: +p.x.toFixed(5), y: +p.y.toFixed(5), sx: p.sx, sy: p.sy,
-                                  volDb: p.volDb, reverse: p.reverse, muted: p.muted, locked: p.locked, trim: [p.t0, p.t1] })) };
+                                  volDb: p.volDb, reverse: p.reverse, loopXfade: p.loopXfade, muted: p.muted, locked: p.locked, trim: [p.t0, p.t1] })) };
 }
 function synthFrom (q) {                // older sessions have no source: their pads play samples
   const o = { src: Math.max(0, SOUND_SRC.findIndex(([id]) => id === q.source)) }, b = BANDS.findIndex(([id]) => id === q.bands);
@@ -2405,7 +2405,7 @@ function applySession (d, quiet) {
       const item = q.sample ? library.find(x => x.name === q.sample) : null;
       if (q.sample && !item) missing.add(q.sample);
       createPad({ ...synthFrom(q), hx: q.hx, hy: q.hy, ...(typeof q.hm === 'number' ? { ha: q.ha || 0, hm: q.hm } : clusterHandle(q.hx, q.hy, view.aspect)), x: q.x ?? q.hx, y: q.y ?? q.hy, sx: q.sx || 1, sy: q.sy || 1, volDb: q.volDb ?? DEFAULT_VOL_DB,
-                  reverse: !!q.reverse, muted: !!q.muted, locked: !!q.locked,
+                  reverse: !!q.reverse, loopXfade: !!(q.loopXfade ?? s.loopXfade), muted: !!q.muted, locked: !!q.locked,
                   t0: Array.isArray(q.trim) ? q.trim[0] : 0, t1: Array.isArray(q.trim) ? q.trim[1] : 1,
                   sampleId: item ? item.id : 0, pending: item ? null : q.sample || null });
     }
@@ -2452,7 +2452,7 @@ confirmButton($('sessNew'), () => {             // Lauki: empty pads and default
 });
 confirmButton($('sessReset'), () => {           // parameters, settings and pad layout back; sounds and samples stay
   st.settings = { ...DEFAULTS }; st.bounce = false; st.freeze = false;
-  pads.forEach((p, k) => { const [hx, hy] = clusterPos(k, view.aspect); padField(p, { hx, hy, x: hx, y: hy, sx: 1, sy: 1, ...clusterHandle(hx, hy, view.aspect), volDb: DEFAULT_VOL_DB, reverse: false, muted: false }); p.locked = false; });
+  pads.forEach((p, k) => { const [hx, hy] = clusterPos(k, view.aspect); padField(p, { hx, hy, x: hx, y: hy, sx: 1, sy: 1, ...clusterHandle(hx, hy, view.aspect), volDb: DEFAULT_VOL_DB, reverse: false, loopXfade: false, muted: false }); p.locked = false; });
   refresh(); pushAll(); if (!ac) localProximity(); toast('Settings and pad layout back to default');
 });
 
