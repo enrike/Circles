@@ -408,9 +408,9 @@
     <li><b>Lines</b>: one oscillator. Tone goes from pure to reedy; Glide sets how slowly it follows its circle (with a Grid, how it slides from note to note).</li>
     <li><b>Spectral</b>: a cloud of up to 16 frequency bands around the circle's pitch: continuous, the notes of the Scale chosen in SETTINGS, or the
         harmonic series of the lowest pitch of the range. Shimmer makes them breathe. <b>Breath</b>: the same, but every band is noise.</li>
-    <li><b>Pluck</b>: a string, plucked while its circle meets another one, harder the closer they are. Repeat: times per second, or
+    <li><b>Pluck</b>: a string, plucked while its circle meets another one, harder the closer they are. Repeat: in BPM, or
         once per meeting, when they are closest. Ring time and Brightness shape the string, which rings on when the circles part.</li>
-    <li><b>Klang</b>: a bell or a piece of metal, struck once every time its circle meets another one (Repeat: that many times per second), harder and brighter
+    <li><b>Klang</b>: a bell or a piece of metal, struck once every time its circle meets another one (or again and again, with Repeat in BPM), harder and brighter
         the closer they are. Partials: how rich it is; Harmonic: from a bell to a string; Ring time; Attack: from a hard blow to a slow swell. It follows
         the height of its circle while it rings. With still circles and Repeat on “once”, it sounds only one time: pull the handles, or bring the circles together by hand.</li>
   </ul>
@@ -2302,7 +2302,11 @@ $('sampleMenu').onchange = e => {
 const forPads = list => list.length === pads.length && list.length > 1 ? 'ALL PADS' : list.length > 1 ? list.length + ' PADS' : 'PAD #' + padNum(list[0]);
 const sourcePads = () => { const t = targets(); return t.length ? t : pads; };       // none selected: all of them
 const pctText = v => Math.round(v * 100) + '%';
-const SRC_ROWS = [                     // key, label, sources that use it, step, text, tip
+// Repeat is stored as blows per second, as the engine wants it, and shown in BPM. The slider: once, then 20 to 720 BPM, each step the same ratio.
+const bpmText = v => v > 0 ? Math.round(v * 60) + ' BPM' : 'once';
+const BPM_SLIDER = { max: 200, value: i => i > 0 ? Math.round(20 * Math.pow(36, (i - 1) / 199)) / 60 : 0,
+                     place: v => v > 0 ? Math.max(1, Math.round(1 + 199 * Math.log(v * 3) / Math.log(36))) : 0 };
+const SRC_ROWS = [                     // key, label, sources that use it, step, text, tip, scale of the slider
   ['note',    'Note',       [1, 2, 3, 4, 5], 1,   v => noteName(v), 'What the pad plays at 0 st; the height of its circle goes up and down from there'],
   ['tone',    'Tone',       [1],    0.01, pctText, 'Tone, pure to reedy'],
   ['glide',   'Glide',      [1],    0.01, pctText, 'How slowly the pitch follows the circle, or slides between the notes of the Grid'],
@@ -2310,23 +2314,23 @@ const SRC_ROWS = [                     // key, label, sources that use it, step,
   ['shimmer', 'Shimmer',    [2, 3], 0.01, pctText, 'How much the bands breathe'],
   ['ringTime', 'Ring time',  [4],    0.01, v => (0.25 + v * v * 7).toFixed(1) + ' s', 'How long a string rings'],
   ['bright',  'Brightness', [4],    0.01, pctText, 'Pick brightness'],
-  ['rate',    'Repeat',     [4],    0.1,  v => v > 0 ? v.toFixed(1) + ' /s' : 'once', 'Plucks per second while the circles meet. All the way left: once per meeting, when they are closest'],
+  ['rate',    'Repeat',     [4],    1,    bpmText, 'Plucks per minute (BPM) while the circles meet. All the way left: once per meeting, when they are closest', BPM_SLIDER],
   ['partials', 'Partials',  [5],    1,    v => String(v), 'How many partials the object has: few, a pure tone; many, bright metal'],
   ['harmonic', 'Harmonic',  [5],    0.01, pctText, 'The partials, from a bell (0 %) to a harmonic series, like a string (100 %)'],
   ['decay',   'Ring time',  [5],    0.01, v => (0.3 + v * v * 9.7).toFixed(1) + ' s', 'How long it rings; the high partials die first'],
   ['attack',  'Attack',     [5],    0.01, v => { const t = 0.002 * Math.pow(750, v); return t < 0.1 ? Math.round(t * 1000) + ' ms' : t.toFixed(1) + ' s'; }, 'From a hard blow to a sound that swells'],
-  ['blows',   'Repeat',     [5],    0.1,  v => v > 0 ? v.toFixed(1) + ' /s' : 'once', 'Blows per second while the circles meet. All the way left: once per meeting, when they are closest'],
+  ['blows',   'Repeat',     [5],    1,    bpmText, 'Blows per minute (BPM) while the circles meet. All the way left: once per meeting, when they are closest', BPM_SLIDER],
 ];
-const srcRows = SRC_ROWS.map(([key, label, used, step, text, tip]) => {
-  const row = document.createElement('div'), [min, max, def] = SYNTH[key]; row.title = tip;
+const srcRows = SRC_ROWS.map(([key, label, used, step, text, tip, scale]) => {
+  const row = document.createElement('div'), [min, , def] = SYNTH[key], max = scale ? scale.max : SYNTH[key][1]; row.title = tip;
   row.className = text ? 'row' : 'row menus';
   row.innerHTML = `<label class="src">${label}</label>` + (text ? `<input type="range" min="${min}" max="${max}" step="${step}"><span class="val"></span>` : '<select></select>');
   const input = row.children[1], set = v => { sourcePads().forEach(p => padField(p, { [key]: v })); lastSound[key] = v; refreshPanel(); };
   input.id = 'src_' + key;
-  if (text) { input.oninput = () => set(+input.value); input.ondblclick = () => set(def); }
+  if (text) { input.oninput = () => set(scale ? scale.value(+input.value) : +input.value); input.ondblclick = () => set(def); }
   else { BANDS.forEach(([, name], i) => input.add(new Option(name, i))); input.onchange = () => set(+input.value); }
   $('srcRows').appendChild(row);
-  return p => { row.style.display = p && used.includes(p.src) ? '' : 'none'; if (p) { input.value = p[key]; if (text) row.children[2].textContent = text(p[key]); } };
+  return p => { row.style.display = p && used.includes(p.src) ? '' : 'none'; if (p) { input.value = scale ? scale.place(p[key]) : p[key]; if (text) row.children[2].textContent = text(p[key]); } };
 });
 function setSource (src) {
   const list = sourcePads(); lastSound.src = src;

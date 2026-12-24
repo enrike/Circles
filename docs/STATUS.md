@@ -20,7 +20,7 @@ The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it
 
 ## Waiting for the owner
 1. The plate stays (merged on 24 Dec 2026). Its sound was only measured, never judged by ear here.
-2. By ear: the levels of the sources, the default Reach (200), Pluck's default Repeat (2 per second), and how much a pure tone jumps when it
+2. By ear: the levels of the sources, the default Reach (200), Pluck's default Repeat (120 BPM), and how much a pure tone jumps when it
    falls right on a resonance of the plate (up to ~16 dB).
 3. The anchor, on hold: the circle orbits its square instead of crossing the whole field, so dragging the square moves its zone of pitch and
    pan. With the plate, the same drag would change two things at once.

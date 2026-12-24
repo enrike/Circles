@@ -143,12 +143,14 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   - Lines: one voice per pad (there: one per stroke). Breath and Spectral: a window (raised cosine) around the pad's pitch
     over the same three frequency grids, at most 16 bands: Continuous 0.375 st apart, +/-3 st; Scale notes up to +/-12 st, with
     the Scale of SETTINGS; Harmonic series of the lowest pitch of the range. Rows enter and leave at zero level.
-  - Pluck: there every new mark is plucked. Here, while the pad's circle meets another one, Repeat times per second (default 2),
+  - Pluck: there every new mark is plucked. Here, while the pad's circle meets another one, Repeat times (default 120 BPM),
     or once per meeting, at the closest point (Repeat all the way left). The circle's size at that moment is the
     strength, and the string rings on after they part. Mute, Stop and Kill silence it. 32 strings shared by all the pads.
 - **Klang** (owner, Dec 2026), the sixth source, after FishTank (https://github.com/enrike/FishTank): a struck object, a bank of 2-12 partials that die on their own.
   - From FishTank: the partials (1, 1.43, 2.14, 2.76...), Harmonic between them and 1, 2, 3..., high partials die first, a harder blow is brighter, and
     the slow swell of its proximity sound, here the Attack knob (2 ms to 1.5 s). Not brought: figures that swap timbre when they collide (an idea for later).
+  - Repeat, of Pluck and Klang, is in BPM (owner, Dec 2026; before, blows per second): once, then 20 to 720 BPM, the slider in equal ratios. Per pad, without
+    a global tempo: only these two sources would use it. Our own addition: SonicPen has no Repeat. The engine and the sessions keep blows per second.
   - Struck as Pluck is, but once per meeting by default, as in FishTank (Repeat has its own value, `blows`). With still circles that is one blow and silence.
   - One fixed bank per pad (12 x phase, frequency, level), no voices: a new blow adds to what still rings, up to 1.5 times one blow, without a jump in phase.
     It follows the height of its circle while it rings (35 ms). About two thirds of the CPU of Spectral.
