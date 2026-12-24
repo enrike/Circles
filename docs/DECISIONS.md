@@ -57,8 +57,10 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - Changes that would cut the wave of a sounding pad wait in `hold` while it fades out (10 ms), then it comes in again (8 ms, both rounded): another source or sample,
   Reverse, a region that leaves the playhead out. Everything else in the message applies at once. A deleted sample leaves the engine's memory when no
   pad sounds with it any more.
-- PAD CONTROL: New Pad, Kill (Del), Clone, Stop All (Esc), Scramble, Reset Positions (locked pads stay). It has the same badge as the other two cards (owner,
-  Dec 2026): PAD #1, 3 PADS, ALL PADS in amber. It is about Reset Positions and Scramble; Kill and Clone are off with none selected.
+- PAD CONTROL (owner, Dec 2026): New Pad | Clone, which make pads; Reset Positions | Kill and Scramble (Pads, Circles, Both), which act on what the card's
+  badge says: PAD #1, 3 PADS or, with none selected, ALL PADS in amber. Locked pads stay in place. Clone needs selected pads (cloning all made no sense).
+  Kill on all because none is selected asks "Sure?" (3 s; clicks less than 0.6 s apart do not count, so killing pads one after another never ends in all of
+  them). Del only removes selected pads. No Stop All here: pads do not stop one by one, and Stop in the top bar and Esc do it.
 - Scramble is three buttons (owner, Dec 2026): Pads (squares), Circles, Both (each to its own place; not "All", which reads as every pad). Words as Slicer's SCRAMBLE section, whose
   buttons say only what they move; Lauki has one button, first called "Randomise Loc". Scrambling the squares no longer turns a bouncing circle.
 - Scramble always draws from the whole field, also with pads selected (owner, Dec 2026). Lauki keeps a selection inside the area it
@@ -107,7 +109,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 ## Side panel drawn as in the other apps (Dec 2026, branch `panel-look`)
 - Controls as `IxiUiKit.h`: two-segment switches (OFF white, only ON has colour: Reverse violet, Mute slate, Lock
   rose, Bounce green, Freeze and Into selected blue, the two switches of SETTINGS dark), combos, 4 px sliders, pill
-  badges, cards (`#cfd4dc`, radius 4), 10 px titles. New Pad dark, Kill and Stop All danger (Lauki); Sample danger,
+  badges, cards (`#cfd4dc`, radius 4), 10 px titles. New Pad dark, Kill danger (Lauki); Sample danger,
   "Waiting... (R to cancel)" while it waits; dark level meter in SAMPLING.
 - Measures of Lauki and SpinDrum: 6 px between cards, card padding 8 (10 at the sides), buttons 24, menus 22, sliders and
   switches 20, titles 14 + 6. One gap of 5 px between the widgets of a card, separators included. The common blocks
