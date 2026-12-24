@@ -1947,7 +1947,7 @@ function aimHandle (p, x, y) {        // the dot follows the pointer around its 
 let circleKey = false;
 const circlePx = p => [p.x * view.w, p.y * view.h];
 function hitCircle (x, y) {
-  let best = null, d = 11;
+  let best = null, d = 16;
   for (const p of pads) { const [cx, cy] = circlePx(p), q = Math.hypot(x - cx, y - cy); if (q <= d) { best = p; d = q; } }
   return best;
 }
