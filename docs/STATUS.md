@@ -4,10 +4,9 @@ Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `
 The whole app is `web/index.html`. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
 
 ## Branches
-- `circle-synth`: everything up to 24 Dec 2026, the plate and Klang included (`plate` merged into it, PR 5).
-- `plate`: where work goes on; the same as `circle-synth` right after that merge.
-- `pads`: the default branch, v0.2.0: samples only, pitch and pan on the square. Nothing of the above is merged into it.
-- These three are the only ones left on GitHub (checked 24 Dec 2026); the older branches are gone.
+- `main`: the main branch (owner, 24 Dec 2026), as in the other apps. Changes reach it by pull request from `plate`, when the owner says so.
+- `plate`: where work goes on.
+- `pads` (the main branch before) and `circle-synth`: all their work is in `main`; the owner can delete them.
 - Way of working (owner): one commit per change on the working branch, a new branch only for experiments.
 
 ## What it is now (branch `plate`)
