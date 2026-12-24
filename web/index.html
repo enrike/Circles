@@ -271,6 +271,7 @@
     <div class="card">
       <h3>PLATE</h3>
       <div id="plateSliders" style="display:contents"></div>
+      <div class="row"><label class="wide" title="The sand on the field, that gathers where the plate stands still. It changes nothing in the sound">Sand</label><div class="seg" id="sandSeg" style="--on:var(--dark)"></div></div>
     </div>
     <!-- ======================== SAMPLING (as Lauki's) ======================== -->
     <div class="card folds" id="smpCard" data-fold="smp">
@@ -337,7 +338,7 @@
                 title="Show or hide the pitch grid, the ruler and the pitch/pan labels (G)">Hide Guides (G)</button>
       </div>
       <div class="sep"></div>
-      <div class="row"><label class="wide" title="Playhead and pulses of the pads, and the sand of the plate. Turn off to save CPU on slow computers">Pad animation</label><div class="seg" id="animSeg" style="--on:var(--dark)"></div></div>
+      <div class="row"><label class="wide" title="Playhead and pulses of the pads. Turn off to save CPU on slow computers">Pad animation</label><div class="seg" id="animSeg" style="--on:var(--dark)"></div></div>
       <div class="sep"></div>
       <div class="row" style="justify-content:flex-end">
         <button class="btn danger small" id="sessReset" style="width:104px"
@@ -437,7 +438,7 @@
     <li><b>Amount</b>: from off (the dry sound) to 100% (only the plate). <b>Size</b>: small and high, or large and low; the value is its
         lowest resonance. <b>Ring</b>: how long it goes on ringing, also after a pad falls silent. Stop silences it.</li>
     <li>The faint sand on the field gathers where the plate stands still at that moment, so it moves with what sounds. Its colour does not
-        change: it tells what a square wakes at that place, from mostly low resonances (red) to higher ones (violet).</li>
+        change: it tells what a square wakes at that place, from mostly low resonances (red) to higher ones (violet). The <b>Sand</b> switch hides it; the sound stays the same.</li>
   </ul>
   <h4>SAMPLING</h4>
   <ul>
@@ -459,7 +460,7 @@
         when you load a file with that name.</li>
     <li><b>Pitch Range</b> and <b>Grid</b> (Off / Cents / Scale / Harmonic, as in Lauki): what the pitch of every circle is
         rounded to as it moves; Off = it glides. <b>Background</b>, <b>Guides</b> (<kbd>G</kbd>) and
-        <b>Pad animation</b> (pulses, playhead and sand; off saves CPU).</li>
+        <b>Pad animation</b> (pulses and playhead; off saves CPU).</li>
     <li>Meters in dBFS with peak hold (click to reset); <b>Rec WAV</b> records the output to a 24-bit stereo WAV in the
         browser's downloads. The ixi logo opens www.ixi-audio.net.</li>
     <li><b>Full Screen</b> (<kbd>V</kbd> or <kbd>F11</kbd>) leaves only the field; the mouse, the right-click menu and the keys go on working.
@@ -1286,7 +1287,7 @@ const $ = id => document.getElementById(id);
 
 // ---------------------------------------------------------------- state
 const st = {
-  settings: { ...DEFAULTS }, vol: 0.8, bounce: false, freeze: false, guides: true, panel: true, anim: true,
+  settings: { ...DEFAULTS }, vol: 0.8, bounce: false, freeze: false, guides: true, panel: true, anim: true, sand: true,
   sessions: [], session: -1,
   open: { smp: false, sess: false, set: true },     // the cards that fold; kept in the browser, not in the sessions
 };
@@ -1758,7 +1759,7 @@ const sand = {
     this.on = st.settings.plate > 0; let sum = 0;           // sand jumps with the acceleration: the high modes draw more than they sound
     const w = j => (level[j] * PLATE[j][3]) ** 2;
     for (let j = 0; j < PLATE_MODES; j++) sum += w(j);
-    if (sum < 1e-9 || !st.anim) return;
+    if (sum < 1e-9 || !st.sand) return;
     for (let j = 0; j < PLATE_MODES; j++) this.e[j] += (w(j) / sum - this.e[j]) * 0.08;       // ~200 ms
     this.dirty = needDraw = true;
   },
@@ -1797,7 +1798,7 @@ const sand = {
     this.cv.getContext('2d').putImageData(this.img, 0, 0); this.dirty = false;
   },
   draw (w, h) {
-    if (!this.on || !st.anim) return;
+    if (!this.on || !st.sand) return;
     const dpr = window.devicePixelRatio || 1, g = Math.max(1, Math.round(SAND_GRAIN * dpr)) / dpr, cw = Math.ceil(w / g), ch = Math.ceil(h / g), now = performance.now();
     if ((this.dirty && now - this.at > 60) || (this.cv && this.key !== cw + 'x' + ch)) { this.at = now; this.paint(cw, ch); }          // ~16 per second is enough
     if (this.cv) { ctx.imageSmoothingEnabled = false; ctx.drawImage(this.cv, 0, 0, cw * g, ch * g); ctx.imageSmoothingEnabled = true; }
@@ -2723,6 +2724,7 @@ controls.push(() => { $('bgSwatch').firstChild.style.background = st.settings.ba
 function setGuides (v) { st.guides = v; refresh(); dirty = true; toast(v ? 'Pitch grid, ruler and labels shown' : 'Pitch grid, ruler and labels hidden'); }
 $('guidesBtn').onclick = () => setGuides(!st.guides);
 controls.push(() => { $('guidesBtn').textContent = st.guides ? 'Hide Guides (G)' : 'Show Guides (G)'; $('guidesBtn').classList.toggle('active', !st.guides); });
+seg($('sandSeg'), [['OFF', false], ['ON', true]], () => st.sand, v => { st.sand = v; dirty = needDraw = true; });
 seg($('animSeg'), [['OFF', false], ['ON', true]], () => st.anim, v => { st.anim = v; dirty = true; });
 
 $('vol').oninput = e => { st.vol = +e.target.value; pushParams(); dirty = true; };
@@ -2961,7 +2963,7 @@ function toast (text) {
 let dirty = false;
 function persist () {
   try {
-    localStorage.setItem('circles.pads.state', JSON.stringify({ ...sessionData(), guides: st.guides, panel: st.panel, anim: st.anim,
+    localStorage.setItem('circles.pads.state', JSON.stringify({ ...sessionData(), guides: st.guides, panel: st.panel, anim: st.anim, sand: st.sand,
       sessions: st.sessions, session: st.session, sampler: { source: sampler.source, gain: sampler.gain, thr: sampler.thr, into: sampler.into }, open: st.open }));
   } catch {}
   dirty = false;
@@ -2978,7 +2980,7 @@ try {
   const saved = JSON.parse(localStorage.getItem('circles.pads.state') || 'null');
   if (saved && saved.app === 'Circles' && Array.isArray(saved.pads)) {
     applySession(saved, true);
-    st.guides = saved.guides !== false; st.panel = saved.panel !== false; st.anim = saved.anim !== false;
+    st.guides = saved.guides !== false; st.panel = saved.panel !== false; st.anim = saved.anim !== false; st.sand = saved.sand !== false;
     st.sessions = Array.isArray(saved.sessions) ? saved.sessions : []; st.session = saved.session ?? -1;
     if (saved.sampler) Object.assign(sampler, { source: saved.sampler.source ?? 1, gain: REC_GAIN.map((d, i) => { const g = (saved.sampler.gain || [])[i]; return Number.isFinite(g) ? Math.max(-24, Math.min(24, g)) : d; }), thr: saved.sampler.thr ?? -61, into: !!saved.sampler.into });
     for (const k in st.open) if (saved.open && typeof saved.open[k] === 'boolean') st.open[k] = saved.open[k];
