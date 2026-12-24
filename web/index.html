@@ -383,7 +383,7 @@
         one pad, Vol. shows the loudest and moves them all together, keeping the differences (double-click: all to −1.4 dB), and a switch with neither
         side lit means that some are on and some off.</li>
     <li>The icon on the square and in the centre of its circle is its sound source (a Sample shows its wave on the square); the colour tells which circle belongs to which square.
-        The PAD card shows the colour of the selected pad, or of each one of them.
+        The PAD card shows the colour of the selected pad, or of the two or three selected.
         A selected pad has a blue frame around its square and a blue ring around the centre of its circle.</li>
     <li>The shape of a pad tells its sound. <b>Sample</b>: a square with the wave of its region (a small arrow: Reverse). <b>Lines</b>: one wave above and below, sharper with Tone.
         <b>Spectral</b>: smooth, or in steps with the notes of a scale or the harmonics (Bands). <b>Breath</b>: dots, more scattered with Shimmer. <b>Pluck</b>: a pick, sharper with
@@ -2353,8 +2353,8 @@ function refreshPanel () {
   $('padCard').classList.toggle('disabled', !list.length);
   $('padCard').classList.toggle('all', many && list.length === pads.length);
   $('padTitle').textContent = many ? 'PAD' : 'PAD #' + (list[0] ? padNum(list[0]) : '-');
-  // the colours of the selected pads, as on the field; none for ALL PADS, that has its amber badge
-  const cols = many && list.length === pads.length ? [] : [...new Set(list.map(colorOf))], key = cols.join();
+  // the colours of the selected pads, as on the field: up to three pads. More say nothing, and ALL PADS has its amber badge
+  const cols = list.length > 3 || (many && list.length === pads.length) ? [] : [...new Set(list.map(colorOf))], key = cols.join();
   if ($('padCols').dataset.key !== key) { $('padCols').dataset.key = key; $('padCols').innerHTML = cols.map(c => `<i style="background:${c}"></i>`).join(''); }
   const one = many ? null : list[0], s = one && getSample(one.sampleId), synth = !!(p && p.src);
   $('padSource').textContent = many ? forPads(list) : !one ? '' : one.src ? soundName(one) + ' · ' + noteName(one.note)

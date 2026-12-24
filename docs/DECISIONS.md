@@ -153,8 +153,8 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   so that 4 is not a pick. Not size (volume is in the circle) nor colour (it ties square and circle). The border keeps the state, the selection
   frame stays a square and moves out where the shape does (3 to 7 px). The area to click is still the 24 px square. A dot goes round once per blow of
   Repeat, only while the pad is being struck and with Pad animation on. Shapes are cached paths, made again when a value changes.
-- The PAD card shows the colour of the selected pad (owner, Dec 2026): a 14 px square before its title; with several, a narrower one per colour; none for
-  ALL PADS. Not the badge itself: amber is also the colour of a pad and would read as ALL PADS.
+- The PAD card shows the colour of the selected pad (owner, Dec 2026): a 14 px square before its title; with two or three, a narrower one per colour; none
+  with more (owner: it says nothing then) nor for ALL PADS. Not the badge itself: amber is also the colour of a pad and would read as ALL PADS.
 - Handle stalks: 1 px, with no white line around (owner, Dec 2026; before, 2 px on a white 4).
 - The lines of the pulses around the pads: 1 px as well (owner, Dec 2026; before, up to 2). How hard a blow was still shows in the opacity and size of its ring.
 - **Detune** (owner, Dec 2026), per pad, every source: a random microtonal detune, 0 (default) to +-100 cents, after the Grid, so the notes of a scale
