@@ -240,6 +240,11 @@
       <div class="row"><label class="wide">Edges (Space)</label><div class="seg" id="edgeSeg"></div></div>
       <div class="row"><label class="wide">Freeze (F)</label><div class="seg" id="freezeSeg" style="--on:var(--blue)"></div></div>
     </div>
+    <!-- ======================== PLATE ======================== -->
+    <div class="card">
+      <h3>PLATE</h3>
+      <div id="plateSliders" style="display:contents"></div>
+    </div>
     <!-- ======================== SAMPLING (as Lauki's) ======================== -->
     <div class="card">
       <div class="head" style="gap:8px"><h3>SAMPLING</h3>
@@ -300,7 +305,7 @@
       </div>
       <div class="sep"></div>
       <div class="row"><label class="wide" title="5 ms equal-power crossfade at the loop point (max 10% of the region)">Loop crossfade</label><div class="seg" id="xfadeSeg" style="--on:var(--dark)"></div></div>
-      <div class="row"><label class="wide" title="Playhead and pulses of the pads. Turn off to save CPU on slow computers">Pad animation</label><div class="seg" id="animSeg" style="--on:var(--dark)"></div></div>
+      <div class="row"><label class="wide" title="Playhead and pulses of the pads, and the sand of the plate. Turn off to save CPU on slow computers">Pad animation</label><div class="seg" id="animSeg" style="--on:var(--dark)"></div></div>
     </div>
   </aside>
 </div>
@@ -354,6 +359,8 @@
   <h4>MOTION</h4>
   <ul>
     <li>Drag a square's handle around it to aim its circle; pull it out for speed, push it to the square's edge to stop it.</li>
+    <li><b>PLATE</b>: the field is a plate that resonates. The circle says what sounds (pitch, pan, volume); the place of the square, how
+        the plate answers. The sand gathers where the plate stands still. <b>Amount</b> off: no effect.</li>
     <li><b>Speed</b> of every circle; <b>Reach</b>: how close two circles must be to grow (the original: 200, with the field 600 high).
         A pad with no circle is silent.</li>
     <li>Circles leave on one side and come back on the other, or bounce on the edges (<kbd>Space</kbd>). <kbd>F</kbd> freezes them.</li>
@@ -447,6 +454,21 @@ function quantisePitch (grid, scale, st, lo, hi, centsStep) {
   if (grid === GRID_HARMONIC) return snapToHarmonic(st, lo, hi);
   return st;
 }
+
+// The stage as a vibrating plate, for the engine (what each place excites) and the UI (the figures).
+// Modes of a square plate with free edges: cos(m pi x) cos(n pi y) +- cos(n pi x) cos(m pi y), pitch as m^2 + n^2.
+const PLATE_MODES = 40, PLATE_ORDER = 8;
+const PLATE = (() => {                      // [m, n, sign, pitch over the lowest mode]
+  const t = [];
+  for (let m = 1; m < PLATE_ORDER; m++) for (let n = 0; n <= m; n++)
+    for (const s of m === n ? [1] : [1, -1]) t.push([m, n, s, (m * m + n * n) * (s < 0 ? 1.035 : 1)]);     // the pair, slightly apart
+  return t.sort((a, b) => a[3] - b[3]).slice(0, PLATE_MODES);
+})();
+// x, y 0..1 -> -1..1. The plate is not even (thicker towards one side): with a perfect square, eight places would sound the same.
+function plateShape (j, x, y) {
+  const [m, n, s] = PLATE[j], u = (x + 0.11 * Math.sin(Math.PI * x)) * Math.PI, v = (y - 0.07 * Math.sin(Math.PI * y)) * Math.PI;
+  return (Math.cos(m * u) * Math.cos(n * v) + s * Math.cos(n * u) * Math.cos(m * v)) / 2;
+}
 </script>
 
 <!-- ======================================================================
@@ -464,6 +486,7 @@ const SNAP = 8;           // floats per pad in the snapshot: x, y, d, gain, phas
 const SRC_SAMPLE = 0, SRC_LINES = 1, SRC_SPECTRAL = 2, SRC_BREATH = 3, SRC_PLUCK = 4;
 const BANDS_CONTINUOUS = 0, BANDS_SCALE = 1, BANDS_HARMONIC = 2;
 const TABLE_N = 4096, MAX_BANDS = 16, NUM_STRINGS = 32, STRING_LEN = 4096, SUB_BLOCK = 32;
+const MAX_BLOCK = 1024, PLATE_LEVEL = 1.4;                       // longest block process() takes; plate as loud as the dry sound
 const LINES_LEVEL = 0.36, SPEC_LEVEL = 0.36, PLUCK_LEVEL = 1.6;   // about as loud as the built-in samples
 
 class Synth {
@@ -606,12 +629,90 @@ class Synth {
   }
 }
 
+// The stage as a plate: each mode is a resonator, and the place of a square decides how strongly its pad drives each of
+// them (not at all where that mode stands still: the lines of its Chladni figure). One plate, shared by all the pads.
+class Plate {
+  constructor (sr) {
+    const M = PLATE_MODES, F = () => new Float32Array(M);
+    this.sr = sr;
+    this.w = new Float32Array(MAX_PADS * M); this.to = new Float32Array(MAX_PADS * M);                  // pad x mode: now, target
+    this.px = new Float64Array(MAX_PADS).fill(-1); this.py = new Float64Array(MAX_PADS).fill(-1);
+    this.in = new Float32Array(M * MAX_BLOCK); this.wl = new Float32Array(MAX_BLOCK); this.wr = new Float32Array(MAX_BLOCK);
+    this.a = F(); this.b = F(); this.c = F(); this.s = F(); this.g = F(); this.level = F();             // state (a turning vector), turn, input gain
+    this.l = F().map((_, m) => plateShape(m, 0.04, 0.09)); this.r = F().map((_, m) => plateShape(m, 0.97, 0.13));     // two pickups
+    this.keep = new Float32Array(4 * MAX_BLOCK); this.who = new Int32Array(4); this.waiting = 0;        // pads not mixed in yet
+    this.base = 0; this.ring = -1; this.mix = 0; this.alive = false;
+  }
+  clear () { this.a.fill(0); this.b.fill(0); this.level.fill(0); this.px.fill(-1); this.alive = false; }
+  // Once per block. The pitch glides: moving Size bends what is ringing.
+  tune (size, ring, n) {
+    const to = 220 * Math.pow(2, -3.2 * size);                       // the lowest mode: 220 Hz (small) .. 24 Hz (large)
+    if (Math.abs(to - this.base) < 0.005 && ring === this.ring) return;
+    this.base = this.base ? this.base + (to - this.base) * (1 - Math.exp(-n / (0.05 * this.sr))) : to; this.ring = ring;
+    const T = 0.08 * Math.pow(100, ring);                            // seconds to fall 60 dB: 0.08 .. 8; the high modes, sooner
+    for (let m = 0; m < PLATE_MODES; m++) {
+      const q = PLATE[m][3], f = this.base * q, w = 2 * Math.PI * f / this.sr;
+      const k = f < this.sr * 0.42 ? Math.pow(0.001, 1 / (T / (1 + 0.12 * Math.sqrt(q)) * this.sr)) : 0;
+      this.c[m] = k * Math.cos(w); this.s[m] = k * Math.sin(w);
+      this.g[m] = k ? PLATE_LEVEL * Math.pow(1 - k, 0.6) : 0;        // between even tones (1) and even strikes (0) whatever the ring
+    }
+  }
+  // A pad's block of sound (mono, at its level) goes into the plate where its square is.
+  drive (k, x, y, v, n) {
+    const o = k * PLATE_MODES, fresh = this.px[k] < 0, u = fresh ? 1 : 1 - Math.exp(-n / (0.02 * this.sr));
+    if (x !== this.px[k] || y !== this.py[k]) {
+      this.px[k] = x; this.py[k] = y; let e = 0;
+      for (let j = 0; j < PLATE_MODES; j++) { const q = this.to[o + j] = plateShape(j, x, y); e += q * q; }
+      e = 0.5 / Math.sqrt(e / PLATE_MODES);                          // the place changes which modes ring, not how loud it all is
+      for (let j = 0; j < PLATE_MODES; j++) this.to[o + j] *= e;
+    }
+    for (let j = 0; j < PLATE_MODES; j++) this.w[o + j] += (this.to[o + j] - this.w[o + j]) * u;
+    this.keep.set(v, this.waiting * MAX_BLOCK); this.who[this.waiting] = o;
+    if (++this.waiting === 4) this.mixIn(n);
+    this.alive = true;
+  }
+  mixIn (n) {                               // the pads go in four at a time: a third of the CPU of one at a time
+    const K = this.keep, z = this.in, N = MAX_BLOCK, h = this.who, q = this.waiting; this.waiting = 0;
+    for (let j = 0; j < PLATE_MODES; j++) {
+      const t = j * N, a = this.w[h[0] + j], b = q > 1 ? this.w[h[1] + j] : 0, c = q > 2 ? this.w[h[2] + j] : 0, d = q > 3 ? this.w[h[3] + j] : 0;
+      for (let i = 0; i < n; i++) z[t + i] += K[i] * a + K[N + i] * b + K[2 * N + i] * c + K[3 * N + i] * d;
+    }
+  }
+  // L, R come in with the dry sound. mix: 0 = dry, 1 = only the plate.
+  run (L, R, n, mix) {
+    const z = this.in, WL = this.wl, WR = this.wr, m0 = this.mix;
+    this.mix = Math.abs(mix - m0) < 1e-3 ? mix : m0 + (mix - m0) * (1 - Math.exp(-n / (0.02 * this.sr)));
+    WL.fill(0); WR.fill(0);
+    if (this.waiting) this.mixIn(n);
+    if (this.alive) {
+      let top = 0;
+      for (let j = 0; j < PLATE_MODES; j++) {
+        const t = j * MAX_BLOCK, c = this.c[j], s = this.s[j], g = this.g[j], l = this.l[j], r = this.r[j];
+        let a = this.a[j], b = this.b[j];
+        for (let i = 0; i < n; i++) {
+          const q = c * a - s * b + z[t + i] * g; b = s * a + c * b; a = q; z[t + i] = 0;
+          WL[i] += b * l; WR[i] += b * r;
+        }
+        this.a[j] = a; this.b[j] = b; this.level[j] = Math.sqrt(a * a + b * b); if (this.level[j] > top) top = this.level[j];
+      }
+      if (top < 1e-6) this.clear();
+    }
+    const d0 = Math.cos(m0 * Math.PI / 2), w0 = Math.sin(m0 * Math.PI / 2);
+    const dd = (Math.cos(this.mix * Math.PI / 2) - d0) / n, dw = (Math.sin(this.mix * Math.PI / 2) - w0) / n;
+    for (let i = 0; i < n; i++) {
+      const d = d0 + dd * (i + 1), w = w0 + dw * (i + 1);            // a tone right on a mode cannot run away
+      L[i] = L[i] * d + Math.tanh(WL[i] * 1.8) * w / 1.8; R[i] = R[i] * d + Math.tanh(WR[i] * 1.8) * w / 1.8;
+    }
+  }
+}
+
 class Engine {
   constructor (sr) {
     this.sr = sr; this.synth = new Synth(sr);
+    this.plate = new Plate(sr); this.plateOn = false; this.mono = new Float32Array(MAX_BLOCK);
     this.aspect = 4 / 3;
     this.bounce = false; this.freeze = false; this.playing = false;
-    this.p = { speed:1, reach:200, pitchMin:-12, pitchMax:12, grid:0, scale:6, centsStep:10, loopXfade:false, vol:0.8 };
+    this.p = { speed:1, reach:200, pitchMin:-12, pitchMax:12, grid:0, scale:6, centsStep:10, loopXfade:false, vol:0.8, plate:0, plateSize:.5, plateRing:.5 };
     this.samples = new Map();             // id -> { data: Float32Array (mono), sr }
     this.pads = [];
     for (let i = 0; i < MAX_PADS; i++)
@@ -673,6 +774,7 @@ class Engine {
     if (pd.pg === 0) { pd.gl = tl; pd.gr = tr; }
     let gl = pd.gl, gr = pd.gr;
     let pg = pd.pg, env = pd.env, level = 0;
+    const mono = this.mono, mv = pd.vol * 0.5;
     for (let o = 0; o < n; o += SUB_BLOCK) {
       const m = Math.min(SUB_BLOCK, n - o), v = y.buf;
       if (pluck) {
@@ -683,14 +785,18 @@ class Engine {
       for (let i = 0; i < m; i++) {
         pg += (target - pg) * this.smooth; gl += (tl - gl) * this.smooth; gr += (tr - gr) * this.smooth;
         if (env < 1) env = Math.min(1, env + this.envStep);
-        const g = v[i] * pg * env; L[o + i] += g * gl; R[o + i] += g * gr;
+        const g = v[i] * pg * env; L[o + i] += g * gl; R[o + i] += g * gr; mono[o + i] = g * mv;
       }
     }
     pd.pg = pg; pd.env = env; pd.gl = gl; pd.gr = gr; pd.level = pluck ? level * pg : pg;
+    if (this.plateOn) this.plate.drive(k, pd.hx, pd.hy, mono, n);
   }
   process (L, R, n) {
     this.move(n / this.sr);
     L.fill(0); R.fill(0);
+    const plate = this.plate; this.plateOn = this.p.plate > 0 || plate.mix > 0;       // off: nothing of it runs
+    if (plate.alive && (!this.plateOn || (!this.playing && this.gain === 0))) plate.clear();
+    if (this.plateOn) plate.tune(this.p.plateSize, this.p.plateRing, n);
     const p = this.p, lo = p.pitchMin, hi = Math.max(p.pitchMax, lo + 1);
     for (let k = 0; k < MAX_PADS; k++) {
       const pd = this.pads[k];
@@ -713,6 +819,7 @@ class Engine {
       let gl = pd.gl, gr = pd.gr;                         // ~20 ms: no click when a circle wraps from side to side
       const lerp = q => { const i = q | 0, f = q - i, s0 = src[i], s1 = src[i + 1 < len ? i + 1 : i]; return s0 + (s1 - s0) * f; };
       let pos = pd.pos, pg = pd.pg, env = pd.env;
+      const mono = this.mono, mv = pd.vol * 0.5;
       for (let i = 0; i < n; i++) {
         pg += (target - pg) * this.smooth; gl += (tl - gl) * this.smooth; gr += (tr - gr) * this.smooth;
         if (env < 1) env = Math.min(1, env + this.envStep);
@@ -729,10 +836,12 @@ class Engine {
           if (pos < a) pos = (X > 0 ? b - 1 - X : b - 1) - (a - pos) % Math.max(1, span - 1 - X);
         }
         const g = v * pg * env;
-        L[i] += g * gl; R[i] += g * gr;
+        L[i] += g * gl; R[i] += g * gr; mono[i] = g * mv;
       }
       pd.pos = pos; pd.pg = pg; pd.env = env; pd.gl = gl; pd.gr = gr;
+      if (this.plateOn) plate.drive(k, pd.hx, pd.hy, mono, n);
     }
+    if (this.plateOn) plate.run(L, R, n, p.plate);
     const target = this.playing ? 1 : 0;
     if (this.gain === target) {                         // settled: a plain multiply
       const g = target * p.vol;
@@ -855,7 +964,7 @@ class CirclesProcessor extends AudioWorkletProcessor {
         if (!h.active) continue;
         s[o] = h.x; s[o + 1] = h.y; s[o + 2] = h.d; s[o + 3] = h.src === SRC_SAMPLE ? h.pg : h.level; s[o + 4] = e.phase(h); s[o + 5] = h.starts; s[o + 6] = h.sx; s[o + 7] = h.sy;
       }
-      this.port.postMessage({ type: 'snap', pads: s, pkL: this.pkL, pkR: this.pkR, smL: this.sm.pkL, smR: this.sm.pkR,
+      this.port.postMessage({ type: 'snap', pads: s, plate: e.plateOn ? e.plate.level : null, pkL: this.pkL, pkR: this.pkR, smL: this.sm.pkL, smR: this.sm.pkR,
                               recFrames: this.sm.state === 'rec' ? this.sm.frames : 0 });
       this.pkL = this.pkR = 0; this.sm.pkL = this.sm.pkR = 0;
     }
@@ -875,7 +984,7 @@ const MAX_PADS = 32, UNITS_H = 600, BOX = 24, SNAP = 8;
 const HANDLE_R0 = 20, HANDLE_MAX = 80;   // units: the handle's ring (speed 0) and its longest reach past it
 const COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#be123c', '#0891b2', '#65a30d', '#db2777'];
 const DEFAULTS = { speed:1, reach:200, pitchMin:-12, pitchMax:12, grid:GRID_OFF, scale:DEFAULT_SCALE,
-                   loopXfade:false, background:'#ffffff' };
+                   loopXfade:false, background:'#ffffff', plate:0.5, plateSize:0.5, plateRing:0.5 };
 const MAX_SAMPLE_SECONDS = 30 * 60, MAX_SAMPLE_BYTES = 2e9;   // as Slicer: longer files are refused
 const DEFAULT_VOL_DB = -1.4, MIN_CLIP_SPAN = 0.01, PAD_GAP = 32;   // units between pads in the start cluster
 // SOUND SOURCE: ids for the sessions, names and notes for the card (SonicPen's, adapted to pads)
@@ -1151,6 +1260,7 @@ function onEngine (m) {
       if (a[o + 5] !== p.starts) { if (p.starts && hasSound(p)) { p.flash = 1; p.ring = 1; p.hit = p.src === 4 ? pulseSize(p, a[o + 2] / st.settings.reach) : 1; } p.starts = a[o + 5]; needDraw = true; }
       p.sx = a[o + 6]; p.sy = a[o + 7];
     }
+    if (m.plate) sand.hear(m.plate); else sand.on = false;
     meterIn(m.pkL, m.pkR);
     samplerLevel(m.smL, m.smR, m.recFrames);
   } else if (m.type === 'rec') recChunks.push([m.l, m.r]);
@@ -1365,6 +1475,38 @@ function gridLayer () {
   g.fillText(fmtSt(mid) + ' st', W / 2 + 10, H / 2 + 6);
   return gridCache;
 }
+// Sand on the plate: it gathers where the plate stands still (Chladni), for the modes that are ringing now. In silence it stays.
+const sand = {
+  W: 400, H: 280, on: false, dirty: false, at: 0, e: new Float32Array(PLATE_MODES), shape: null, cv: null,
+  hear (level) {
+    this.on = st.settings.plate > 0; let sum = 0;           // sand jumps with the acceleration: the high modes draw more than they sound
+    const w = j => (level[j] * PLATE[j][3]) ** 2;
+    for (let j = 0; j < PLATE_MODES; j++) sum += w(j);
+    if (sum < 1e-9 || !st.anim) return;
+    for (let j = 0; j < PLATE_MODES; j++) this.e[j] += (w(j) / sum - this.e[j]) * 0.08;       // ~200 ms
+    this.dirty = needDraw = true;
+  },
+  paint () {
+    const { W, H, e } = this, N = W * H;
+    if (!this.shape) {
+      this.cv = document.createElement('canvas'); this.cv.width = W; this.cv.height = H; this.img = new ImageData(W, H);
+      this.f = new Float32Array(N); this.grain = this.f.map(() => Math.random()); this.shape = new Float32Array(N * PLATE_MODES);
+      for (let j = 0, o = 0; j < PLATE_MODES; j++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = plateShape(j, (x + .5) / W, (y + .5) / H); this.shape[o++] = v * v; }
+    }
+    const f = this.f.fill(0), d = this.img.data; let mean = 0;
+    for (let j = 0; j < PLATE_MODES; j++) if (e[j] > 0.004) for (let i = 0, o = j * N; i < N; i++) f[i] += e[j] * this.shape[o + i];
+    for (let i = 0; i < N; i++) mean += f[i] / N;
+    const k = mean > 0 ? 1 / (0.13 * mean) : 0;
+    for (let i = 0; i < N; i++) { d[i * 4] = 100; d[i * 4 + 1] = 116; d[i * 4 + 2] = 139; d[i * 4 + 3] = k && this.grain[i] > 1 - 0.6 * Math.exp(-f[i] * k) ? 150 : 0; }      // one grain or none
+    this.cv.getContext('2d').putImageData(this.img, 0, 0); this.dirty = false;
+  },
+  draw (w, h) {
+    if (!this.on || !st.anim) return;
+    const now = performance.now();
+    if (this.dirty && (!this.cv || now - this.at > 60)) { this.at = now; this.paint(); }          // ~16 per second is enough
+    if (this.cv) { ctx.drawImage(this.cv, 0, 0, w, h); }
+  }
+};
 const iconPaths = SRC_ICONS.map(d => new Path2D(d));
 function drawIcon (src, x, y, colour) {
   ctx.save(); ctx.translate(x, y); ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = iconWidth(src); ctx.strokeStyle = colour;
@@ -1428,6 +1570,7 @@ function drawPulse (p, x, y) {
 function draw () {
   const W = view.w, H = view.h, u = H / UNITS_H;
   ctx.fillStyle = st.settings.background; ctx.fillRect(0, 0, W, H);
+  sand.draw(W, H);
   ctx.drawImage(gridLayer(), 0, 0, W, H);
   // circles: their size is the pad's volume
   for (const p of pads) {
@@ -1968,6 +2111,9 @@ $('resetPosBtn').onclick = () => {
 // ---------------------------------------------------------------- MOTION
 slider($('motionSliders'), 'speed', 'Speed', 0, 3, 0.05, v => v.toFixed(2) + '×', 'Speed of every circle (each handle sets its own)');
 slider($('motionSliders'), 'reach', 'Reach', 40, 600, 5, v => v.toFixed(0), 'How far every circle reaches, in units of the field (height = 600). Two circles closer than this grow and sound; the original: 200');
+slider($('plateSliders'), 'plate', 'Amount', 0, 1, 0.01, v => v > 0 ? Math.round(v * 100) + '%' : 'off', 'The field is a plate that resonates: every square makes it ring from its place. 100%: only the plate is heard');
+slider($('plateSliders'), 'plateSize', 'Size', 0, 1, 0.01, v => Math.round(220 * Math.pow(2, -3.2 * v)) + ' Hz', 'Size of the plate: small and high (left), large and low (right). The value is its lowest resonance');
+slider($('plateSliders'), 'plateRing', 'Ring', 0, 1, 0.01, v => { const t = 0.08 * Math.pow(100, v); return t.toFixed(t < 1 ? 2 : 1) + ' s'; }, 'How long the plate rings');
 seg($('edgeSeg'), [['Wrap', false], ['Bounce', true]], () => st.bounce, setBounce);
 seg($('freezeSeg'), [['OFF', false], ['ON', true]], () => st.freeze, setFreeze);
 function setBounce (v) { st.bounce = v; post({ type: 'set', key: 'bounce', value: v }); dirty = true; refresh(); }
@@ -2204,6 +2350,7 @@ function synthFrom (q) {                // older sessions have no source: their 
 function applySession (d, quiet) {
   const s = { ...(d.settings || {}) };
   const gi = PITCH_GRIDS.findIndex(([id]) => id === s.grid), si = SCALES.findIndex(([id]) => id === s.scale);
+  if (!('plate' in s)) s.plate = 0;                         // saved before the plate existed
   s.grid = gi >= 0 ? gi : GRID_OFF; s.scale = si >= 0 ? si : DEFAULT_SCALE;
   if (/^#[0-9a-f]{6}$/i.test(d.backgroundColor || '')) s.background = d.backgroundColor.toLowerCase();
   st.settings = { ...DEFAULTS, ...Object.fromEntries(Object.entries(s).filter(([k]) => k in DEFAULTS)) };

@@ -176,3 +176,18 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 ## Ideas not done yet
 - Proximity drone (idea 2) as a second mode on the same field.
 - Grain direction following the head's direction; grain size by proximity.
+
+## The field is a plate (Dec 2026, branch `plate`, an experiment)
+- Owner: the place of the squares should do something to the sound, after the source, so that it works on sources so different. Chosen
+  among a resonating plate, echoes between pads, a map of effects and a reverb by distance. The circle says what sounds
+  (pitch, pan, volume); the square, how the plate answers.
+- One plate for all the pads: 40 modes, each a resonator (fixed arrays; `Plate` in the engine). Shapes of a square plate with free
+  edges (Chladni), pitch as m^2 + n^2. The place of a square is its weight on every mode; total weight the same everywhere,
+  so moving it changes the timbre more than the level. The plate is slightly uneven (`plateShape`): a perfect square would sound the
+  same in eight places.
+- PLATE card: Amount (dry to only plate; off = nothing of it runs), Size (lowest mode 220..24 Hz), Ring (0.08..8 s). Default 50 %.
+  Sessions saved before it load with Amount off. The plate's output is soft-limited: a tone right on a mode gains up to ~16 dB.
+- It rings on after a pad stops or is muted; Stop silences it. It is heard through two fixed pickups, so its stereo does not follow the
+  pan of the circles; the dry part does.
+- The sand on the field gathers where the ringing modes stand still, weighted by acceleration as real sand. Off with Pad animation.
+- 32 pads: 9 % of a core without it, 16 % with it (Node, one thread).
