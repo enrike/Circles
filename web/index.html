@@ -186,28 +186,11 @@
         <span id="padTags" style="display:flex;gap:4px"></span><span class="spacer"></span>
         <span class="badge" id="padSource" style="flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis"></span>
       </div>
-      <div class="row menus sampleOnly"><label>Sample</label>
-        <select id="sampleMenu" title="The sound of the selected pad(s). Several selected: every one takes it."></select></div>
-      <div class="row btns sampleOnly">
-        <button class="btn dark" id="loadBtn" style="flex:1" title="Load audio files into the library (also: drop them on the window)">Load Sample(s)</button>
-        <button class="btn danger small" id="delBtn" style="width:calc((100% - 12px) / 4);height:24px;padding:0" title="Remove the sample shown in the menu from the library (the pads that use it become empty)">delete</button>
-        <button class="btn danger small" id="delAllBtn" style="width:calc((100% - 12px) / 4);height:24px;padding:0" title="Empty the sample library (every pad becomes empty)">delete all</button>
-      </div>
       <div class="needpad">
-        <div class="sep sampleOnly"></div>
-        <div class="stack sampleOnly">
-        <div class="row" style="height:18px;margin-bottom:3px"><label class="wide" title="Double-click the region to reset to 0-100%">Region (Start / End)</label>
-          <button class="btn small" id="fullBtn" style="width:40px;height:18px;padding:0" title="Reset to full region (0% - 100%). Also: double-click the region">Full</button></div>
-        <canvas id="region" style="display:block;width:100%;height:26px;touch-action:none"
-                title="Drag the handles to set Start/End, drag the band to move the region. Double-click: reset 0-100%"></canvas>
-        <div class="scale3" style="margin-top:3px;color:var(--text2)"><span id="regIn"></span><span id="regDur" style="color:#1d4ed8"></span><span id="regOut"></span></div>
-        </div>
-        <div class="sep sampleOnly"></div>
         <div class="row"><label>Vol.</label>
           <input type="range" id="padVol" min="-60" max="6" step="0.1" title="Pad volume, -60 to +6 dB (double-click: -1.4 dB). Its circle scales it.">
           <span class="val" id="padVolVal"></span></div>
         <div class="sep"></div>
-        <div class="row sampleOnly"><label class="wide" title="Play the region backwards. Also in the right-click menu">Reverse</label><div class="seg" id="revSeg" style="--on:#7c3aed"></div></div>
         <div class="row"><label class="wide" title="Silence this pad (its circle keeps moving). Also in the right-click menu">Mute</label><div class="seg" id="muteSeg" style="--on:#475569"></div></div>
         <div class="row"><label class="wide" title="The pad cannot be moved by accident. Also in the right-click menu">Lock</label><div class="seg" id="lockSeg" style="--on:var(--rose)"></div></div>
       </div>
@@ -216,6 +199,26 @@
     <div class="card" id="srcCard">
       <div class="head"><h3>SOUND SOURCE</h3><span class="spacer"></span><span class="badge" id="srcFor" title="The pads this card changes: the selected ones, or all of them when none is selected"></span></div>
       <div class="seg choice" id="srcSeg" role="group" aria-label="Sound source"></div>
+      <!-- a sample's own controls; the ones of synthesis are built in srcRows -->
+      <div class="row menus sampleOnly"><label>Sample</label>
+        <select id="sampleMenu" title="The sound of the selected pad(s). Several selected: every one takes it."></select></div>
+      <div class="row btns sampleOnly">
+        <button class="btn dark" id="loadBtn" style="flex:1" title="Load audio files into the library (also: drop them on the window)">Load Sample(s)</button>
+        <button class="btn danger small" id="delBtn" style="width:calc((100% - 12px) / 4);height:24px;padding:0" title="Remove the sample shown in the menu from the library (the pads that use it become empty)">delete</button>
+        <button class="btn danger small" id="delAllBtn" style="width:calc((100% - 12px) / 4);height:24px;padding:0" title="Empty the sample library (every pad becomes empty)">delete all</button>
+      </div>
+      <div class="needpad sampleOnly">
+        <div class="sep"></div>
+        <div class="stack">
+        <div class="row" style="height:18px;margin-bottom:3px"><label class="wide" title="Double-click the region to reset to 0-100%">Region (Start / End)</label>
+          <button class="btn small" id="fullBtn" style="width:40px;height:18px;padding:0" title="Reset to full region (0% - 100%). Also: double-click the region">Full</button></div>
+        <canvas id="region" style="display:block;width:100%;height:26px;touch-action:none"
+                title="Drag the handles to set Start/End, drag the band to move the region. Double-click: reset 0-100%"></canvas>
+        <div class="scale3" style="margin-top:3px;color:var(--text2)"><span id="regIn"></span><span id="regDur" style="color:#1d4ed8"></span><span id="regOut"></span></div>
+        </div>
+        <div class="sep"></div>
+        <div class="row"><label class="wide" title="Play the region backwards. Also in the right-click menu">Reverse</label><div class="seg" id="revSeg" style="--on:#7c3aed"></div></div>
+      </div>
       <div id="srcRows" style="display:contents"></div>
     </div>
     <!-- ======================== PAD CONTROL ======================== -->
@@ -319,7 +322,7 @@
   <h4>PADS</h4>
   <ul>
     <li>Click a pad to select it; <kbd>Shift</kbd>/<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+click adds or removes; drag on empty space to box-select.
-        Changes in the PAD card apply to every selected pad; selected pads move together.</li>
+        Changes in the PAD and SOUND SOURCE cards apply to every selected pad; selected pads move together.</li>
     <li>A pad without a sample takes the last sample you chose when you click it.</li>
     <li>A sounding pad has a green border and a red playhead that crosses it once per loop; it flashes when its sound starts.</li>
     <li><b>Region</b>: the part of the sample the pad loops. Drag its handles or the band; a click outside the band brings the
@@ -871,7 +874,7 @@ const MAX_SAMPLE_SECONDS = 30 * 60, MAX_SAMPLE_BYTES = 2e9;   // as Slicer: long
 const DEFAULT_VOL_DB = -1.4, MIN_CLIP_SPAN = 0.01, PAD_GAP = 32;   // units between pads in the start cluster
 // SOUND SOURCE: ids for the sessions, names and notes for the card (SonicPen's, adapted to pads)
 const SOUND_SRC = [
-  ['sample',   'Sample',   'The sample of the PAD card, looping.'],
+  ['sample',   'Sample',   'The sample chosen below, looping'],
   ['lines',    'Lines',    'One gliding oscillator per pad.'],
   ['spectral', 'Spectral', "A cloud of frequencies around the pad's pitch."],
   ['breath',   'Breath',   'Like Spectral, but every band is filtered noise.'],
@@ -1760,7 +1763,6 @@ function refreshPanel () {
   $('padTitle').textContent = 'PAD #' + (p ? padNum(p) : '-');
   $('padMulti').textContent = sel.length > 1 ? '+' + (sel.length - 1) : '';
   const s = p && getSample(p.sampleId), synth = !!(p && p.src);
-  $('padCard').querySelectorAll('.sampleOnly').forEach(e => { e.style.display = synth || (!p && pads.length && pads.every(q => q.src)) ? 'none' : ''; });
   $('padSource').textContent = synth ? soundName(p) + ' · ' + noteName(p.note) : s ? s.name + ' · ' + (s.data.length / s.sr).toFixed(2) + 's' : p && p.pending ? 'missing: ' + p.pending : p ? 'no sample' : '';
   $('padSource').style.display = p ? '' : 'none';
   const tags = [];
@@ -1845,6 +1847,8 @@ function refreshSource () {
   $('srcFor').textContent = !p ? 'NO PADS' : list.length === pads.length && list.length > 1 ? 'ALL PADS' : list.length > 1 ? list.length + ' PADS' : 'PAD #' + padNum(p);
   $('srcSeg').querySelectorAll('button').forEach((b, i) => { b.classList.toggle('on', !!p && p.src === i); b.disabled = !p; });
   srcRows.forEach(f => f(p));
+  $('srcCard').querySelectorAll('.sampleOnly').forEach(e => { e.style.display = p && p.src ? 'none' : ''; });
+  $('srcCard').classList.toggle('disabled', !primary());      // Region and Reverse need a selected pad
   $('scaleMenu').disabled = st.settings.grid !== GRID_SCALE && !pads.some(q => (q.src === 2 || q.src === 3) && q.bands === 1);
 }
 
