@@ -142,8 +142,8 @@
 <style>
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:5px 6px }
   .grid2 .btn { width:100%; padding:0 4px }
-  /* PAD and SOUND SOURCE when they change every pad: it must be seen before touching anything */
-  #padCard.all #padSource, #srcCard.all #srcFor { color:#fff; background:var(--amber); border-color:var(--amber); font-size:11px; padding:0 9px }
+  /* PAD, SOUND SOURCE and PAD CONTROL when they change every pad: it must be seen before touching anything */
+  #padCard.all #padSource, #srcCard.all #srcFor, #ctlCard.all #ctlFor { color:#fff; background:var(--amber); border-color:var(--amber); font-size:11px; padding:0 9px }
   .card.disabled .needpad { opacity:.45; pointer-events:none }
   #menu, #menu .sub { position:absolute; display:none; z-index:5; background:#fff; border:1px solid var(--border); border-radius:4px;
           box-shadow:0 6px 20px rgba(15,23,42,.15); padding:4px 0; font-size:12px; color:var(--dark); white-space:nowrap }
@@ -234,8 +234,8 @@
       <div id="srcRows" style="display:contents"></div>
     </div>
     <!-- ======================== PAD CONTROL ======================== -->
-    <div class="card">
-      <h3>PAD CONTROL</h3>
+    <div class="card" id="ctlCard">
+      <div class="head"><h3>PAD CONTROL</h3><span class="spacer"></span><span class="badge" id="ctlFor" title="The pads that Reset Positions and Scramble move: the selected ones, or all of them when none is selected. Kill and Clone need selected pads; Stop All stops every pad"></span></div>
       <div class="grid2">
         <button class="btn dark" id="newBtn" title="Add a pad near the centre, its circle still, with the last sound source or sample chosen">New Pad</button>
         <button class="btn danger" id="killBtn" title="Remove the selected pads (Del). Also in the right-click menu">Kill</button>
@@ -362,7 +362,8 @@
         Sample, also reverse, import or choose the sound. On a selected pad it acts on the whole selection.</li>
     <li><b>Copy a sound</b>: drag from one pad to another with the right button (<kbd>Ctrl</kbd>+drag on a Mac). The source and all its
         settings are copied (of a sample, also its region, Reverse and Loop crossfade), not the volume or the place. On a selected pad, every selected pad gets it. <kbd>Esc</kbd> cancels.</li>
-    <li>PAD CONTROL: New Pad (its circle grows little by little, so it comes in softly), Kill (<kbd>Del</kbd>), Clone, Stop All (<kbd>Esc</kbd>), Reset Positions. Up to 32 pads.</li>
+    <li>PAD CONTROL: New Pad (its circle grows little by little, so it comes in softly), Kill (<kbd>Del</kbd>), Clone, Stop All (<kbd>Esc</kbd>), Reset Positions. Up to 32 pads.
+        Its label says which pads Reset Positions and Scramble move: PAD #1, 3 PADS or, with none selected, ALL PADS. Kill and Clone only act on selected pads.</li>
     <li><b>Scramble</b> sends the selected pads (or all) to random places of the whole field: <b>Pads</b> moves the squares (the answer of the plate),
         <b>Circles</b> the circles (pitch, pan and volume), <b>Both</b> the two, each to its own place. Locked pads stay.</li>
   </ul>
@@ -2285,8 +2286,7 @@ SOUND_SRC.forEach(([, name, note], i) => { const b = document.createElement('but
 function refreshSource () {
   const list = sourcePads(), p = primary() || list[0];
   const every = list.length === pads.length && list.length > 1;
-  $('srcFor').textContent = p ? forPads(list) : 'NO PADS';
-  $('srcCard').classList.toggle('all', every);
+  for (const id of ['src', 'ctl']) { $(id + 'For').textContent = p ? forPads(list) : 'NO PADS'; $(id + 'Card').classList.toggle('all', every); }
   $('srcSeg').querySelectorAll('button').forEach((b, i) => { b.classList.toggle('on', !!p && p.src === i); b.disabled = !p; });
   srcRows.forEach(f => f(p));
   $('srcCard').querySelectorAll('.sampleOnly').forEach(e => { e.style.display = p && p.src ? 'none' : ''; });
