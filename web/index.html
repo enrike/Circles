@@ -360,7 +360,8 @@
   <ul>
     <li>Drag a square's handle around it to aim its circle; pull it out for speed, push it to the square's edge to stop it.</li>
     <li><b>PLATE</b>: the field is a plate that resonates. The circle says what sounds (pitch, pan, volume); the place of the square, how
-        the plate answers. The sand gathers where the plate stands still. <b>Amount</b> off: no effect.</li>
+        the plate answers. The sand gathers where the plate stands still; its
+        colour is what a square wakes there, from low resonances (red) to high ones (violet). <b>Amount</b> off: no effect.</li>
     <li><b>Speed</b> of every circle; <b>Reach</b>: how close two circles must be to grow (the original: 200, with the field 600 high).
         A pad with no circle is silent.</li>
     <li>Circles leave on one side and come back on the other, or bounce on the edges (<kbd>Space</kbd>). <kbd>F</kbd> freezes them.</li>
@@ -1476,8 +1477,11 @@ function gridLayer () {
   return gridCache;
 }
 // Sand on the plate: it gathers where the plate stands still (Chladni), for the modes that are ringing now. In silence it stays.
+// Its colour is what the plate does at that place: which modes a square put there wakes, low (red) to high (violet).
+const SAND_COLOURS = ['#dc2626', '#ea580c', '#d97706', '#65a30d', '#059669', '#0891b2', '#2563eb', '#7c3aed'];
+const SAND_GRAIN = 2;                      // px; whole pixels, never smoothed
 const sand = {
-  W: 400, H: 280, on: false, dirty: false, at: 0, e: new Float32Array(PLATE_MODES), shape: null, cv: null,
+  W: 160, H: 120, on: false, dirty: false, at: 0, e: new Float32Array(PLATE_MODES), shape: null, cv: null, key: '',
   hear (level) {
     this.on = st.settings.plate > 0; let sum = 0;           // sand jumps with the acceleration: the high modes draw more than they sound
     const w = j => (level[j] * PLATE[j][3]) ** 2;
@@ -1486,25 +1490,45 @@ const sand = {
     for (let j = 0; j < PLATE_MODES; j++) this.e[j] += (w(j) / sum - this.e[j]) * 0.08;       // ~200 ms
     this.dirty = needDraw = true;
   },
-  paint () {
-    const { W, H, e } = this, N = W * H;
-    if (!this.shape) {
-      this.cv = document.createElement('canvas'); this.cv.width = W; this.cv.height = H; this.img = new ImageData(W, H);
-      this.f = new Float32Array(N); this.grain = this.f.map(() => Math.random()); this.shape = new Float32Array(N * PLATE_MODES);
-      for (let j = 0, o = 0; j < PLATE_MODES; j++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = plateShape(j, (x + .5) / W, (y + .5) / H); this.shape[o++] = v * v; }
+  // Once: the shape of every mode on a coarse grid, and the colour of every place.
+  prepare () {
+    const { W, H } = this, N = W * H, pitch = new Float32Array(N), sum = new Float32Array(N);
+    this.f = new Float32Array(N); this.shape = new Float32Array(N * PLATE_MODES);
+    for (let j = 0, o = 0; j < PLATE_MODES; j++) for (let i = 0; i < N; i++) {
+      const v = plateShape(j, (i % W + .5) / W, (Math.floor(i / W) + .5) / H) ** 2;
+      this.shape[o++] = v; sum[i] += v; pitch[i] += v * Math.log2(PLATE[j][3]);
     }
-    const f = this.f.fill(0), d = this.img.data; let mean = 0;
+    for (let i = 0; i < N; i++) pitch[i] /= sum[i];                    // the mean pitch of what the place wakes
+    const order = Array.from(pitch.keys()).sort((a, b) => pitch[a] - pitch[b]), C = SAND_COLOURS.length;
+    this.tone = new Uint8Array(N); order.forEach((i, k) => { this.tone[i] = Math.floor(k * C / N); });       // every colour, the same area
+    this.rgb = SAND_COLOURS.map(c => [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)));
+  },
+  paint (cw, ch) {                          // cw x ch grains
+    if (!this.shape) this.prepare();
+    const { W, H, e, f } = this, N = W * H;
+    if (this.key !== cw + 'x' + ch) {
+      this.key = cw + 'x' + ch; this.cv = document.createElement('canvas'); this.cv.width = cw; this.cv.height = ch;
+      this.img = new ImageData(cw, ch); this.grain = Float32Array.from({ length: cw * ch }, Math.random);
+      this.cell = new Uint16Array(cw * ch);                            // the place of the coarse grid under each grain
+      for (let y = 0, i = 0; y < ch; y++) for (let x = 0; x < cw; x++) this.cell[i++] = Math.floor((y + .5) * H / ch) * W + Math.floor((x + .5) * W / cw);
+    }
+    f.fill(0); let mean = 0;
     for (let j = 0; j < PLATE_MODES; j++) if (e[j] > 0.004) for (let i = 0, o = j * N; i < N; i++) f[i] += e[j] * this.shape[o + i];
     for (let i = 0; i < N; i++) mean += f[i] / N;
-    const k = mean > 0 ? 1 / (0.13 * mean) : 0;
-    for (let i = 0; i < N; i++) { d[i * 4] = 100; d[i * 4 + 1] = 116; d[i * 4 + 2] = 139; d[i * 4 + 3] = k && this.grain[i] > 1 - 0.6 * Math.exp(-f[i] * k) ? 150 : 0; }      // one grain or none
+    const d = this.img.data, k = mean > 0 ? 1 / (0.13 * mean) : 0;
+    for (let i = 0; i < N; i++) f[i] = k ? 0.42 * Math.exp(-f[i] * k) : 0;
+    for (let i = 0, o = 0; i < this.cell.length; i++, o += 4) {
+      const c = this.cell[i];
+      if (this.grain[i] >= f[c]) { d[o + 3] = 0; continue; }           // one grain or none
+      const q = this.rgb[this.tone[c]]; d[o] = q[0]; d[o + 1] = q[1]; d[o + 2] = q[2]; d[o + 3] = 170;
+    }
     this.cv.getContext('2d').putImageData(this.img, 0, 0); this.dirty = false;
   },
   draw (w, h) {
     if (!this.on || !st.anim) return;
-    const now = performance.now();
-    if (this.dirty && (!this.cv || now - this.at > 60)) { this.at = now; this.paint(); }          // ~16 per second is enough
-    if (this.cv) { ctx.drawImage(this.cv, 0, 0, w, h); }
+    const dpr = window.devicePixelRatio || 1, g = Math.max(1, Math.round(SAND_GRAIN * dpr)) / dpr, cw = Math.ceil(w / g), ch = Math.ceil(h / g), now = performance.now();
+    if ((this.dirty && now - this.at > 60) || (this.cv && this.key !== cw + 'x' + ch)) { this.at = now; this.paint(cw, ch); }          // ~16 per second is enough
+    if (this.cv) { ctx.imageSmoothingEnabled = false; ctx.drawImage(this.cv, 0, 0, cw * g, ch * g); ctx.imageSmoothingEnabled = true; }
   }
 };
 const iconPaths = SRC_ICONS.map(d => new Path2D(d));

@@ -190,4 +190,6 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - It rings on after a pad stops or is muted; Stop silences it. It is heard through two fixed pickups, so its stereo does not follow the
   pan of the circles; the dry part does.
 - The sand on the field gathers where the ringing modes stand still, weighted by acceleration as real sand. Off with Pad animation.
+  Whole pixels, no smoothing (owner). Its colour is what the plate does at that place (owner asked for colours by effect): the mean pitch
+  of the modes a square there wakes, red (low) to violet (high), eight colours with the same area each. It does not change with Size.
 - 32 pads: 9 % of a core without it, 16 % with it (Node, one thread).
