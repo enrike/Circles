@@ -23,7 +23,6 @@ The whole app is `web/index.html`. The owner treats it as an experiment: big cha
 3. The anchor, on hold: the circle orbits its square instead of crossing the whole field, so dragging the square moves its zone of pitch and
    pan. With the plate, the same drag would change two things at once.
 4. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
-5. Full screen (V, F11): proposed for every app, branch `full-screen` of the guide, not merged. Not tried in JUCE, Firefox, Safari or macOS.
 
 ## Offered, not asked for
 - A few loose grains all over the field, so that the colour map of the plate always shows whole.
@@ -38,4 +37,5 @@ the physical size of the field, recompute it at most ~16 times a second, and che
 ## The guide and the other apps
 - In the guide's `main` since 24 Dec 2026: side panel measures (PR 32) and SAMPLING Gain (PR 33).
 - Lauki, Slicer, SpinDrum, GrainBox and SHELL were told about the Gain, before it was merged, and asked to change nothing until the owner says so.
-- Proposed, branch `mute-lock-one-line` of the guide, not merged: Mute and Lock in one line (Lauki has one per line; SpinDrum has no Lock).
+- In the guide's `main` too: Mute and Lock in one line (PR 34; Lauki has one per line) and full screen (PR 35; not tried in JUCE, Firefox, Safari or
+  macOS). The other sessions have not been told.
