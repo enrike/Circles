@@ -17,6 +17,11 @@
               font:13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif }
   #app { display:grid; grid-template-rows:44px 1fr; grid-template-columns:1fr clamp(300px,25vw,350px); height:100vh; height:100dvh }
   #app.nopanel { grid-template-columns:1fr 0 }
+  #app.full { grid-template:1fr / 1fr }
+  #app.full > header, #app.full > aside { display:none }
+  #fullExit { position:absolute; right:10px; top:10px; z-index:5; display:none }      /* full screen, the pointer near the top */
+  #app.full #fullExit.show { display:block }
+  @media (max-width:879px) { #fullBtnTop { display:none } }      /* no room in the bar: the keys V and F11 stay */
   header { grid-column:1/3; display:flex; align-items:center; gap:10px; padding:0 10px;
            border-bottom:1px solid var(--border); white-space:nowrap; overflow:hidden }
   header .name { font-size:14px; font-weight:bold }
@@ -171,11 +176,13 @@
     <button class="btn" id="rec" title="Record the stereo master output (24-bit WAV, circles_YYYY_MM_DD_HH_MM_SS.wav in the browser's downloads)">Rec WAV</button>
     <button class="btn" id="helpBtn" title="Help (H)">Help</button>
     <button class="btn icon" id="panelBtn" style="width:104px"></button>
+    <button class="btn" id="fullBtnTop" title="Only the field, without the top bar and the panel (V or F11). Esc comes back">Full Screen</button>
   </header>
   <div id="field">
     <canvas id="canvas" aria-label="Circles field. Every square is a looping pad; its circle sets its volume."></canvas>
     <div id="menu"></div>
     <div id="toast"></div>
+    <button class="btn" id="fullExit" title="Back to the top bar and the panel (Esc, V or F11)">Exit Full Screen</button>
     <div id="dropLabel"></div>
     <div id="drop">Drop audio files (or Circles sessions) to load them</div>
   </div>
@@ -407,10 +414,12 @@
         <b>Pad animation</b> (pulses, playhead and sand; off saves CPU).</li>
     <li>Meters in dBFS with peak hold (click to reset); <b>Rec WAV</b> records the output to a 24-bit stereo WAV in the
         browser's downloads. The ixi logo opens www.ixi-audio.net.</li>
+    <li><b>Full Screen</b> (<kbd>V</kbd> or <kbd>F11</kbd>) leaves only the field; the mouse, the right-click menu and the keys go on working.
+        <kbd>Esc</kbd> comes back without stopping the sound, as does the button that shows when the pointer is near the top.</li>
   </ul>
   <h4>SHORTCUTS</h4>
-  <p><kbd>Space</kbd> wrap / bounce · <kbd>F</kbd> freeze · <kbd>G</kbd> guides · <kbd>R</kbd> sampling · <kbd>Del</kbd> kill selected ·
-     <kbd>H</kbd> / <kbd>?</kbd> help · <kbd>Esc</kbd> close help or menu / stop all · right-click pad menu ·
+  <p><kbd>Space</kbd> wrap / bounce · <kbd>F</kbd> freeze · <kbd>G</kbd> guides · <kbd>V</kbd> / <kbd>F11</kbd> full screen · <kbd>R</kbd> sampling · <kbd>Del</kbd> kill selected ·
+     <kbd>H</kbd> / <kbd>?</kbd> help · <kbd>Esc</kbd> close help or menu / leave full screen / stop all · right-click pad menu ·
      right-drag copy a sound</p>
   <p class="about">Circles · ixi audio · www.ixi-audio.net — free software under the GPL-3.0-or-later.
      Based on Circles, a Python / Mirra app by ixi software, and on Lauki; synthesis from SonicPen.</p>
@@ -2289,6 +2298,26 @@ $('play').onclick = () => setPlaying(!playing);
 $('rec').onclick = toggleRec;
 $('helpBtn').onclick = () => { cancelGesture(); $('help').classList.add('show'); };
 $('help').onclick = e => { if (e.target === $('help')) $('help').classList.remove('show'); };
+// Full screen: only the field. Where the browser refuses it (or in a plugin window), the field still fills the window.
+// Not in the sessions nor kept between visits. The browser leaves its full screen with Esc by itself, and may
+// or may not also send the key: `fullLeft` keeps that Esc from stopping the sound.
+let full = false, fullLeft = -1e9;
+function setFull (v) {
+  if (v === full) return;
+  cancelGesture();
+  full = v; if (!v) fullLeft = performance.now();
+  $('app').classList.toggle('full', v); $('fullExit').classList.remove('show');
+  if (document.activeElement) document.activeElement.blur();
+  if (v) { const q = document.documentElement.requestFullscreen; if (q) q.call(document.documentElement).catch(() => {}); }
+  else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  requestAnimationFrame(resize);
+  if (v) toast('Full screen · Esc or V: back');
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setFull(false); else if (!full) document.exitFullscreen().catch(() => {}); });
+$('fullBtnTop').onclick = () => setFull(true);
+$('fullExit').onclick = () => setFull(false);
+$('field').addEventListener('pointermove', e => { if (full) $('fullExit').classList.toggle('show', !gesture && e.clientY < 60); });
+$('field').addEventListener('pointerdown', e => { if (full && e.target !== $('fullExit')) $('fullExit').classList.toggle('show', e.pointerType === 'touch' && e.clientY < 60); });
 $('panelBtn').onclick = () => { st.panel = !st.panel; refresh(); requestAnimationFrame(resize); dirty = true; };
 $('meter').onclick = () => { meter.holdL = meter.holdR = -Infinity; meterDirty = true; };
 
@@ -2478,8 +2507,10 @@ window.addEventListener('keydown', e => {
   if (k === 'Escape') {
     if ($('menu').style.display === 'block') closeMenu();
     else if ($('help').classList.contains('show')) $('help').classList.remove('show');
-    else setPlaying(false);
+    else if (full) setFull(false);                        // the first Esc only comes back; the next one stops
+    else if (performance.now() - fullLeft > 400) setPlaying(false);
   }
+  else if (k === 'F11' || k === 'v' || k === 'V') { e.preventDefault(); if (!e.repeat) setFull(!full); }
   else if (k === 'h' || k === 'H' || k === '?') $('help').classList.toggle('show');
   else if (k === 'f' || k === 'F') setFreeze(!st.freeze);
   else if (k === 'g' || k === 'G') setGuides(!st.guides);

@@ -25,6 +25,7 @@ The whole app is `web/index.html`. The owner treats it as an experiment: big cha
 4. Distortion, heard by the owner and measured: the soft limiter inside the plate bends the wave when several sounds fall on its resonances
    (plate only, 8 pads: 13-25 % residue, up to 39 %); the `tanh` of the output much less (up to 11 %, with samples). Proposed: limiters that lower the
    gain instead, one commit each.
+5. Full screen (V, F11), on trial here: if the owner likes it, propose it for the guide, on its own branch.
 
 ## Offered, not asked for
 - A few loose grains all over the field, so that the colour map of the plate always shows whole.

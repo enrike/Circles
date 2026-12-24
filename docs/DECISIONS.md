@@ -83,6 +83,14 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   before. The pads that get a loaded file are fixed when the load starts. Browser limit: before the drop only the
   file types are known, not the names.
 
+## Full screen (Dec 2026, asked by the owner to try it; if it stays, it goes to the guide for every app)
+- Hides the top bar and the panel; only the field is left. Mouse, menus, keys and toasts go on; the guides keep their own key (G).
+- Button in the top bar, after Hide Panel; keys V (used by none of Lauki, Slicer, SpinDrum, GrainBox, StockSynth) and F11 (macOS keeps it for itself). Under 880 px the bar has no room and hides the button.
+- Esc closes a menu or Help first, then leaves full screen, and only the next one stops the sound: leaving must not cut a performance. The
+  browser leaves on Esc by itself, whatever is open. A toast says how to leave on entering; a button shows with the pointer near the top.
+- Not saved: the app always opens with its controls. If the browser refuses, the field fills the window (as a plugin would do).
+- The field's proportions change, so distances between circles, and with them their volume, may change a little, as with Hide Panel.
+
 ## Side panel drawn as in the other apps (Dec 2026, branch `panel-look`)
 - Controls as `IxiUiKit.h`: two-segment switches (OFF white, only ON has colour: Reverse violet, Mute slate, Lock
   rose, Bounce green, Freeze and Into selected blue, the two switches of SETTINGS dark), combos, 4 px sliders, pill
