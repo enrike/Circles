@@ -153,6 +153,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   frame stays a square and moves out where the shape does (3 to 7 px). The area to click is still the 24 px square. A dot goes round once per blow of
   Repeat, only while the pad is being struck and with Pad animation on. Shapes are cached paths, made again when a value changes.
 - Handle stalks: 1 px, on a 3 px white line (owner, Dec 2026; before, 2 on 4).
+- The lines of the pulses around the pads: 1 px as well (owner, Dec 2026; before, up to 2). How hard a blow was still shows in the opacity and size of its ring.
 - **Detune** (owner, Dec 2026), per pad, every source: random pitch around the circle's height, 0 (default) to +-12 st, the slider finer near 0, shown in cents
   below 1 st. A new pitch at every blow (Pluck, Klang) and at every loop (Sample); Lines, Spectral and Breath have no notes, so they wander (a new target
   every 0.3-1.2 s, 0.35 s glide). Before the Grid, so with a scale the chaos stays in tune; a small Detune is then rounded away. The circle does not

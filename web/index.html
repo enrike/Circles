@@ -1897,9 +1897,9 @@ function padShape (p) {
 }
 function drawPulse (p, x, y) {
   const h = BOX / 2, big = pulseSize(p, p.pg), loud = 0.15 + 0.85 * big, T = 2 * Math.PI;
-  ctx.strokeStyle = ctx.fillStyle = colorOf(p); ctx.lineCap = 'round';
+  ctx.strokeStyle = ctx.fillStyle = colorOf(p); ctx.lineCap = 'round'; ctx.lineWidth = 1;
   if (p.src === 0) {                         // Sample: bars around the square, a small level meter
-    ctx.globalAlpha = loud * 0.9; ctx.lineWidth = 2; ctx.beginPath();
+    ctx.globalAlpha = loud * 0.9; ctx.lineWidth = 1; ctx.beginPath();
     [0.45, 0.8, 1, 0.65, 0.35].forEach((k, i) => {
       const o = (i - 2) * 5, a = h + 3, b = a + 16 * k * p.lev * big;
       ctx.moveTo(x + o, y - a); ctx.lineTo(x + o, y - b); ctx.moveTo(x - o, y + a); ctx.lineTo(x - o, y + b);
@@ -1909,12 +1909,11 @@ function drawPulse (p, x, y) {
   } else if (p.src === 1) {                  // Lines: a wavy ring that opens
     for (const q of [p.beat, (p.beat + 0.5) % 1]) {
       const rad = h + 2 + 22 * q * big;
-      ctx.globalAlpha = loud * (1 - q); ctx.lineWidth = 1.75; ctx.beginPath();
+      ctx.globalAlpha = loud * (1 - q); ctx.lineWidth = 1; ctx.beginPath();
       for (let i = 0; i <= 72; i++) { const a = i / 72 * T, d = rad + (0.6 + 2.2 * big) * Math.sin(8 * a); ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
       ctx.closePath(); ctx.stroke();
     }
   } else if (p.src === 2) {                  // Spectral: rows that leave upwards and downwards
-    ctx.lineWidth = 2;
     for (let i = 0; i < 4; i++) {
       const q = (p.beat + i / 4) % 1, d = h + 3 + 24 * q * big, w = h * (1 - 0.75 * q);
       ctx.globalAlpha = loud * (1 - q); ctx.beginPath();
@@ -1972,7 +1971,7 @@ function draw () {
     // trigger feedback: ring 1 -> 1.75 over 420 ms (guide §3)
     if (p.ring > 0) {
       const k = 1 - p.ring, hit = isStruck(p) ? p.hit : 1, s = b * (1 + (isStruck(p) ? 1.5 * hit : 0.75) * k);     // Pluck: as hard as it was plucked
-      ctx.strokeStyle = col; ctx.globalAlpha = p.ring * (0.15 + 0.65 * hit); ctx.lineWidth = 1 + hit;
+      ctx.strokeStyle = col; ctx.globalAlpha = p.ring * (0.15 + 0.65 * hit); ctx.lineWidth = 1;
       if (p.src === 5) for (const q of [k, k - 0.3]) { if (q > 0) { ctx.beginPath(); ctx.arc(x, y, b * (0.7 + 1.1 * hit * q), 0, 2 * Math.PI); ctx.stroke(); } }
       else { ctx.save(); ctx.translate(x, y); ctx.scale(s / b, s / b); ctx.lineWidth *= b / s; ctx.stroke(shape.path); ctx.restore(); }
       ctx.globalAlpha = 1; ctx.lineWidth = 1;
