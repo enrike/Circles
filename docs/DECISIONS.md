@@ -155,7 +155,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   Repeat, only while the pad is being struck and with Pad animation on. Shapes are cached paths, made again when a value changes.
 - The PAD card shows the colour of the selected pad (owner, Dec 2026): a 14 px square before its title; with several, a narrower one per colour; none for
   ALL PADS. Not the badge itself: amber is also the colour of a pad and would read as ALL PADS.
-- Handle stalks: 1 px, on a 3 px white line (owner, Dec 2026; before, 2 on 4).
+- Handle stalks: 1 px, with no white line around (owner, Dec 2026; before, 2 px on a white 4).
 - The lines of the pulses around the pads: 1 px as well (owner, Dec 2026; before, up to 2). How hard a blow was still shows in the opacity and size of its ring.
 - **Detune** (owner, Dec 2026), per pad, every source: random pitch around the circle's height, 0 (default) to +-12 st, the slider finer near 0, shown in cents
   below 1 st. A new pitch at every blow (Pluck, Klang) and at every loop (Sample); Lines, Spectral and Breath have no notes, so they wander (a new target

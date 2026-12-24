@@ -2022,7 +2022,6 @@ function draw () {
     const active = gesture && gesture.handle === p, zero = p.hm <= 0, moves = !zero && !held, r = active ? 6 : moves ? 5 : 4.5;
     if (!zero) {
       const line = () => { ctx.beginPath(); ctx.moveTo(x + c * e, y + s * e); ctx.lineTo(hx, hy); ctx.stroke(); };
-      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 3; line();
       ctx.strokeStyle = moves ? colorOf(p) : '#94a3b8'; ctx.lineWidth = 1;
       if (!moves) ctx.setLineDash([3, 3]); line(); ctx.setLineDash([]);
     }
