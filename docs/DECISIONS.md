@@ -107,7 +107,8 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   the higher it plays; Spectral = rows leaving up and down; Breath = grains; Pluck = its ring, as before. Opacity follows the
   pad's level, so it fades with the circles. Drawn by the UI only; the engine sends nothing new. Pad animation turns it off.
 - Not brought: "vivid colour adds grain and reed" (there is no colour that means anything here), PITCH and SPACE (tone filter, echo, reverb).
-- Region and Reverse mean nothing for synthesis: hidden in the PAD card (which also makes room for the new card), disabled in the menu.
+- What belongs to samples (Sample menu, Load Sample(s) | delete | delete all, Region, Reverse) shows only on a pad whose source is Sample
+  (owner, Dec 2026); also reverse, import sound and sound in the right-click menu. Files dropped on any pad still give it a sample.
 - Levels set so that Lines, Spectral and Breath have the RMS of the built-in samples (about -22 dB at full circle).
 - Sessions: per pad `source`, `note`, `tone`, `glide`, `bands`, `shimmer`, `ringTime`, `bright`, `rate`; without `source` it is a sample, so older
   sessions sound as before. A fresh start and "new session" give Lines (there are no empty pads then).

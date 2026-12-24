@@ -186,9 +186,9 @@
         <span id="padTags" style="display:flex;gap:4px"></span><span class="spacer"></span>
         <span class="badge" id="padSource" style="flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis"></span>
       </div>
-      <div class="row menus"><label>Sample</label>
+      <div class="row menus sampleOnly"><label>Sample</label>
         <select id="sampleMenu" title="The sound of the selected pad(s). Several selected: every one takes it."></select></div>
-      <div class="row btns">
+      <div class="row btns sampleOnly">
         <button class="btn dark" id="loadBtn" style="flex:1" title="Load audio files into the library (also: drop them on the window)">Load Sample(s)</button>
         <button class="btn danger small" id="delBtn" style="width:calc((100% - 12px) / 4);height:24px;padding:0" title="Remove the sample shown in the menu from the library (the pads that use it become empty)">delete</button>
         <button class="btn danger small" id="delAllBtn" style="width:calc((100% - 12px) / 4);height:24px;padding:0" title="Empty the sample library (every pad becomes empty)">delete all</button>
@@ -202,7 +202,7 @@
                 title="Drag the handles to set Start/End, drag the band to move the region. Double-click: reset 0-100%"></canvas>
         <div class="scale3" style="margin-top:3px;color:var(--text2)"><span id="regIn"></span><span id="regDur" style="color:#1d4ed8"></span><span id="regOut"></span></div>
         </div>
-        <div class="sep"></div>
+        <div class="sep sampleOnly"></div>
         <div class="row"><label>Vol.</label>
           <input type="range" id="padVol" min="-60" max="6" step="0.1" title="Pad volume, -60 to +6 dB (double-click: -1.4 dB). Its circle scales it.">
           <span class="val" id="padVolVal"></span></div>
@@ -313,7 +313,7 @@
     <li>Press <b>Play</b> (or click anywhere on the field). The pads start with synthesised sounds; <b>Sample</b> in SOUND SOURCE gives them the built-in samples.</li>
     <li>Drag a square's handle to send its circle travelling: sideways it moves across the stereo field, up or down it changes pitch.
         Moving the square itself does not change the sound.</li>
-    <li>Load your own sounds with <b>Load Sample(s)</b> or by dropping files. Dropped on a pad, the first file goes
+    <li>Load your own sounds with <b>Load Sample(s)</b> (on a pad whose SOUND SOURCE is Sample) or by dropping files on any pad. Dropped on a pad, the first file goes
         to that pad (or to the selection it is part of). Otherwise one file goes to the selected pad(s) and to the next pad you click; several files go, in order, to the pads that have no sample.</li>
   </ul>
   <h4>PADS</h4>
@@ -1681,9 +1681,11 @@ function openMenu (p, x, y) {
   fillMenu(m, [
     // the sound: the same items, words and order in every ixi app
     { text: p.muted ? 'unmute' : 'mute', act: () => { const v = !p.muted; list.forEach(q => padField(q, { muted: v })); } },
-    { text: 'reverse sound', on: p.reverse && !p.src, off: !!p.src, act: () => { const v = !p.reverse; list.forEach(q => padField(q, { reverse: v })); } },
+    ...(p.src ? [] : [                          // nothing of a sample on a synthesis pad
+    { text: 'reverse sound', on: p.reverse, act: () => { const v = !p.reverse; list.forEach(q => padField(q, { reverse: v })); } },
     { text: 'import sound…', act: () => { importTargets = list; $('fileSample').click(); } },
-    { text: 'sound', off: !library.length, sub: library.map(s => ({ text: s.name, on: s.id === p.sampleId && !p.src, act: () => giveSample(s) })) },
+    { text: 'sound', off: !library.length, sub: library.map(s => ({ text: s.name, on: s.id === p.sampleId, act: () => giveSample(s) })) },
+    ]),
     { text: 'copy sound to', off: pads.length < 2 || !(hasSound(p) || p.pending),
       sub: pads.filter(q => q !== p).map(q => ({ text: 'pad ' + padNum(q), act: () => copySound(p, [q]) })) },
     null,
@@ -1755,7 +1757,7 @@ function refreshPanel () {
   $('padTitle').textContent = 'PAD #' + (p ? padNum(p) : '-');
   $('padMulti').textContent = sel.length > 1 ? '+' + (sel.length - 1) : '';
   const s = p && getSample(p.sampleId), synth = !!(p && p.src);
-  $('padCard').querySelectorAll('.sampleOnly').forEach(e => { e.style.display = synth ? 'none' : ''; });
+  $('padCard').querySelectorAll('.sampleOnly').forEach(e => { e.style.display = synth || (!p && pads.length && pads.every(q => q.src)) ? 'none' : ''; });
   $('padSource').textContent = synth ? soundName(p) + ' · ' + noteName(p.note) : s ? s.name + ' · ' + (s.data.length / s.sr).toFixed(2) + 's' : p && p.pending ? 'missing: ' + p.pending : p ? 'no sample' : '';
   $('padSource').style.display = p ? '' : 'none';
   const tags = [];
