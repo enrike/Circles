@@ -382,12 +382,12 @@
     <li>The PAD card changes the selected pads; with none selected, all of them: as in SOUND SOURCE, its label lights up in amber: ALL PADS. With more than
         one pad, Vol. shows the loudest and moves them all together, keeping the differences (double-click: all to −1.4 dB), and a switch with neither
         side lit means that some are on and some off.</li>
-    <li>The icon on the square and in the centre of its circle is its sound source; the colour tells which circle belongs to which square.
+    <li>The icon on the square and in the centre of its circle is its sound source (a Sample shows its wave on the square); the colour tells which circle belongs to which square.
         The PAD card shows the colour of the selected pad, or of each one of them.
         A selected pad has a blue frame around its square and a blue ring around the centre of its circle.</li>
     <li>The shape of a pad tells its sound. <b>Sample</b>: a square with the wave of its region (a small arrow: Reverse). <b>Lines</b>: one wave above and below, sharper with Tone.
         <b>Spectral</b>: smooth, or in steps with the notes of a scale or the harmonics (Bands). <b>Breath</b>: dots, more scattered with Shimmer. <b>Pluck</b>: a pick, sharper with
-        Brightness. <b>Klang</b>: a side per partial, more regular with Harmonic. In Pluck and Klang a dot goes round once per blow of Repeat: pads with Sync and the same BPM turn together.</li>
+        Brightness. <b>Klang</b>: a side per partial, more regular with Harmonic. In Pluck and Klang a dot goes round the pad while it is being struck, once per blow of Repeat, and is at the top when it strikes: pads with Sync and the same BPM turn together.</li>
     <li>A sounding pad has a green border and pulses, bigger and stronger the louder it is: waves (Lines, faster the higher), rows (Spectral),
         grains (Breath), a ring at every pluck (Pluck), two round ones at every blow (Klang), or bars that follow the level of its Sample, whose red playhead crosses the square once per loop, also while the pad is silent, and from right to left with Reverse.</li>
     <li>Right-click a pad for its menu: mute, copy its sound to another pad, lock, clone, delete, stop all sounds, freeze the circles; with a
@@ -421,11 +421,13 @@
     <li><b>Klang</b>: a bell or a piece of metal, struck once every time its circle meets another one (or again and again, with Repeat in BPM), harder and brighter
         the closer they are. Partials: how rich it is; Harmonic: from a bell to a string; Ring time; Attack: from a hard blow to a slow swell. It follows
         the height of its circle while it rings. With still circles and Repeat on “once”, it sounds only one time: pull the handles, or bring the circles together by hand.</li>
+    <li><b>Detune</b> (every source): makes the pitch dance at random around its place, up to ±100 cents (a semitone). Pluck and Klang take another pitch
+        at every blow, Sample at every loop; Lines, Spectral and Breath drift. It comes after the Grid, so the notes of a scale leave their place too.
+        Around ±10 it is a slight life in the sound; over ±40, clearly out of tune. Off all the way left.</li>
+    <li><b>Sync</b> (Pluck and Klang, with Repeat in BPM): the pads that have it on count from the same moment, that of Play, each at its own BPM. Two pads
+        at 120 strike together; 120 and 180 make two against three. A pad comes in on its next beat, even if its circle has been away. Off, each pad starts to
+        count when its circle meets another.</li>
   </ul>
-  <p><b>Detune</b>, for every source: the pitch dances a little around its place, up to ±25 cents (hundredths of a semitone). Pluck and Klang take another
-     pitch at every blow and Sample at every loop; Lines, Spectral and Breath wander slowly. It comes after the Grid: the notes of a scale go slightly out of tune too.</p>
-  <p><b>Sync</b> (Pluck and Klang, with Repeat in BPM): the pads that have it on count from the same moment, that of Play, each at its own BPM. Two pads at 120
-     strike together; 120 and 180 make two against three. A pad comes in on its next beat, even if its circle has been away. Off, each pad starts to count when its circle meets another.</p>
   <h4>MOTION</h4>
   <ul>
     <li>Drag a square's handle around it to aim its circle; pull it out for speed, push it to the square's edge to stop it.</li>
@@ -442,7 +444,7 @@
     <li><b>Amount</b>: from off (the dry sound) to 100% (only the plate). <b>Size</b>: small and high, or large and low; the value is its
         lowest resonance. <b>Ring</b>: how long it goes on ringing, also after a pad falls silent. Stop silences it.</li>
     <li>The faint sand on the field gathers where the plate stands still at that moment, so it moves with what sounds. Its colour does not
-        change: it tells what a square wakes at that place, from mostly low resonances (red) to higher ones (violet). The <b>Sand</b> switch hides it; the sound stays the same.</li>
+        change: it tells what a square wakes at that place, from mostly low resonances (red) to higher ones (violet). <b>Sand</b> off hides it; the sound stays the same.</li>
   </ul>
   <h4>SAMPLING</h4>
   <ul>
@@ -995,14 +997,14 @@ class Engine {
       h.prox = h.muted ? 0 : h.d / reach;          // no circle, no sound
     }
   }
-  // The pitch of a pad in semitones: the height of its circle, rounded by the grid, and then its Detune, a few cents that no grid takes back.
+  // The pitch of a pad in semitones: the height of its circle, rounded by the grid, and then its Detune, some cents that no grid takes back.
   // dr, -1..1, is drawn at every blow or loop; the sources without them wander.
   pitch (pd, lo, hi) {
     const p = this.p; return quantisePitch(p.grid, p.scale, lo + (1 - pd.y) * (hi - lo), lo, hi, p.centsStep) + pd.dr * pd.detune / 100;
   }
   wander (pd, n) {                           // a new target every 0.3 to 1.2 s, reached slowly
     if ((pd.drWait -= n) <= 0) { pd.drTo = this.synth.rnd(); pd.drWait = (0.75 + 0.45 * this.synth.rnd()) * this.sr; }
-    pd.dr += (pd.drTo - pd.dr) * (1 - Math.exp(-n / (0.35 * this.sr)));
+    pd.dr += (pd.drTo - pd.dr) * (1 - Math.exp(-n / (0.15 * this.sr)));
   }
   // A pad with a synthesis source. Its circle is the level, as with samples; a string or a Klang takes it
   // when it is struck and then rings by itself.
@@ -1280,7 +1282,7 @@ const srcIcon = src => `<svg viewBox="-8 -7 16 14" width="19" height="16" fill="
 const BANDS = [['cont', 'Continuous'], ['scale', 'Scale notes'], ['harm', 'Harmonic series']];
 const SYNTH = {                        // key: [min, max, default], per pad
   note: [24, 84, 57], tone: [0, 1, .15], glide: [0, 1, .35], bands: [0, 2, 0], shimmer: [0, 1, .2], ringTime: [0, 1, .55], bright: [0, 1, .55], rate: [0, 12, 2],
-  partials: [2, 12, 8], harmonic: [0, 1, 0], decay: [0, 1, .5], attack: [0, 1, 0], blows: [0, 12, 0], sync: [0, 1, 0], detune: [0, 25, 0],
+  partials: [2, 12, 8], harmonic: [0, 1, 0], decay: [0, 1, .5], attack: [0, 1, 0], blows: [0, 12, 0], sync: [0, 1, 0], detune: [0, 100, 0],
 };
 const SYNTH_DEFAULTS = Object.fromEntries(Object.entries(SYNTH).map(([k, v]) => [k, v[2]]));
 const START_NOTES = [45, 52, 57, 60, 64, 67, 69, 72];      // A minor pentatonic over the eight first pads

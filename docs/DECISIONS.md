@@ -157,10 +157,11 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   ALL PADS. Not the badge itself: amber is also the colour of a pad and would read as ALL PADS.
 - Handle stalks: 1 px, with no white line around (owner, Dec 2026; before, 2 px on a white 4).
 - The lines of the pulses around the pads: 1 px as well (owner, Dec 2026; before, up to 2). How hard a blow was still shows in the opacity and size of its ring.
-- **Detune** (owner, Dec 2026), per pad, every source: a subtle random microtonal detune, 0 (default) to +-25 cents, after the Grid, so the notes of a scale
+- **Detune** (owner, Dec 2026), per pad, every source: a random microtonal detune, 0 (default) to +-100 cents, after the Grid, so the notes of a scale
   leave their place too. A new one at every blow (Pluck, Klang) and at every loop (Sample); Lines, Spectral and Breath have no notes, so they wander (a new
-  target every 0.3-1.2 s, 0.35 s glide). Spectral and Breath have their bands at fixed pitches, so the whole bank moves. The circle does not move. A struck
-  Klang takes the new pitch at once. Session key `detune` (cents). First tried up to +-12 st and before the Grid; not what the owner meant.
+  target every 0.3-1.2 s, 0.15 s glide). Spectral and Breath have their bands at fixed pitches, so the whole bank moves. The circle does not move. A struck
+  Klang takes the new pitch at once. Session key `detune` (cents). First tried up to +-12 st and before the Grid; not what the owner meant. Then up to +-25 ct:
+  hardly heard (owner), as chance seldom reaches the maximum.
 - **Klang** (owner, Dec 2026), the sixth source, after FishTank (https://github.com/enrike/FishTank): a struck object, a bank of 2-12 partials that die on their own.
   - From FishTank: the partials (1, 1.43, 2.14, 2.76...), Harmonic between them and 1, 2, 3..., high partials die first, a harder blow is brighter, and
     the slow swell of its proximity sound, here the Attack knob (2 ms to 1.5 s). Not brought: figures that swap timbre when they collide (an idea for later).
