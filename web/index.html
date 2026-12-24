@@ -357,7 +357,7 @@
         side lit means that some are on and some off.</li>
     <li>The icon on the square and in the centre of its circle is its sound source; the colour tells which circle belongs to which square.</li>
     <li>A sounding pad has a green border and pulses, bigger and stronger the louder it is: waves (Lines, faster the higher), rows (Spectral),
-        grains (Breath), a ring at every pluck (Pluck), or bars that follow the level of its Sample, whose red playhead crosses the square once per loop.</li>
+        grains (Breath), a ring at every pluck (Pluck), two round ones at every blow (Klang), or bars that follow the level of its Sample, whose red playhead crosses the square once per loop.</li>
     <li>Right-click a pad for its menu: mute, copy its sound to another pad, lock, clone, delete, stop all sounds, freeze the circles; with a
         Sample, also reverse, import or choose the sound. On a selected pad it acts on the whole selection.</li>
     <li><b>Copy a sound</b>: drag from one pad to another with the right button (<kbd>Ctrl</kbd>+drag on a Mac). The source and all its
@@ -368,7 +368,7 @@
   </ul>
   <h4>SOUND SOURCE</h4>
   <ul>
-    <li>What a pad sounds like: a <b>Sample</b>, or one of SonicPen's four synthesis sources. The card shows the controls of the source chosen.
+    <li>What a pad sounds like: a <b>Sample</b>, or one of five synthesis sources (four from SonicPen, Klang from FishTank). The card shows the controls of the source chosen.
         It changes the selected pads; with none selected (click on the empty field), it changes all of them (only Region needs a selected pad):
         the card turns amber and says ALL PADS.</li>
     <li><b>Sample</b>: choose one in the menu, or <b>Load Sample(s)</b> to add your own; <b>delete</b> takes the one shown out of the library, <b>delete all</b> empties it.
@@ -378,12 +378,15 @@
     <li>You can also drop audio files on the window. On a pad, the first file goes to that pad (or to the selection it is part of), whatever its source, and the pad
         changes to Sample. Otherwise one file goes to the selected pad(s) and to the next pad you click; several files go, in order, to the pads that have no sample.</li>
     <li>A Sample pad that is empty (dashed) takes the last sample you chose when you click it.</li>
-    <li><b>Note</b> (the four synthesis sources): what the pad plays at 0 st; the height of its circle goes up and down from there.</li>
+    <li><b>Note</b> (the synthesis sources): what the pad plays at 0 st; the height of its circle goes up and down from there.</li>
     <li><b>Lines</b>: one oscillator. Tone goes from pure to reedy; Glide sets how slowly it follows its circle (with a Grid, how it slides from note to note).</li>
     <li><b>Spectral</b>: a cloud of up to 16 frequency bands around the circle's pitch: continuous, the notes of the Scale chosen in SETTINGS, or the
         harmonic series of the lowest pitch of the range. Shimmer makes them breathe. <b>Breath</b>: the same, but every band is noise.</li>
     <li><b>Pluck</b>: a string, plucked while its circle meets another one, harder the closer they are. Repeat: times per second, or
         once per meeting, when they are closest. Ring time and Brightness shape the string, which rings on when the circles part.</li>
+    <li><b>Klang</b>: a bell or a piece of metal, struck once every time its circle meets another one (Repeat: that many times per second), harder and brighter
+        the closer they are. Partials: how rich it is; Harmonic: from a bell to a string; Ring time; Attack: from a hard blow to a slow swell. It follows
+        the height of its circle while it rings. With still circles and Repeat at once, it sounds only once: give the pads a push.</li>
   </ul>
   <h4>MOTION</h4>
   <ul>
@@ -522,11 +525,13 @@ const HANDLE_K = 0.6;     // circle speed in units per second per unit of handle
 const SNAP = 8;           // floats per pad in the snapshot: x, y, d, gain, phase, starts, sx, sy
 
 // Sound sources: a sample, or SonicPen's four synthesis voices (its SonicEngine: same tables, strings and curves).
-const SRC_SAMPLE = 0, SRC_LINES = 1, SRC_SPECTRAL = 2, SRC_BREATH = 3, SRC_PLUCK = 4;
+const SRC_SAMPLE = 0, SRC_LINES = 1, SRC_SPECTRAL = 2, SRC_BREATH = 3, SRC_PLUCK = 4, SRC_KLANG = 5;      // from Pluck on: struck, and then they ring by themselves
 const BANDS_CONTINUOUS = 0, BANDS_SCALE = 1, BANDS_HARMONIC = 2;
 const TABLE_N = 4096, MAX_BANDS = 16, NUM_STRINGS = 32, STRING_LEN = 4096, SUB_BLOCK = 32;
 const MAX_BLOCK = 1024, PLATE_LEVEL = 1.4;                       // longest block process() takes; plate as loud as the dry sound
-const LINES_LEVEL = 0.36, SPEC_LEVEL = 0.36, PLUCK_LEVEL = 1.6;   // about as loud as the built-in samples
+// Klang (FishTank's): the partials of a struck object, from a bell (these) to a harmonic series (1, 2, 3...).
+const KLANG = [1, 1.43, 2.14, 2.76, 3.69, 4.51, 5.83, 6.97, 8.16, 9.42, 11.07, 12.84], MAX_PARTIALS = KLANG.length;
+const LINES_LEVEL = 0.36, SPEC_LEVEL = 0.36, PLUCK_LEVEL = 1.6, KLANG_LEVEL = 0.5;   // about as loud as the built-in samples
 
 class Synth {
   constructor (sr) {
@@ -553,13 +558,20 @@ class Synth {
     for (let i = 0; i < NUM_STRINGS; i++)
       this.str.push({ b: new Float32Array(STRING_LEN), pad: -1, on: false, w: 0, exc: 0, age: 0, D: 100, a: .7, dec: .99, z: 0, amp: 0, e: 0, nz: 0, br: .5 });
     this.wait = new Float64Array(MAX_PADS); this.met = new Uint8Array(MAX_PADS);          // Pluck: samples to the next one, in contact
+    const Q2 = MAX_PADS * MAX_PARTIALS;                           // Klang: a bank of partials per pad
+    this.kph = new Float64Array(Q2); this.kf = new Float32Array(Q2); this.ka = new Float32Array(Q2);     // phase, frequency, level now
+    this.kin = new Float32Array(Q2); this.kn = new Int32Array(Q2); this.kd = new Float32Array(Q2);       // rise per sample and samples left of it, decay
+    this.still = new Int32Array(MAX_PADS);
     this.high = new Float32Array(MAX_PADS); this.low = new Float32Array(MAX_PADS); this.armed = new Uint8Array(MAX_PADS);
   }
   rnd () {                                 // -1..1, xorshift
     let s = this.seed; s ^= s << 13; s ^= s >>> 17; s ^= s << 5; this.seed = s;
     return (s >>> 0) / 4294967295 * 2 - 1;
   }
-  free (k) { for (const s of this.str) if (s.pad === k) { s.on = false; s.pad = -1; } this.met[k] = 0; }
+  free (k) {
+    for (const s of this.str) if (s.pad === k) { s.on = false; s.pad = -1; }
+    this.ka.fill(0, k * MAX_PARTIALS, (k + 1) * MAX_PARTIALS); this.kn.fill(0, k * MAX_PARTIALS, (k + 1) * MAX_PARTIALS); this.met[k] = 0;
+  }
   freq (pd, st) { return Math.max(20, Math.min(this.sr * 0.4, 440 * Math.pow(2, (pd.note - 69 + st) / 12))); }
   // Lines: one oscillator, from pure to reedy, that glides to its pitch.
   lines (k, pd, st, m, fresh) {
@@ -618,25 +630,61 @@ class Synth {
   }
   // Pluck: when does a pad pluck its string? While its circle meets another one, `rate` times per second;
   // with rate 0 once per meeting, when the circles are closest.
-  trigger (k, pd, prox, m) {
+  trigger (k, rate, prox, m) {
     if (prox < 0.001) { this.met[k] = 0; return false; }
     if (!this.met[k]) {                     // they meet
-      this.met[k] = 1; this.wait[k] = pd.rate > 0 ? this.sr / pd.rate : 0; this.high[k] = this.low[k] = prox; this.armed[k] = 1;
-      if (pd.rate > 0 || prox > 0.05) { this.armed[k] = 0; return true; }
+      this.met[k] = 1; this.wait[k] = rate > 0 ? this.sr / rate : 0; this.high[k] = this.low[k] = prox; this.armed[k] = 1; this.still[k] = 0;
+      if (rate > 0 || prox > 0.05) { this.armed[k] = 0; return true; }
       return false;
     }
-    if (pd.rate > 0) {
-      const period = this.sr / pd.rate;
+    if (rate > 0) {
+      const period = this.sr / rate;
       this.wait[k] = Math.min(this.wait[k], period) - m;
       if (this.wait[k] > 0) return false;
       this.wait[k] += period; return true;
     }
     if (this.armed[k]) {
-      if (prox > this.high[k]) this.high[k] = prox;
-      else if (prox < this.high[k] - 0.002) { this.armed[k] = 0; this.low[k] = prox; return true; }
+      if (prox > this.high[k] + 1e-5) { this.high[k] = prox; this.still[k] = 0; }
+      else if (prox < this.high[k] - 0.002 || (this.still[k] += m) > this.sr * 0.15) { this.armed[k] = 0; this.low[k] = prox; return true; }     // they part, or stay there
     } else if (prox < this.low[k]) this.low[k] = prox;
-    else if (prox > this.low[k] + 0.02) { this.armed[k] = 1; this.high[k] = prox; }
+    else if (prox > this.low[k] + 0.02) { this.armed[k] = 1; this.high[k] = prox; this.still[k] = 0; }
     return false;
+  }
+  // Klang: a blow gives each partial its share; every one dies away on its own, the high ones first. Struck again while
+  // it rings, it goes on from where it is (up to 1.5 times one blow): the phase never jumps.
+  ratio (i, h) { return i === 0 ? 1 : KLANG[i] * (1 - h) + (i + 1) * h; }
+  strike (k, pd, st, amp) {
+    const o0 = k * MAX_PARTIALS, f0 = this.freq(pd, st), N = Math.max(2, Math.min(MAX_PARTIALS, Math.round(pd.partials)));
+    const tilt = 1.6 - 0.8 * amp + 0.6 * pd.attack, ring = 0.3 + pd.decay * pd.decay * 9.7;      // softer blow, darker
+    const rise = Math.max(1, Math.round(0.002 * Math.pow(750, pd.attack) * this.sr));
+    let e = 0; for (let i = 0; i < N; i++) e += Math.pow(1 + i, -2 * tilt);
+    const lev = amp * KLANG_LEVEL / Math.sqrt(e);
+    for (let i = 0; i < N; i++) {
+      const b = o0 + i, x = this.ratio(i, pd.harmonic), f = f0 * x; if (f > this.sr * 0.44) { this.kn[b] = 0; continue; }
+      const A = lev * Math.pow(1 + i, -tilt), a = this.ka[b], d = this.kd[b] = 6.9078 * Math.pow(x, 0.8) / (ring * this.sr);
+      if (a < 1e-5) { this.kph[b] = 0; this.kf[b] = f; }
+      const goal = Math.min(Math.sqrt(a * a + A * A), 1.5 * A), left = Math.exp(-d * rise);
+      this.kin[b] = Math.max(0, (goal - a * left) * d / (1 - left)); this.kn[b] = rise;
+    }
+  }
+  klang (k, pd, st, m) {                    // -> the level of the pad's loudest partial, 1 = a full blow
+    const o0 = k * MAX_PARTIALS, f0 = this.freq(pd, st), S = this.sinT, o = this.buf, follow = 1 - Math.exp(-m / (0.035 * this.sr));
+    o.fill(0); let top = 0;
+    for (let i = 0; i < MAX_PARTIALS; i++) {
+      const b = o0 + i; let a = this.ka[b];
+      if (a < 1e-5 && this.kn[b] <= 0) { this.ka[b] = 0; continue; }
+      const f = f0 * this.ratio(i, pd.harmonic), over = f > this.sr * 0.44, g = Math.exp(-this.kd[b] * m), up = Math.min(m, this.kn[b]);
+      this.kf[b] += (Math.min(f, this.sr * 0.44) - this.kf[b]) * follow;       // it follows its circle while it rings
+      const to = over ? 0 : a * g + this.kin[b] * up, da = (to - a) / m, inc = this.kf[b] / this.sr;
+      let ph = this.kph[b]; this.kn[b] -= up; if (over) this.kn[b] = 0;
+      for (let j = 0; j < m; j++) {
+        ph += inc; if (ph >= 1) ph -= 1;
+        const x = ph * TABLE_N, q = x | 0;
+        o[j] += (S[q] + (S[q + 1] - S[q]) * (x - q)) * a; a += da;
+      }
+      this.kph[b] = ph; this.ka[b] = to; if (to > top) top = to;
+    }
+    return Math.min(1, top / KLANG_LEVEL);
   }
   pluck (k, pd, st, amp) {
     let s = this.str[0];
@@ -795,7 +843,7 @@ class Engine {
     for (let i = 0; i < MAX_PADS; i++)
       this.pads.push({ active:false, hx:.5, hy:.5, ha:0, hm:0, x:.5, y:.5, sx:1, sy:1, d:0, prox:0, pg:0, born:1, dying:false, next:null, hold:null,
                        sample:0, t0:0, t1:1, reverse:false, loopXfade:false, muted:false, vol:0.85, pos:-1, env:0, starts:0, gl:0, gr:0,
-                       src:0, note:57, tone:.15, glide:.35, bands:0, shimmer:.2, ringTime:.55, bright:.55, rate:2, level:0 });
+                       src:0, note:57, tone:.15, glide:.35, bands:0, shimmer:.2, ringTime:.55, bright:.55, rate:2, partials:8, harmonic:0, decay:.5, attack:0, blows:0, level:0 });
     this.gain = 0;                        // master start/stop fade (30 ms)
     this.fadeStep = 1 / (0.03 * sr);
     this.envStep = 1 / (0.008 * sr);      // 8 ms fade-in when a pad's sound (re)starts
@@ -887,12 +935,12 @@ class Engine {
       h.prox = h.muted ? 0 : h.d / reach;          // no circle, no sound
     }
   }
-  // A pad with a synthesis source. Its circle is the level, as with samples; a plucked string takes it
-  // when it is plucked and then rings by itself.
+  // A pad with a synthesis source. Its circle is the level, as with samples; a string or a Klang takes it
+  // when it is struck and then rings by itself.
   synthPad (k, pd, L, R, n) {
-    const y = this.synth, p = this.p, lo = p.pitchMin, hi = Math.max(p.pitchMax, lo + 1), pluck = pd.src === SRC_PLUCK;
-    const on = this.playing && pd.active, prox = on ? pd.prox : 0, target = !pluck ? prox : on && !pd.muted ? 1 : 0;
-    if (target === 0 && pd.pg < 1e-5) { pd.pg = pd.level = 0; if (pluck) y.free(k); return; }
+    const y = this.synth, p = this.p, lo = p.pitchMin, hi = Math.max(p.pitchMax, lo + 1), struck = pd.src >= SRC_PLUCK;
+    const on = this.playing && pd.active, prox = on ? pd.prox : 0, target = !struck ? prox : on && !pd.muted ? 1 : 0;
+    if (target === 0 && pd.pg < 1e-5) { pd.pg = pd.level = 0; if (struck) y.free(k); return; }
     const st = quantisePitch(p.grid, p.scale, lo + (1 - pd.y) * (hi - lo), lo, hi, p.centsStep);      // from the circle, as with samples
     const th = Math.max(0, Math.min(1, pd.x)) * Math.PI / 2, tl = Math.cos(th) * pd.vol * 0.5, tr = Math.sin(th) * pd.vol * 0.5;
     if (pd.pg === 0) { pd.gl = tl; pd.gr = tr; }
@@ -902,9 +950,10 @@ class Engine {
     const mono = this.mono, mv = pd.vol * 0.5;
     for (let o = 0; o < n; o += SUB_BLOCK) {
       const m = Math.min(SUB_BLOCK, n - o), v = y.buf;
-      if (pluck) {
-        if (y.trigger(k, pd, prox, m)) { y.pluck(k, pd, st, prox); pd.starts++; }
-        level = Math.max(level, y.strings(k, m));
+      if (struck) {
+        const klang = pd.src === SRC_KLANG;
+        if (y.trigger(k, klang ? pd.blows : pd.rate, prox, m)) { if (klang) y.strike(k, pd, st, prox); else y.pluck(k, pd, st, prox); pd.starts++; }
+        level = Math.max(level, klang ? y.klang(k, pd, st, m) : y.strings(k, m));
       } else if (pd.src === SRC_LINES) y.lines(k, pd, st, m, pg < 1e-5);
       else y.spec(k, pd, st, m, lo, p.scale);
       for (let i = 0; i < m; i++) {
@@ -913,7 +962,7 @@ class Engine {
         const g = v[i] * pg * env * env * (3 - 2 * env); L[o + i] += g * gl; R[o + i] += g * gr; mono[o + i] = g * mv;
       }
     }
-    pd.pg = pg; pd.env = env; pd.gl = gl; pd.gr = gr; pd.level = pluck ? level * pg : pg;
+    pd.pg = pg; pd.env = env; pd.gl = gl; pd.gr = gr; pd.level = struck ? level * pg : pg;
     if (this.plateOn) this.plate.drive(k, pd.hx, pd.hy, mono, n);
   }
   process (L, R, n) {
@@ -1125,6 +1174,7 @@ const SOUND_SRC = [
   ['spectral', 'Spectral', "A cloud of frequencies around the pad's pitch."],
   ['breath',   'Breath',   'Like Spectral, but every band is filtered noise.'],
   ['pluck',    'Pluck',    'A string, plucked while the circles meet.'],
+  ['klang',    'Klang',    'A bell or a piece of metal, struck when the circles meet.'],
 ];
 // One icon per source: on the pad, in its circle and on the buttons of SOUND SOURCE. Strokes in a 16 x 12 box around 0, 0.
 const SRC_ICONS = [
@@ -1133,12 +1183,14 @@ const SRC_ICONS = [
   'M-3 -4.8H3M-7 -1.6H7M-5 1.6H5M-2 4.8H2',                                 // Spectral: rows of frequency
   'M-6.5 .5h.01M-4 -3.5h.01M-3.5 4h.01M-1 -.5h.01M1.5 -4.8h.01M1.5 3.5h.01M4 -1.5h.01M6.8 -4h.01M6 2.5h.01',   // Breath: grains of noise
   'M-7 0L-5.2 -5.5L-2.6 4.5L-.2 -3L2 2L4 -1L5.5 .4H7',                      // Pluck: a vibration that dies away
+  'M-5.5 3C-3.4 1.4 -4.2 -5 0 -5S3.4 1.4 5.5 3ZM-1.2 5.6H1.2',               // Klang: a bell
 ];
 const iconWidth = src => src === 3 ? 2.1 : 1.5;
 const srcIcon = src => `<svg viewBox="-8 -7 16 14" width="19" height="16" fill="none" stroke="currentColor" stroke-width="${iconWidth(src)}" stroke-linecap="round" stroke-linejoin="round"><path d="${SRC_ICONS[src]}"/></svg>`;
 const BANDS = [['cont', 'Continuous'], ['scale', 'Scale notes'], ['harm', 'Harmonic series']];
 const SYNTH = {                        // key: [min, max, default], per pad
   note: [24, 84, 57], tone: [0, 1, .15], glide: [0, 1, .35], bands: [0, 2, 0], shimmer: [0, 1, .2], ringTime: [0, 1, .55], bright: [0, 1, .55], rate: [0, 12, 2],
+  partials: [2, 12, 8], harmonic: [0, 1, 0], decay: [0, 1, .5], attack: [0, 1, 0], blows: [0, 12, 0],
 };
 const SYNTH_DEFAULTS = Object.fromEntries(Object.entries(SYNTH).map(([k, v]) => [k, v[2]]));
 const START_NOTES = [45, 52, 57, 60, 64, 67, 69, 72];      // A minor pentatonic over the eight first pads
@@ -1166,6 +1218,7 @@ const getPad = id => pads.find(p => p.id === id);
 const selectedPads = () => pads.filter(p => p.selected);
 const getSample = id => library.find(s => s.id === id);
 const padNum = p => pads.indexOf(p) + 1;
+const isStruck = p => p.src >= 4;           // Pluck and Klang: they sound by blows
 const hasSound = p => p.src > 0 || !!p.sampleId;
 const synthOf = p => Object.fromEntries(Object.keys(SYNTH).map(k => [k, p[k]]));
 const soundName = p => p.src ? SOUND_SRC[p.src][1] : getSample(p.sampleId) ? getSample(p.sampleId).name : p.pending || '';
@@ -1374,7 +1427,7 @@ async function setPlaying (on) {
   if (on && !(await ensureAudio())) return;
   playing = on;
   post({ type: 'set', key: 'playing', value: on });
-  if (on) pads.forEach(p => { if (hasSound(p) && p.src !== 4) { p.flash = 1; p.ring = 1; } });
+  if (on) pads.forEach(p => { if (hasSound(p) && !isStruck(p)) { p.flash = 1; p.ring = 1; } });
   const b = $('play');
   b.innerHTML = on ? STOP_ICON + 'Stop' : PLAY_ICON + 'Play';
   b.className = 'btn icon ' + (on ? 'stop' : 'play');
@@ -1390,7 +1443,7 @@ function onEngine (m) {
         if (p === sel && p.phase !== a[o + 4]) regionDirty = true;
         p.x = a[o]; p.y = a[o + 1]; p.d = a[o + 2]; p.pg = a[o + 3]; p.phase = a[o + 4]; needDraw = true;
       }
-      if (a[o + 5] !== p.starts) { if (p.starts && hasSound(p)) { p.flash = 1; p.ring = 1; p.hit = p.src === 4 ? pulseSize(p, a[o + 2] / st.settings.reach) : 1; } p.starts = a[o + 5]; needDraw = true; }
+      if (a[o + 5] !== p.starts) { if (p.starts && hasSound(p)) { p.flash = 1; p.ring = 1; p.hit = isStruck(p) ? pulseSize(p, a[o + 2] / st.settings.reach) : 1; } p.starts = a[o + 5]; needDraw = true; }
       p.sx = a[o + 6]; p.sy = a[o + 7];
     }
     if (m.plate) sand.hear(m.plate); else sand.on = false;
@@ -1669,7 +1722,7 @@ function drawIcon (src, x, y, colour, size = 1) {
   ctx.stroke(iconPaths[src]); ctx.restore();
 }
 // While a pad sounds, something leaves its square: each source its own way, as strong as the pad sounds.
-// Pluck has no entry here: its square rings at every pluck (p.ring). p.beat: 0..1, advanced by stepPulses.
+// Pluck and Klang have no entry here: they ring at every blow (p.ring), a square and two circles. p.beat: 0..1, advanced by stepPulses.
 const isSounding = p => playing && hasSound(p) && !p.muted && p.pg > 0.002;
 // How loud a pad is, 0..1: its circle times its Vol. (the default Vol. = 1). Sets the size and the opacity of its pulse;
 // the root keeps the quiet ones visible.
@@ -1678,7 +1731,7 @@ function stepPulses (dt) {
   if (!st.anim) return;
   for (const p of pads) {
     if (!isSounding(p)) { p.lev = 0; continue; }
-    if (p.src === 4) continue;
+    if (isStruck(p)) continue;
     needDraw = true;
     if (p.src === 0) {                       // the level of the sample at its playhead: rises at once, falls in ~150 ms
       const s = getSample(p.sampleId), at = p.t0 + (p.t1 - p.t0) * (p.reverse ? 1 - p.phase : p.phase);
@@ -1759,16 +1812,18 @@ function draw () {
     const sounding = isSounding(p);
     // trigger feedback: ring 1 -> 1.75 over 420 ms (guide §3)
     if (p.ring > 0) {
-      const k = 1 - p.ring, hit = p.src === 4 ? p.hit : 1, s = b * (1 + (p.src === 4 ? 1.5 * hit : 0.75) * k);     // Pluck: as hard as it was plucked
+      const k = 1 - p.ring, hit = isStruck(p) ? p.hit : 1, s = b * (1 + (isStruck(p) ? 1.5 * hit : 0.75) * k);     // Pluck: as hard as it was plucked
       ctx.strokeStyle = col; ctx.globalAlpha = p.ring * (0.15 + 0.65 * hit); ctx.lineWidth = 1 + hit;
-      ctx.strokeRect(x - s / 2, y - s / 2, s, s); ctx.globalAlpha = 1; ctx.lineWidth = 1;
+      if (p.src === 5) for (const q of [k, k - 0.3]) { if (q > 0) { ctx.beginPath(); ctx.arc(x, y, b * (0.7 + 1.1 * hit * q), 0, 2 * Math.PI); ctx.stroke(); } }
+      else ctx.strokeRect(x - s / 2, y - s / 2, s, s);
+      ctx.globalAlpha = 1; ctx.lineWidth = 1;
     }
     ctx.fillStyle = '#fff'; ctx.fillRect(x0, y0, b, b);
     if (hasSound(p)) {
       ctx.fillStyle = col;
       ctx.globalAlpha = p.muted ? 0.15 : 0.35; ctx.fillRect(x0, y0, b, b);
       ctx.globalAlpha = 1;
-      if (p.flash > 0) { ctx.fillStyle = '#fff'; ctx.globalAlpha = p.flash * 0.7 * (p.src === 4 ? p.hit : 1); ctx.fillRect(x0, y0, b, b); ctx.globalAlpha = 1; }
+      if (p.flash > 0) { ctx.fillStyle = '#fff'; ctx.globalAlpha = p.flash * 0.7 * (isStruck(p) ? p.hit : 1); ctx.fillRect(x0, y0, b, b); ctx.globalAlpha = 1; }
       if (st.anim && sounding && !p.src) {                             // red playhead
         ctx.fillStyle = '#ef4444'; ctx.fillRect(Math.round(x0 + p.phase * (b - 1)), y0, 1.5, b);
       }
@@ -2140,7 +2195,7 @@ const forPads = list => list.length === pads.length && list.length > 1 ? 'ALL PA
 const sourcePads = () => { const t = targets(); return t.length ? t : pads; };       // none selected: all of them
 const pctText = v => Math.round(v * 100) + '%';
 const SRC_ROWS = [                     // key, label, sources that use it, step, text, tip
-  ['note',    'Note',       [1, 2, 3, 4], 1,   v => noteName(v), 'What the pad plays at 0 st; the height of its circle goes up and down from there'],
+  ['note',    'Note',       [1, 2, 3, 4, 5], 1,   v => noteName(v), 'What the pad plays at 0 st; the height of its circle goes up and down from there'],
   ['tone',    'Tone',       [1],    0.01, pctText, 'Tone, pure to reedy'],
   ['glide',   'Glide',      [1],    0.01, pctText, 'How slowly the pitch follows the circle, or slides between the notes of the Grid'],
   ['bands',   'Bands',      [2, 3], 1,    null, 'Frequency grid: continuous, the notes of the Scale in SETTINGS, or the harmonic series of the lowest pitch of the range'],
@@ -2148,6 +2203,11 @@ const SRC_ROWS = [                     // key, label, sources that use it, step,
   ['ringTime', 'Ring time',  [4],    0.01, v => (0.25 + v * v * 7).toFixed(1) + ' s', 'How long a string rings'],
   ['bright',  'Brightness', [4],    0.01, pctText, 'Pick brightness'],
   ['rate',    'Repeat',     [4],    0.1,  v => v > 0 ? v.toFixed(1) + ' /s' : 'once', 'Plucks per second while the circles meet. All the way left: once per meeting, when they are closest'],
+  ['partials', 'Partials',  [5],    1,    v => String(v), 'How many partials the object has: few, a pure tone; many, bright metal'],
+  ['harmonic', 'Harmonic',  [5],    0.01, pctText, 'The partials, from a bell (0 %) to a harmonic series, like a string (100 %)'],
+  ['decay',   'Ring time',  [5],    0.01, v => (0.3 + v * v * 9.7).toFixed(1) + ' s', 'How long it rings; the high partials die first'],
+  ['attack',  'Attack',     [5],    0.01, v => { const t = 0.002 * Math.pow(750, v); return t < 0.1 ? Math.round(t * 1000) + ' ms' : t.toFixed(1) + ' s'; }, 'From a hard blow to a sound that swells'],
+  ['blows',   'Repeat',     [5],    0.1,  v => v > 0 ? v.toFixed(1) + ' /s' : 'once', 'Blows per second while the circles meet. All the way left: once per meeting, when they are closest'],
 ];
 const srcRows = SRC_ROWS.map(([key, label, used, step, text, tip]) => {
   const row = document.createElement('div'), [min, max, def] = SYNTH[key]; row.title = tip;

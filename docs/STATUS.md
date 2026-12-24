@@ -13,7 +13,7 @@ The whole app is `web/index.html`. The owner treats it as an experiment: big cha
 
 ## What it is now (branch `plate`)
 - Circle: pan (x), pitch (y), volume (how close another circle is). Square: where the pad drives the plate. Handle: the circle's direction and speed.
-- Sources per pad: Sample, Lines, Spectral, Breath, Pluck. Panel: PAD (Vol., Mute, Lock), SOUND SOURCE with the controls of each source,
+- Sources per pad: Sample, Lines, Spectral, Breath, Pluck, Klang (new, from FishTank). Panel: PAD (Vol., Mute, Lock), SOUND SOURCE with the controls of each source,
   PAD CONTROL, MOTION, PLATE, SAMPLING, SETTINGS & SESSIONS.
 
 - PAD and SOUND SOURCE act on the selected pads, or on all (amber, ALL PADS) when none is selected; Vol. of several pads keeps the mix.
@@ -27,7 +27,10 @@ The whole app is `web/index.html`. The owner treats it as an experiment: big cha
    pan. With the plate, the same drag would change two things at once.
 4. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
 
+5. By ear: Klang, its level against the others, and how it mixes with the plate (two metals at once).
+
 ## Offered, not asked for
+- Klang pads that swap timbre when their circles meet, as FishTank's figures do.
 - A few loose grains all over the field, so that the colour map of the plate always shows whole.
 
 ## Not started

@@ -112,7 +112,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 
 ## Sound sources: synthesis besides samples (Dec 2026, branch `sound-source`)
 - Owner: synthesis in place of samples, as SonicPen, with a copy of its SOUND SOURCE card; samples stay as one more option.
-  The card is Sample | Lines | Spectral | Breath | Pluck, after the PAD card.
+  The card is Sample | Lines | Spectral | Breath | Pluck | Klang, after the PAD card.
 - Samples and synthesis both stay (owner, Dec 2026): a sample is one more sound source among the others.
 - **Per pad** (owner, Dec 2026; SonicPen has one source for the whole score): it changes the selected pads, or all of them when none is
   selected (as Scramble); the badge says which, and when it is every pad the whole card turns amber, with a solid ALL PADS
@@ -131,6 +131,14 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   - Pluck: there every new mark is plucked. Here, while the pad's circle meets another one, Repeat times per second (default 2),
     or once per meeting, at the closest point (Repeat all the way left). The circle's size at that moment is the
     strength, and the string rings on after they part. Mute, Stop and Kill silence it. 32 strings shared by all the pads.
+- **Klang** (owner, Dec 2026), the sixth source, after FishTank (https://github.com/enrike/FishTank): a struck object, a bank of 2-12 partials that die on their own.
+  - From FishTank: the partials (1, 1.43, 2.14, 2.76...), Harmonic between them and 1, 2, 3..., high partials die first, a harder blow is brighter, and
+    the slow swell of its proximity sound, here the Attack knob (2 ms to 1.5 s). Not brought: figures that swap timbre when they collide (an idea for later).
+  - Struck as Pluck is, but once per meeting by default, as in FishTank (Repeat has its own value, `blows`). With still circles that is one blow and silence.
+  - One fixed bank per pad (12 x phase, frequency, level), no voices: a new blow adds to what still rings, up to 1.5 times one blow, without a jump in phase.
+    It follows the height of its circle while it rings (35 ms). About two thirds of the CPU of Spectral.
+  - Once per meeting (also Pluck): it strikes when the circles part or when they have been still for 0.15 s; before, circles that met and stayed never sounded.
+  - Drawn as two round rings per blow; its icon is a bell.
 - One icon per source (owner, Dec 2026, branch `source-icons`: hard to tell which pad had which sound): bars, a sine, rows, grains and a
   dying vibration, drawn from the same paths on the pad (under its number), in the centre of its circle (in place of the
   small red ring; 14 px, made smaller by the owner) and on the buttons of the card. The colour still tells which circle belongs to which pad.
