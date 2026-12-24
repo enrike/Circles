@@ -104,8 +104,8 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   The buttons are 39 px high (icon over name); what each source is went from a line of text to their tooltips.
 - Every sounding pad pulses, each source its own way (owner, Dec 2026, branch `source-pulses`; before, only Pluck did, at every pluck):
   Sample = bars around the square that follow the real level at the playhead (from the stored peaks); Lines = wavy rings, faster
-  the higher it plays; Spectral = rows leaving up and down; Breath = grains; Pluck = its ring, as before. Opacity follows the
-  pad's level, so it fades with the circles. Drawn by the UI only; the engine sends nothing new. Pad animation turns it off.
+  the higher it plays; Spectral = rows leaving up and down; Breath = grains; Pluck = its ring, as before. Size and opacity
+  follow how loud the pad is, its circle times its Vol. (`pulseSize`); Pluck's ring, how hard that pluck was. Drawn by the UI only; the engine sends nothing new. Pad animation turns it off.
 - Not brought: "vivid colour adds grain and reed" (there is no colour that means anything here), PITCH and SPACE (tone filter, echo, reverb).
 - What belongs to samples (Sample menu, Load Sample(s) | delete | delete all, Region, Reverse) shows only on a pad whose source is Sample
   (owner, Dec 2026); also reverse, import sound and sound in the right-click menu. Files dropped on any pad still give it a sample.

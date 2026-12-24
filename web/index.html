@@ -336,7 +336,7 @@
     <li>What a pad sounds like: its <b>Sample</b>, or one of SonicPen's four synthesis sources. The card changes the selected pads;
         with none selected (click on the empty field), all of them. A pad that gets a sample goes back to Sample.</li>
     <li>Every source has its icon, on the buttons of the card, on the pad and in its circle.</li>
-    <li>While a pad sounds, its square shows it, stronger the louder: bars that follow the level of its Sample, waves (Lines, faster the
+    <li>While a pad sounds, its square shows it, bigger and stronger the louder it is (its circle and its Vol.): bars that follow the level of its Sample, waves (Lines, faster the
         higher), rows (Spectral), grains (Breath), or a ring at every pluck.</li>
     <li><b>Note</b>: what a synthesis pad plays at 0 st; the height of its circle goes up and down from there.</li>
     <li><b>Lines</b>: one oscillator. Tone goes from pure to reedy; Glide sets how slowly it follows its circle (with a Grid, how it slides from note to note).</li>
@@ -999,7 +999,7 @@ function createPad (props) {
   const p = { id: nextPadId++, slot: freeSlot(), sampleId: 0, pending: null, hx: .5, hy: .5, ha: 0, hm: 0, x: .5, y: .5, sx: 1, sy: 1,
               volDb: DEFAULT_VOL_DB, reverse: false, muted: false, locked: false, t0: 0, t1: 1,
               src: 0, ...SYNTH_DEFAULTS,
-              d: 0, pg: 0, phase: 0, starts: 0, flash: 0, ring: 0, beat: Math.random(), lev: 0, selected: false, ...props };
+              d: 0, pg: 0, phase: 0, starts: 0, flash: 0, ring: 0, beat: Math.random(), lev: 0, hit: 1, selected: false, ...props };
   pads.push(p);
   pushPad(p, true);
   return p;
@@ -1139,7 +1139,7 @@ function onEngine (m) {
         if (p === sel && p.phase !== a[o + 4]) regionDirty = true;
         p.x = a[o]; p.y = a[o + 1]; p.d = a[o + 2]; p.pg = a[o + 3]; p.phase = a[o + 4]; needDraw = true;
       }
-      if (a[o + 5] !== p.starts) { if (p.starts && hasSound(p)) { p.flash = 1; p.ring = 1; } p.starts = a[o + 5]; needDraw = true; }
+      if (a[o + 5] !== p.starts) { if (p.starts && hasSound(p)) { p.flash = 1; p.ring = 1; p.hit = p.src === 4 ? pulseSize(p, a[o + 2] / st.settings.reach) : 1; } p.starts = a[o + 5]; needDraw = true; }
       p.sx = a[o + 6]; p.sy = a[o + 7];
     }
     meterIn(m.pkL, m.pkR);
@@ -1364,6 +1364,9 @@ function drawIcon (src, x, y, colour) {
 // While a pad sounds, something leaves its square: each source its own way, as strong as the pad sounds.
 // Pluck has no entry here: its square rings at every pluck (p.ring). p.beat: 0..1, advanced by stepPulses.
 const isSounding = p => playing && hasSound(p) && !p.muted && p.pg > 0.002;
+// How loud a pad is, 0..1: its circle times its Vol. (the default Vol. = 1). Sets the size and the opacity of its pulse;
+// the root keeps the quiet ones visible.
+const pulseSize = (p, level) => Math.pow(Math.min(1, level * dbToGain(p.volDb) / dbToGain(DEFAULT_VOL_DB)), 0.7);
 function stepPulses (dt) {
   if (!st.anim) return;
   for (const p of pads) {
@@ -1381,34 +1384,34 @@ function stepPulses (dt) {
   }
 }
 function drawPulse (p, x, y) {
-  const h = BOX / 2, loud = 0.3 + 0.7 * Math.min(1, p.pg), T = 2 * Math.PI;
+  const h = BOX / 2, big = pulseSize(p, p.pg), loud = 0.15 + 0.85 * big, T = 2 * Math.PI;
   ctx.strokeStyle = ctx.fillStyle = colorOf(p); ctx.lineCap = 'round';
   if (p.src === 0) {                         // Sample: bars around the square, a small level meter
     ctx.globalAlpha = loud * 0.9; ctx.lineWidth = 2; ctx.beginPath();
     [0.45, 0.8, 1, 0.65, 0.35].forEach((k, i) => {
-      const o = (i - 2) * 5, a = h + 3, b = a + 12 * k * p.lev;
+      const o = (i - 2) * 5, a = h + 3, b = a + 16 * k * p.lev * big;
       ctx.moveTo(x + o, y - a); ctx.lineTo(x + o, y - b); ctx.moveTo(x - o, y + a); ctx.lineTo(x - o, y + b);
       ctx.moveTo(x + a, y + o); ctx.lineTo(x + b, y + o); ctx.moveTo(x - a, y - o); ctx.lineTo(x - b, y - o);
     });
     ctx.stroke();
   } else if (p.src === 1) {                  // Lines: a wavy ring that opens
     for (const q of [p.beat, (p.beat + 0.5) % 1]) {
-      const rad = h + 2 + 15 * q;
+      const rad = h + 2 + 22 * q * big;
       ctx.globalAlpha = loud * (1 - q); ctx.lineWidth = 1.75; ctx.beginPath();
-      for (let i = 0; i <= 72; i++) { const a = i / 72 * T, d = rad + 2.2 * Math.sin(8 * a); ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
+      for (let i = 0; i <= 72; i++) { const a = i / 72 * T, d = rad + (0.6 + 2.2 * big) * Math.sin(8 * a); ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
       ctx.closePath(); ctx.stroke();
     }
   } else if (p.src === 2) {                  // Spectral: rows that leave upwards and downwards
     ctx.lineWidth = 2;
     for (let i = 0; i < 4; i++) {
-      const q = (p.beat + i / 4) % 1, d = h + 3 + 17 * q, w = h * (1 - 0.75 * q);
+      const q = (p.beat + i / 4) % 1, d = h + 3 + 24 * q * big, w = h * (1 - 0.75 * q);
       ctx.globalAlpha = loud * (1 - q); ctx.beginPath();
       ctx.moveTo(x - w, y - d); ctx.lineTo(x + w, y - d); ctx.moveTo(x - w, y + d); ctx.lineTo(x + w, y + d); ctx.stroke();
     }
   } else if (p.src === 3) {                  // Breath: grains blown away
     for (let i = 0; i < 26; i++) {
-      const q = (p.beat + i * 0.75488) % 1, a = i * 2.39996 + 0.5 * q, d = h + 1 + 18 * q * (0.7 + 0.3 * Math.sin(i * 7.3));
-      ctx.globalAlpha = loud * (1 - q); ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 1.6 - 0.6 * q, 0, T); ctx.fill();
+      const q = (p.beat + i * 0.75488) % 1, a = i * 2.39996 + 0.5 * q, d = h + 1 + 26 * q * big * (0.7 + 0.3 * Math.sin(i * 7.3));
+      ctx.globalAlpha = loud * (1 - q); ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, (0.8 + big) * (1 - 0.4 * q), 0, T); ctx.fill();
     }
   }
   ctx.globalAlpha = 1; ctx.lineWidth = 1; ctx.lineCap = 'butt';
@@ -1448,8 +1451,8 @@ function draw () {
     const sounding = isSounding(p);
     // trigger feedback: ring 1 -> 1.75 over 420 ms (guide §3)
     if (p.ring > 0) {
-      const k = 1 - p.ring, s = b * (1 + 0.75 * k);
-      ctx.strokeStyle = col; ctx.globalAlpha = p.ring * 0.8; ctx.lineWidth = 2;
+      const k = 1 - p.ring, hit = p.src === 4 ? p.hit : 1, s = b * (1 + (p.src === 4 ? 1.5 * hit : 0.75) * k);     // Pluck: as hard as it was plucked
+      ctx.strokeStyle = col; ctx.globalAlpha = p.ring * (0.15 + 0.65 * hit); ctx.lineWidth = 1 + hit;
       ctx.strokeRect(x - s / 2, y - s / 2, s, s); ctx.globalAlpha = 1; ctx.lineWidth = 1;
     }
     ctx.fillStyle = '#fff'; ctx.fillRect(x0, y0, b, b);
@@ -1457,7 +1460,7 @@ function draw () {
       ctx.fillStyle = col;
       ctx.globalAlpha = p.muted ? 0.15 : 0.35; ctx.fillRect(x0, y0, b, b);
       ctx.globalAlpha = 1;
-      if (p.flash > 0) { ctx.fillStyle = '#fff'; ctx.globalAlpha = p.flash * 0.7; ctx.fillRect(x0, y0, b, b); ctx.globalAlpha = 1; }
+      if (p.flash > 0) { ctx.fillStyle = '#fff'; ctx.globalAlpha = p.flash * 0.7 * (p.src === 4 ? p.hit : 1); ctx.fillRect(x0, y0, b, b); ctx.globalAlpha = 1; }
       if (st.anim && sounding && !p.src) {                             // red playhead
         ctx.fillStyle = '#ef4444'; ctx.fillRect(Math.round(x0 + p.phase * (b - 1)), y0, 1.5, b);
       }
