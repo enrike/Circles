@@ -354,7 +354,8 @@
     <li>The PAD card changes the selected pads; with none selected, all of them: as in SOUND SOURCE, its label lights up in amber: ALL PADS. With more than
         one pad, Vol. shows the loudest and moves them all together, keeping the differences (double-click: all to −1.4 dB), and a switch with neither
         side lit means that some are on and some off.</li>
-    <li>The icon on the square and in the centre of its circle is its sound source; the colour tells which circle belongs to which square.</li>
+    <li>The icon on the square and in the centre of its circle is its sound source; the colour tells which circle belongs to which square.
+        A selected pad has a blue frame around its square and a blue ring around the centre of its circle.</li>
     <li>A sounding pad has a green border and pulses, bigger and stronger the louder it is: waves (Lines, faster the higher), rows (Spectral),
         grains (Breath), a ring at every pluck (Pluck), two round ones at every blow (Klang), or bars that follow the level of its Sample, whose red playhead crosses the square once per loop, also while the pad is silent, and from right to left with Reverse.</li>
     <li>Right-click a pad for its menu: mute, copy its sound to another pad, lock, clone, delete, stop all sounds, freeze the circles; with a
@@ -1808,18 +1809,24 @@ function draw () {
   }
   ctx.globalAlpha = 1;
   const mono = getComputedStyle(document.body).getPropertyValue('--mono');
-  // links and circle centres
-  for (const p of pads) {
+  // links and circle centres, the selected ones on top
+  for (let pass = 0; pass < 2; pass++) for (const p of pads) {
+    if (!!p.selected !== (pass === 1)) continue;
     const x = p.hx * W, y = p.hy * H, cx = p.x * W, cy = p.y * H;
     ctx.strokeStyle = colorOf(p); ctx.globalAlpha = .45; ctx.lineWidth = 1;
     ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(cx, cy); ctx.stroke(); ctx.setLineDash([]);
     ctx.globalAlpha = 1;
-    if (gesture && gesture.circle && gesture.held.some(h => h.p === p)) { ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, 11, 0, 2 * Math.PI); ctx.stroke(); ctx.lineWidth = 1; }     // held by hand
+    if (gesture && gesture.circle && gesture.held.some(h => h.p === p)) { ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, 13, 0, 2 * Math.PI); ctx.stroke(); ctx.lineWidth = 1; }     // held by hand
     ctx.beginPath(); ctx.arc(cx, cy, hasSound(p) ? 7 : 4.5, 0, 2 * Math.PI);
     if (hasSound(p)) { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fill(); }
     ctx.globalAlpha = p.muted ? .4 : 1; ctx.stroke();
     if (hasSound(p)) drawIcon(p.src, cx, cy, p.muted ? '#94a3b8' : colorOf(p), 0.62);
     ctx.globalAlpha = 1;
+    if (p.selected) {                                  // the same mark as its square, round
+      const m = (hasSound(p) ? 7 : 4.5) + 3;
+      ctx.strokeStyle = '#2563eb'; ctx.beginPath(); ctx.arc(cx, cy, m, 0, 2 * Math.PI); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, m - 1, 0, 2 * Math.PI); ctx.stroke();
+    }
   }
   if (st.anim) for (const p of pads) if (isSounding(p)) drawPulse(p, p.hx * W, p.hy * H);
   // pads
