@@ -90,6 +90,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 ## Sound sources: synthesis besides samples (Dec 2026, branch `sound-source`)
 - Owner: synthesis in place of samples, as SonicPen, with a copy of its SOUND SOURCE card; samples stay as one more option.
   The card is Sample | Lines | Spectral | Breath | Pluck, after the PAD card.
+- Samples and synthesis both stay (owner, Dec 2026): a sample is one more sound source among the others.
 - **Per pad** (owner, Dec 2026; SonicPen has one source for the whole score): it changes the selected pads, or all of them when none is
   selected (as Scramble); the badge says which. A pad that is given a sample goes back to Sample.
 - **Note** (new, C1..C6, default A3): a sample has its own pitch, an oscillator does not. It is what the pad plays at 0 st; the
@@ -112,7 +113,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - Not brought: "vivid colour adds grain and reed" (there is no colour that means anything here), PITCH and SPACE (tone filter, echo, reverb).
 - What belongs to samples (Sample menu, Load Sample(s) | delete | delete all, Region, Reverse) shows only on a pad whose source is Sample
   (owner, Dec 2026), and in the SOUND SOURCE card, under the buttons, as the controls of every other source (owner, Dec 2026, branch
-  `sample-in-source`; unlike Lauki's PAD card). The PAD card is always Vol., Mute, Lock (Mute and Lock share a line, owner; one per line in Lauki and SpinDrum). Also hidden there: reverse, import sound and sound in the right-click menu. Files dropped on any pad still give it a sample.
+  `sample-in-source`; unlike Lauki's PAD card). The PAD card is always Vol., Mute, Lock (Mute and Lock share a line, owner; one per line in Lauki; SpinDrum has no Lock). Also hidden there: reverse, import sound and sound in the right-click menu. Files dropped on any pad still give it a sample.
 - Levels set so that Lines, Spectral and Breath have the RMS of the built-in samples (about -22 dB at full circle).
 - Sessions: per pad `source`, `note`, `tone`, `glide`, `bands`, `shimmer`, `ringTime`, `bright`, `rate`; without `source` it is a sample, so older
   sessions sound as before. A fresh start and "new session" give Lines (there are no empty pads then).
