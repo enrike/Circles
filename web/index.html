@@ -357,7 +357,7 @@
         Sample, also reverse, import or choose the sound. On a selected pad it acts on the whole selection.</li>
     <li><b>Copy a sound</b>: drag from one pad to another with the right button (<kbd>Ctrl</kbd>+drag on a Mac). The source and all its
         settings are copied (of a sample, also its region, Reverse and Loop crossfade), not the volume or the place. On a selected pad, every selected pad gets it. <kbd>Esc</kbd> cancels.</li>
-    <li>PAD CONTROL: New Pad, Kill (<kbd>Del</kbd>), Clone, Stop All (<kbd>Esc</kbd>), Reset Positions. Up to 32 pads.</li>
+    <li>PAD CONTROL: New Pad (its circle grows little by little, so it comes in softly), Kill (<kbd>Del</kbd>), Clone, Stop All (<kbd>Esc</kbd>), Reset Positions. Up to 32 pads.</li>
     <li><b>Scramble</b> sends the selected pads (or all) to random places of the whole field: <b>Pads</b> moves the squares (the answer of the plate),
         <b>Circles</b> the circles (pitch, pan and volume), <b>All</b> both, each on its own. Locked pads stay.</li>
   </ul>
@@ -774,6 +774,7 @@ class Limiter {
   }
 }
 
+const BIRTH = 0.8;                          // seconds a new circle takes to grow
 class Engine {
   constructor (sr) {
     this.sr = sr; this.synth = new Synth(sr); this.limiter = new Limiter(sr);
@@ -784,7 +785,7 @@ class Engine {
     this.samples = new Map();             // id -> { data: Float32Array (mono), sr }
     this.pads = [];
     for (let i = 0; i < MAX_PADS; i++)
-      this.pads.push({ active:false, hx:.5, hy:.5, ha:0, hm:0, x:.5, y:.5, sx:1, sy:1, d:0, prox:0, pg:0,
+      this.pads.push({ active:false, hx:.5, hy:.5, ha:0, hm:0, x:.5, y:.5, sx:1, sy:1, d:0, prox:0, pg:0, born:1,
                        sample:0, t0:0, t1:1, reverse:false, loopXfade:false, muted:false, vol:0.85, pos:-1, env:0, starts:0, gl:0, gr:0,
                        src:0, note:57, tone:.15, glide:.35, bands:0, shimmer:.2, ringTime:.55, bright:.55, rate:2, level:0 });
     this.gain = 0;                        // master start/stop fade (30 ms)
@@ -802,6 +803,7 @@ class Engine {
     Object.assign(pd, f);
     if ((f.ha !== undefined || f.hm !== undefined) && f.sx === undefined) { pd.sx = 1; pd.sy = 1; }   // a new heading
     if ((f.sample !== undefined && f.sample !== oldSample) || (f.active && !wasActive)) this.restart(pd);
+    if (f.active && !wasActive) pd.born = this.playing ? 0 : 1;      // added while it plays: its circle grows from nothing
     if (pd.src !== oldSrc || pd.active !== wasActive) { this.synth.free(i); pd.env = 0; }
     if (f.reverse !== undefined) pd.env = Math.min(pd.env, 0.0);   // declick the turn
   }
@@ -822,12 +824,14 @@ class Engine {
     }
     // Proximity in units of the field height: the circle's size is the pad's volume.
     const W = UNITS_H * this.aspect, H = UNITS_H, reach = Math.max(1, this.p.reach);
+    for (const h of this.pads) if (h.born < 1) h.born = Math.min(1, h.born + dt / BIRTH);
+    const grown = b => b * b * (3 - 2 * b);
     for (const h of this.pads) {
       if (!h.active) continue;
-      let nearest = reach;
-      for (const o of this.pads)
-        if (o !== h && o.active) nearest = Math.min(nearest, Math.hypot((h.x - o.x) * W, (h.y - o.y) * H));
-      h.d = reach - nearest;                     // the original: diameter = 200 - distance to the nearest circle
+      let d = 0;                                 // the original: diameter = 200 - distance to the nearest circle
+      for (const o of this.pads)                 // a new circle comes in little by little, for itself and for the ones it meets
+        if (o !== h && o.active) d = Math.max(d, (reach - Math.hypot((h.x - o.x) * W, (h.y - o.y) * H)) * grown(Math.min(h.born, o.born)));
+      h.d = d;
       h.prox = h.muted ? 0 : h.d / reach;          // no circle, no sound
     }
   }
