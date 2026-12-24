@@ -4,30 +4,28 @@ Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `
 The whole app is `web/index.html`. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
 
 ## Branches
-- `plate`: the latest, where work goes on. All of `circle-synth` plus the plate, the sand, Mute and Lock in one line, smaller icons in the
-  circles and the help brought up to date.
-- `circle-synth`: the line without the plate, up to the Gain of SAMPLING.
+- `circle-synth`: everything up to 24 Dec 2026, the plate and Klang included (`plate` merged into it, PR 5).
+- `plate`: where work goes on; the same as `circle-synth` right after that merge.
 - `pads`: the default branch, v0.2.0: samples only, pitch and pan on the square. Nothing of the above is merged into it.
 - These three are the only ones left on GitHub (checked 24 Dec 2026); the older branches are gone.
 - Way of working (owner): one commit per change on the working branch, a new branch only for experiments.
 
 ## What it is now (branch `plate`)
 - Circle: pan (x), pitch (y), volume (how close another circle is). Square: where the pad drives the plate. Handle: the circle's direction and speed.
-- Sources per pad: Sample, Lines, Spectral, Breath, Pluck, Klang (new, from FishTank). Panel: PAD (Vol., Mute, Lock), SOUND SOURCE with the controls of each source,
+  A circle can also be dragged by its centre while it travels (C + drag when a square covers it).
+- Sources per pad: Sample, Lines, Spectral, Breath, Pluck, Klang (from FishTank; heard and approved by the owner, 24 Dec 2026). Panel: PAD (Vol., Mute, Lock), SOUND SOURCE with the controls of each source,
   PAD CONTROL, MOTION, PLATE, SAMPLING, SETTINGS & SESSIONS.
 
-- PAD and SOUND SOURCE act on the selected pads, or on all (amber, ALL PADS) when none is selected; Vol. of several pads keeps the mix.
+- PAD and SOUND SOURCE act on the selected pads, or on all (badge ALL PADS in amber) when none is selected; Vol. of several pads keeps the mix.
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-1. Does the plate stay? If so, `plate` goes into `circle-synth`. Its sound was only measured, never judged by ear here.
+1. The plate stays (merged on 24 Dec 2026). Its sound was only measured, never judged by ear here.
 2. By ear: the levels of the sources, the default Reach (200), Pluck's default Repeat (2 per second), and how much a pure tone jumps when it
    falls right on a resonance of the plate (up to ~16 dB).
 3. The anchor, on hold: the circle orbits its square instead of crossing the whole field, so dragging the square moves its zone of pitch and
    pan. With the plate, the same drag would change two things at once.
 4. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
-
-5. By ear: Klang, its level against the others, and how it mixes with the plate (two metals at once).
 
 ## Offered, not asked for
 - Klang pads that swap timbre when their circles meet, as FishTank's figures do.
@@ -47,3 +45,5 @@ the physical size of the field, recompute it at most ~16 times a second, and che
 - In the guide's `main` too: Mute and Lock in one line (PR 34; Lauki has one per line) and full screen (PR 35; not tried in JUCE, Firefox, Safari or
   macOS). Lauki, Slicer, SpinDrum, GrainBox, StockSynth, SonicPen and SHELL
   were told, and asked to change nothing until the owner says so. Asked SonicPen and SHELL whether they already use the V key.
+- In the guide's `main` too: item cards act on the selected items or on all, as here (PR 36). The seven sessions were told: each proposes its change to
+  the owner and waits for the OK. SpinDrum: ALL SPINS in place of NEW SPINS (owner).
