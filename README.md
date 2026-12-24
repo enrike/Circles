@@ -4,7 +4,7 @@
 its own. Where a circle is sets the pitch and the pan of its pad, and how close it comes to another circle sets the volume, so the circles do the
 mixing as they meet and part. It plays by itself and is meant to be played live.
 
-![Circles: the field with the pads, their circles and the sand of the plate on the left; the pad, sound source, motion, plate and sampling panel on the right](docs/screenshot.png)
+![Circles: the field with the pads, their circles and the sand of the plate on the left; the panel on the right, with the pad, its sound source, the motion and the plate](docs/screenshot.png)
 
 It is a new version of Circles, a Python / Mirra app by ixi software, with the user interface of the other ixi audio apps
 ([Lauki](https://github.com/enrike/Lauki), [Slicer](https://github.com/enrike/slicer), [SpinDrum](https://github.com/enrike/spindrum)).
@@ -27,6 +27,10 @@ listen. Nothing else is needed, not even a connection. It is tested in Chromium;
   changes the timbre. The sand on the field gathers where the plate stands still.
 - **Six sound sources**, one per pad: *Sample* (a region of an audio file, looping), *Lines* (an oscillator that glides), *Spectral* (a cloud of
   frequencies), *Breath* (the same, of noise), *Pluck* (a string) and *Klang* (a bell or a piece of metal). Pluck and Klang are struck when the circles meet.
+- **A pad looks as it sounds.** Its shape follows its source and changes with its controls: the wave of a Sample, the figures of FishTank in Klang, a pick that
+  gets sharper with the Brightness of Pluck... Around it, a pulse shows how loud it is.
+- **Rhythm and chaos.** Pluck and Klang can repeat at a tempo of their own, in BPM, and *Sync* makes the pads that have it on count together. *Detune*
+  moves the pitch of any pad at random, up to a semitone, also away from the notes of a scale.
 - **One pad, several or all.** The cards of the panel act on the selected pads, or on all of them when none is selected; their label says which.
 - **Pitch Grid.** Off, Cents, Scale or Harmonic, as in Slicer and Lauki: what the pitch of every circle is rounded to as it moves.
 - **Scramble** sends the squares, the circles or both to random places. Up to 32 pads.
