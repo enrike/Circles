@@ -75,10 +75,11 @@
   .fold[aria-expanded=true] svg { transform:rotate(90deg) }
   .foldhead:hover .fold { color:var(--text) }
   .fold:focus-visible { outline:2px solid var(--blue); outline-offset:2px }
-  #smpBody { display:flex; flex-direction:column; gap:5px }
-  #smpCard.folded { gap:0 }
-  #smpCard.folded #smpBody { display:none }
-  #smpCard.folded .head { margin-bottom:0 }
+  .foldbody { display:flex; flex-direction:column; gap:5px }
+  .folds.folded { gap:0 }
+  .folds.folded .foldbody, .folds:not(.folded) .foldtag { display:none }     /* foldtag: what a closed card tells */
+  .folds.folded .head { margin-bottom:0 }
+  .foldtag { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis }
   .row { display:flex; align-items:center; gap:6px; height:20px }
   .row.menus { height:22px }
   .row.btns { height:24px }
@@ -272,11 +273,11 @@
       <div id="plateSliders" style="display:contents"></div>
     </div>
     <!-- ======================== SAMPLING (as Lauki's) ======================== -->
-    <div class="card" id="smpCard">
-      <div class="head foldhead" id="smpHead" style="gap:8px" title="Click to open or close this card. R samples in both cases"><h3><button class="fold" id="smpFold" aria-controls="smpBody"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 .8 6 4 2 7.2z"/></svg>SAMPLING</button></h3>
+    <div class="card folds" id="smpCard" data-fold="smp">
+      <div class="head foldhead" style="gap:8px" title="Click to open or close this card. R samples in both cases"><h3><button class="fold" aria-controls="smpBody"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 .8 6 4 2 7.2z"/></svg>SAMPLING</button></h3>
         <div style="flex:1"><canvas id="recMeter" title="Level of the source (amber mark = Start at)"></canvas></div>
         <span class="badge" id="recBadge">READY</span></div>
-      <div id="smpBody">
+      <div class="foldbody" id="smpBody">
       <div class="row menus"><label style="width:52px">Source</label><select id="recSource"></select></div>
       <div class="row"><label style="width:52px">Gain</label>
         <input type="range" id="recGain" min="-24" max="24" step="0.1" title="Level of what is recorded, one setting per source (double-click: default). Circles output is recorded at +12 dB, because a pad plays its sample about 12 dB lower: so it comes back as loud as it was">
@@ -289,9 +290,10 @@
       <button class="btn danger" id="recBtn" style="font-size:12px;height:26px">● Sample (R)</button>
       </div>
     </div>
-    <!-- ======================== SETTINGS & SESSIONS ======================== -->
-    <div class="card">
-      <h3>SETTINGS &amp; SESSIONS</h3>
+    <!-- ======================== SESSIONS ======================== -->
+    <div class="card folds" data-fold="sess">
+      <div class="head foldhead" title="Click to open or close this card"><h3><button class="fold" aria-controls="sessBody"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 .8 6 4 2 7.2z"/></svg>SESSIONS</button></h3><span class="spacer"></span><span class="badge foldtag" id="sessTag"></span></div>
+      <div class="foldbody" id="sessBody">
       <div class="stack">
       <div class="row menus">
         <label style="width:auto">Session</label>
@@ -303,14 +305,17 @@
         <button class="btn small" id="sessImport" style="width:50px;height:22px"
                 title="Import Circles JSON session(s): select one or several files">Import</button>
       </div>
-      <div class="row" style="justify-content:space-between;margin-top:4px">
+      <div class="row" style="margin-top:4px">
         <button class="btn small" id="sessNew" style="width:84px"
                 title="Start from scratch: eight pads with Lines together in the middle and default settings (keeps the samples)">new session</button>
-        <button class="btn danger small" id="sessReset" style="width:104px"
-                title="Back to the default settings and pad layout (keeps the samples, the pad sounds and the session list)">reset to default</button>
       </div>
       </div>
-      <div class="sep"></div>
+      </div>
+    </div>
+    <!-- ======================== SETTINGS ======================== -->
+    <div class="card folds" data-fold="set">
+      <div class="head foldhead" title="Click to open or close this card"><h3><button class="fold" aria-controls="setBody"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 .8 6 4 2 7.2z"/></svg>SETTINGS</button></h3><span class="spacer"></span><span class="badge info foldtag" id="setTag" title="Grid"></span></div>
+      <div class="foldbody" id="setBody">
       <div class="stack">
       <div class="row" style="height:16px"><label class="wide">Pitch Range</label>
         <span id="pitchVal" style="font:10px var(--mono);color:var(--text2)"></span></div>
@@ -333,6 +338,12 @@
       </div>
       <div class="sep"></div>
       <div class="row"><label class="wide" title="Playhead and pulses of the pads, and the sand of the plate. Turn off to save CPU on slow computers">Pad animation</label><div class="seg" id="animSeg" style="--on:var(--dark)"></div></div>
+      <div class="sep"></div>
+      <div class="row" style="justify-content:flex-end">
+        <button class="btn danger small" id="sessReset" style="width:104px"
+                title="Back to the default settings and pad layout (keeps the samples, the pad sounds and the session list)">reset to default</button>
+      </div>
+      </div>
     </div>
   </aside>
 </div>
@@ -423,7 +434,7 @@
   </ul>
   <h4>SAMPLING</h4>
   <ul>
-    <li>A click on its title opens or closes the card. Closed, its line still shows the level and the state (READY, WAITING or the time), and
+    <li>Its card opens and closes with a click on its title. Closed, its line still shows the level and the state (READY, WAITING or the time), and
         <kbd>R</kbd> works the same.</li>
     <li>Records a sound into the library. Source: Input (the browser's microphone / audio input, mono), Circles output, or Input +
         Circles output (stereo). The input is never heard through Circles.</li>
@@ -433,8 +444,10 @@
         <b>Sample</b> (<kbd>R</kbd>) starts and stops; recordings stop by themselves after 1 minute and are called rec-001, rec-002…</li>
     <li><b>Into selected</b> off: the recording goes to the next pad you click. On: straight to the selected pad(s).</li>
   </ul>
-  <h4>SETTINGS &amp; SESSIONS, TOP BAR</h4>
+  <h4>SESSIONS, SETTINGS, TOP BAR</h4>
   <ul>
+    <li>SAMPLING, SESSIONS and SETTINGS open and close with a click on their title, and stay as you leave them. Closed, SESSIONS shows the name of the
+        session and SETTINGS the Grid, unless it is off. <b>reset to default</b>, in SETTINGS, brings back the settings and the layout of the pads.</li>
     <li>Sessions save the settings, every pad and the names of their samples as JSON. Missing samples are listed and link by themselves
         when you load a file with that name.</li>
     <li><b>Pitch Range</b> and <b>Grid</b> (Off / Cents / Scale / Harmonic, as in Lauki): what the pitch of every circle is
@@ -1235,6 +1248,7 @@ const $ = id => document.getElementById(id);
 const st = {
   settings: { ...DEFAULTS }, vol: 0.8, bounce: false, freeze: false, guides: true, panel: true, anim: true,
   sessions: [], session: -1,
+  open: { smp: false, sess: false, set: true },     // the cards that fold; kept in the browser, not in the sessions
 };
 let pads = [];                     // [{id, slot, sampleId, pending, hx, hy, x, y, sx, sy, volDb, reverse, muted, locked, t0, t1, loopXfade, ...}]
 let library = [];                  // [{id, name, data (mono), sr, peaks}]
@@ -2186,6 +2200,14 @@ function paintSliders () {                // Chrome has no style for the part of
   document.querySelectorAll('input[type=range]').forEach(i => i.style.setProperty('--p', (i.value - i.min) / (i.max - i.min)));
 }
 document.addEventListener('input', e => { if (e.target.type === 'range') paintSliders(); });
+// Cards that fold: a click on the title line opens or closes them.
+function foldCards () {
+  document.querySelectorAll('[data-fold]').forEach(c => {
+    const on = st.open[c.dataset.fold];
+    c.classList.toggle('folded', !on); c.querySelector('.fold').setAttribute('aria-expanded', on);
+  });
+}
+document.querySelectorAll('[data-fold]').forEach(c => { c.querySelector('.foldhead').onclick = () => { st.open[c.dataset.fold] = !st.open[c.dataset.fold]; foldCards(); dirty = true; }; });
 function confirmButton (b, action) {          // first click: "Sure?" for 3 s, second click confirms
   const text = b.textContent, cls = b.className; let timer = null;
   b.onclick = () => {
@@ -2200,6 +2222,9 @@ function refresh () {
   controls.forEach(f => f());
   $('vol').value = st.vol;
   $('sessDel').disabled = st.session < 0;
+  const ses = st.sessions[st.session], grid = st.settings.grid;      // what the closed cards tell: the session and the grid
+  $('sessTag').textContent = ses ? ses.name.replace(/\.json$/i, '') : st.sessions.length ? 'None selected' : 'No sessions'; $('sessTag').title = ses ? ses.name : '';
+  $('setTag').textContent = grid === 2 ? SCALES[st.settings.scale][1] : PITCH_GRIDS[grid][1]; $('setTag').style.display = grid ? '' : 'none';
   $('panelBtn').innerHTML = PANEL_ICON + (st.panel ? 'Hide Panel' : 'Show Panel');
   $('app').classList.toggle('nopanel', !st.panel);
   refreshPanel();
@@ -2461,7 +2486,7 @@ function setFreeze (v) { st.freeze = v; post({ type: 'set', key: 'freeze', value
 // ---------------------------------------------------------------- SAMPLING
 const SOURCES = ['Input', 'Circles output', 'Input + Circles output'];
 const REC_GAIN = [0, 12.4, 12.4];            // dB per source: a pad plays its sample ~12 dB lower (pan law, headroom, volumes)
-const sampler = { source: 1, gain: [...REC_GAIN], thr: -61, into: false, open: false, state: 'idle', frames: 0, l: -Infinity, r: -Infinity };
+const sampler = { source: 1, gain: [...REC_GAIN], thr: -61, into: false, state: 'idle', frames: 0, l: -Infinity, r: -Infinity };
 let sampChunks = [];
 SOURCES.forEach((s, i) => $('recSource').add(new Option(s, i)));
 function pushSampler () { post({ type: 'samplerSet', f: { source: sampler.source, gain: dbToGain(sampler.gain[sampler.source]), thr: sampler.thr } }); }
@@ -2537,8 +2562,6 @@ function samplerDone (m) {
   sampChunks = []; refreshPanel(); dirty = true;
 }
 $('recBtn').onclick = toggleSampling;
-$('smpHead').onclick = () => { sampler.open = !sampler.open; foldSampling(); dirty = true; };
-function foldSampling () { $('smpCard').classList.toggle('folded', !sampler.open); $('smpFold').setAttribute('aria-expanded', sampler.open); }
 
 // ---------------------------------------------------------------- SETTINGS
 PITCH_GRIDS.forEach(([, name], i) => $('gridMenu').add(new Option(name, i)));
@@ -2809,7 +2832,7 @@ let dirty = false;
 function persist () {
   try {
     localStorage.setItem('circles.pads.state', JSON.stringify({ ...sessionData(), guides: st.guides, panel: st.panel, anim: st.anim,
-      sessions: st.sessions, session: st.session, sampler: { source: sampler.source, gain: sampler.gain, thr: sampler.thr, into: sampler.into, open: sampler.open } }));
+      sessions: st.sessions, session: st.session, sampler: { source: sampler.source, gain: sampler.gain, thr: sampler.thr, into: sampler.into }, open: st.open }));
   } catch {}
   dirty = false;
 }
@@ -2827,11 +2850,12 @@ try {
     applySession(saved, true);
     st.guides = saved.guides !== false; st.panel = saved.panel !== false; st.anim = saved.anim !== false;
     st.sessions = Array.isArray(saved.sessions) ? saved.sessions : []; st.session = saved.session ?? -1;
-    if (saved.sampler) Object.assign(sampler, { source: saved.sampler.source ?? 1, gain: REC_GAIN.map((d, i) => { const g = (saved.sampler.gain || [])[i]; return Number.isFinite(g) ? Math.max(-24, Math.min(24, g)) : d; }), thr: saved.sampler.thr ?? -61, into: !!saved.sampler.into, open: !!saved.sampler.open });
+    if (saved.sampler) Object.assign(sampler, { source: saved.sampler.source ?? 1, gain: REC_GAIN.map((d, i) => { const g = (saved.sampler.gain || [])[i]; return Number.isFinite(g) ? Math.max(-24, Math.min(24, g)) : d; }), thr: saved.sampler.thr ?? -61, into: !!saved.sampler.into });
+    for (const k in st.open) if (saved.open && typeof saved.open[k] === 'boolean') st.open[k] = saved.open[k];
   }
 } catch {}
 $('play').innerHTML = PLAY_ICON + 'Play';
-refreshSessionMenu(); foldSampling(); refreshSampler(); localProximity();
+refreshSessionMenu(); foldCards(); refreshSampler(); localProximity();
 requestAnimationFrame(resize);
 new ResizeObserver(resize).observe($('field'));
 let lastFrame = performance.now();

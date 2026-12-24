@@ -75,6 +75,9 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - SAMPLING folds (owner, Dec 2026): sampling is done now and then and the panel is long. Also tried, a floating card opened from a button of the top bar: it
   covered PAD and SOUND SOURCE, and the bar had no room for the button in narrow windows; the owner chose this one. A click on its title line opens or closes it, with a triangle; closed, the line keeps the meter and the state badge.
   Closed at first, then as it was left (kept in the browser, not in the sessions). R samples in both cases and does not open it.
+- SESSIONS and SETTINGS are two cards, and they fold too (owner, Dec 2026; the guide has them in one). Closed, SESSIONS shows the session's name and SETTINGS
+  the grid when it is not Off, because it changes what sounds. SAMPLING and SESSIONS start closed, SETTINGS open: grid and range are used while playing.
+  "reset to default" went to SETTINGS: it resets the settings and the layout, not the sessions.
 - SAMPLING Gain (owner, Dec 2026, branch `sampling-gain`; the other apps have none): -24..+24 dB, one value per source, before the meter
   and Start at. A pad plays its sample 12.4 dB lower (pan law and headroom -9, pad -1.4, Main Vol -1.9), so each time the output was
   sampled again it came back that much quieter: Circles output and Input + Circles output start at +12.4 dB, Input at 0.
@@ -182,7 +185,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - Pan follows x (`stereo` amount). Grain level is normalised by sqrt(density * size).
 - Region (Start / Len) as in Slicer (guide §3): the field and the heads cover only the region; grains
   wrap inside it. Session key `clip: {start, end}`; reset to default and new session go back to 0..1.
-- SETTINGS & SESSIONS card as in Lauki and Slicer (guide §3): sessions; Pitch Range + Grid;
+- SETTINGS & SESSIONS as in Lauki and Slicer (guide §3; two cards since Dec 2026): sessions; Pitch Range + Grid;
   Background swatch | Hide Guides (G). Background stored in the session as `backgroundColor` (Lauki's key).
 - Pitch grid as in Lauki and Slicer (guide §3, "Pitch grid"): Off / Cents / Scale / Harmonic, same
   scales and ids, same ruler and lines (G), Pitch min / max (-36..+36, default ±12). Adaptation: the
