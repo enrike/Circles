@@ -27,8 +27,8 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   own place sets its pan.
 - Each square has a handle (a dot on a stalk) that sets its circle's velocity, the local version of the
   original's "offset from the centre": direction = angle, speed = 0.6 x (length - 20) units/s, length
-  20..100 units (20 = on the ring = still), times the global Speed. Default handles reproduce the
-  original start (away from the centre, 0.3 x offset). Moving a handle resets the bounce direction.
+  20..100 units (20 = on the ring = still), times the global Speed. Until Dec 2026 the default handles reproduced
+  the original start (away from the centre, 0.3 x offset); now only sessions saved without handles do. Moving a handle resets the bounce direction.
 - Global Reach (MOTION, 40..600 units, default 200 as the original): diameter = reach - nearest distance,
   volume = d / reach.
 - Circle size (reach - distance to the nearest circle) = pad volume: `gain = vol(dB) * d / reach`, smoothed
@@ -43,7 +43,8 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - PAD card as Lauki's, adapted: sample menu, Load Sample(s) | delete | delete all, Region (Start / End) per
   pad with Full (as Lauki's trim), Vol. -60..+6 dB (default -1.4), Reverse /
   Mute / Lock. No Loop and no Retrigger (always looping). Right-click menu: see `guide-sync` below.
-- New Pad: its circle starts still, the handle at zero (owner, Dec 2026; before, a random slow speed). The eight start pads still move.
+- Every circle starts still, the handle at zero (owner, Dec 2026): New Pad (before, a random slow speed) and the start pads, also after
+  "new session" and "reset to default" (before, the original's start). Their handles point away from the centre.
 - PAD CONTROL: New Pad, Kill (Del), Clone, Stop All (Esc), Scramble, Reset Positions (locked pads stay).
   Up to 32 pads. Empty pads (dashed) take the last sample chosen when clicked; a loaded or sampled
   sound is armed for the next pad clicked.

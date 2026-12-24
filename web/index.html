@@ -327,8 +327,8 @@
      The <b>handle</b>, the dot on a stalk around the square, sends its circle travelling.</p>
   <h4>GET STARTED</h4>
   <ul>
-    <li>Press <b>Play</b>, or click on the field the first time. The pads start with synthesised sounds.</li>
-    <li>Drag a handle: its direction is where the circle goes, and the farther the dot from the square, the faster. On the
+    <li>Press <b>Play</b>, or click on the field the first time. The pads start with synthesised sounds and their circles still.</li>
+    <li>Drag a handle to set its circle moving: its direction is where the circle goes, and the farther the dot from the square, the faster. On the
         square's edge the circle stays still. Sideways it moves across the stereo field; up or down it changes pitch.</li>
     <li>Drag a square around the field and hear the plate change. It is easiest to notice with Pluck or Breath and a high <b>Amount</b> in PLATE.</li>
     <li>Choose another sound for the pad in <b>SOUND SOURCE</b>.</li>
@@ -346,7 +346,7 @@
         Sample, also reverse, import or choose the sound. On a selected pad it acts on the whole selection.</li>
     <li><b>Copy a sound</b>: drag from one pad to another with the right button (<kbd>Ctrl</kbd>+drag on a Mac). The source and all its
         settings are copied (of a sample, also its region, Reverse and Loop crossfade), not the volume or the place. On a selected pad, every selected pad gets it. <kbd>Esc</kbd> cancels.</li>
-    <li>PAD CONTROL: New Pad (its circle stays still until you pull its handle), Kill (<kbd>Del</kbd>), Clone, Stop All (<kbd>Esc</kbd>), Scramble, Reset Positions. Up to 32 pads.</li>
+    <li>PAD CONTROL: New Pad, Kill (<kbd>Del</kbd>), Clone, Stop All (<kbd>Esc</kbd>), Scramble, Reset Positions. Up to 32 pads.</li>
   </ul>
   <h4>SOUND SOURCE</h4>
   <ul>
@@ -1124,11 +1124,13 @@ function clusterPos (k, aspect) {    // the original's start: 4 per row around t
   const row = Math.floor(k / cols), col = k % cols;
   return [0.5 + ((col - 1.5) * PAD_GAP) / W, 0.5 + ((row - 0.5) * PAD_GAP) / UNITS_H];
 }
-// Default heading: away from the centre, as fast as the original's square at that place (0.3 * offset / s).
+// Handles of a session older than them: away from the centre, as fast as the original's square at that place (0.3 * offset / s).
 function clusterHandle (hx, hy, aspect) {
   const dx = (hx - 0.5) * UNITS_H * aspect, dy = (hy - 0.5) * UNITS_H;
   return { ha: Math.atan2(dy, dx), hm: Math.min(HANDLE_MAX, Math.hypot(dx, dy) * 0.5) };
 }
+// The start pads: still, the handle at zero but already pointing away from the centre.
+const startHandle = (hx, hy, aspect) => ({ ...clusterHandle(hx, hy, aspect), hm: 0 });
 function freeSlot () { for (let s = 0; s < MAX_PADS; s++) if (!pads.some(p => p.slot === s)) return s; return -1; }
 function createPad (props) {
   if (pads.length >= MAX_PADS) { toast('Up to ' + MAX_PADS + ' pads'); return null; }
@@ -1202,7 +1204,7 @@ function defaultPads () {
   pads = []; nextPadId = 1;
   for (let k = 0; k < 8; k++) {
     const [hx, hy] = clusterPos(k, view.aspect), s = library[k % Math.max(1, library.length)];
-    createPad({ hx, hy, x: hx, y: hy, ...clusterHandle(hx, hy, view.aspect), sampleId: s ? s.id : 0, src: 1, note: START_NOTES[k] });
+    createPad({ hx, hy, x: hx, y: hy, ...startHandle(hx, hy, view.aspect), sampleId: s ? s.id : 0, src: 1, note: START_NOTES[k] });
   }
   primaryId = pads[0].id; pads[0].selected = true;
 }
@@ -2445,14 +2447,14 @@ async function importSessions (files) {
 confirmButton($('sessNew'), () => {             // Lauki: empty pads and default settings; the library stays
   st.settings = { ...DEFAULTS }; st.bounce = false; st.freeze = false;
   pads.forEach(p => post({ type: 'pad', i: p.slot, f: { active: false } })); pads = []; nextPadId = 1;
-  for (let k = 0; k < 8; k++) { const [hx, hy] = clusterPos(k, view.aspect); createPad({ hx, hy, x: hx, y: hy, ...clusterHandle(hx, hy, view.aspect), src: 1, note: START_NOTES[k] }); }
+  for (let k = 0; k < 8; k++) { const [hx, hy] = clusterPos(k, view.aspect); createPad({ hx, hy, x: hx, y: hy, ...startHandle(hx, hy, view.aspect), src: 1, note: START_NOTES[k] }); }
   lastSound = { src: 1, ...SYNTH_DEFAULTS };
   primaryId = pads[0].id; pads[0].selected = true;
   st.session = -1; refreshSessionMenu(); pushAll(); localProximity(); toast('New session: every pad plays Lines'); dirty = true;
 });
 confirmButton($('sessReset'), () => {           // parameters, settings and pad layout back; sounds and samples stay
   st.settings = { ...DEFAULTS }; st.bounce = false; st.freeze = false;
-  pads.forEach((p, k) => { const [hx, hy] = clusterPos(k, view.aspect); padField(p, { hx, hy, x: hx, y: hy, sx: 1, sy: 1, ...clusterHandle(hx, hy, view.aspect), volDb: DEFAULT_VOL_DB, reverse: false, loopXfade: false, muted: false }); p.locked = false; });
+  pads.forEach((p, k) => { const [hx, hy] = clusterPos(k, view.aspect); padField(p, { hx, hy, x: hx, y: hy, sx: 1, sy: 1, ...startHandle(hx, hy, view.aspect), volDb: DEFAULT_VOL_DB, reverse: false, loopXfade: false, muted: false }); p.locked = false; });
   refresh(); pushAll(); if (!ac) localProximity(); toast('Settings and pad layout back to default');
 });
 
