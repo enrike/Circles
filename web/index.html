@@ -83,6 +83,7 @@
   .folds.folded .head { margin-bottom:0 }
   .foldtag { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis }
   .row { display:flex; align-items:center; gap:6px; height:20px }
+  .row:has(> input[type=range]) + .row:has(> input[type=range]) { margin-top:-4px }     /* sliders in a row: 1 px apart, not 5 */
   .row.menus { height:22px }
   .row.btns { height:24px }
   .row label { font-size:11px; color:var(--text2); width:44px; flex:none }

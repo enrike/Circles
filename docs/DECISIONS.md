@@ -277,6 +277,9 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   of the modes a square there wakes, red (low) to violet (high), eight colours with the same area each. It does not change with Size.
 - 32 pads: 9 % of a core without it, 16 % with it (Node, one thread).
 
+## Sliders closer together (trial, Dec 2026)
+Two slider rows in a row are 21 px apart instead of 25 (20 px rows, 1 px gap); the other gaps of a card stay at 5 px. Owner's request; to the guide if they like it.
+
 ## Background image (trial, Dec 2026)
 Owner's idea for every app, tried first here; the guide comes after the owner's judgement. UI only, nothing in the sound.
 - SETTINGS, Image: Load Image / its name, × to remove; Amount (35 % at first, so that pads and guides read well) over the background colour; Fit: Stretch
