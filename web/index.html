@@ -316,43 +316,49 @@
 <div id="help"><div class="box">
   <h2>Circles</h2>
   <h4>THE IDEA</h4>
-  <p>Every square is a <b>pad</b> that holds a sound: a looping sample, as in Lauki, or synthesis, as in SonicPen. Its circle sets how it sounds.</p>
-  <p>The <b>circle</b> travels as in the original Circles, and the sound goes with it: left ↔ right = stereo pan (−1 to +1),
-     bottom ↔ top = pitch (the Pitch Range, ±12 semitones by default). The small <b>handle</b> on a stalk around each square sets
-     its circle's direction and speed: the farther the dot from the square, the faster; on the square's edge the circle stays still.
-     A circle grows when another circle comes within <b>Reach</b>, and <b>its size is the pad's volume</b>: with no circle there is
-     no sound. All pads loop all the time; the circles do the mixing.</p>
+  <p>Every square is a <b>pad</b> that holds a sound: synthesis, as in SonicPen, or a looping sample, as in Lauki. Each pad has a
+     <b>circle</b> that travels on its own, as in the original Circles. The circle says <b>what sounds</b>:</p>
+  <ul>
+    <li>left ↔ right = stereo pan (−1 to +1); bottom ↔ top = pitch (the Pitch Range, ±12 semitones by default);</li>
+    <li>it grows when another circle comes within <b>Reach</b>, and <b>its size is the pad's volume</b>: with no other circle near,
+        there is no sound. The circles do the mixing.</li>
+  </ul>
+  <p>The square says <b>where it sounds</b>: the field is a plate that resonates, and every place answers in its own way (see PLATE).
+     The <b>handle</b>, the dot on a stalk around the square, sends its circle travelling.</p>
   <h4>GET STARTED</h4>
   <ul>
-    <li>Press <b>Play</b> (or click anywhere on the field). The pads start with synthesised sounds; <b>Sample</b> in SOUND SOURCE gives them the built-in samples.</li>
-    <li>Drag a square's handle to send its circle travelling: sideways it moves across the stereo field, up or down it changes pitch.
-        Moving the square itself does not change the sound.</li>
-    <li>Load your own sounds with <b>Load Sample(s)</b> (on a pad whose SOUND SOURCE is Sample) or by dropping files on any pad. Dropped on a pad, the first file goes
-        to that pad (or to the selection it is part of). Otherwise one file goes to the selected pad(s) and to the next pad you click; several files go, in order, to the pads that have no sample.</li>
+    <li>Press <b>Play</b>, or click on the field the first time. The pads start with synthesised sounds.</li>
+    <li>Drag a handle: its direction is where the circle goes, and the farther the dot from the square, the faster. On the
+        square's edge the circle stays still. Sideways it moves across the stereo field; up or down it changes pitch.</li>
+    <li>Drag a square around the field and hear the plate change. It is easiest to notice with Pluck or Breath and a high <b>Amount</b> in PLATE.</li>
+    <li>Choose another sound for the pad in <b>SOUND SOURCE</b>.</li>
   </ul>
   <h4>PADS</h4>
   <ul>
     <li>Click a pad to select it; <kbd>Shift</kbd>/<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+click adds or removes; drag on empty space to box-select.
         Changes in the PAD and SOUND SOURCE cards apply to every selected pad; selected pads move together.</li>
-    <li>A pad without a sample takes the last sample you chose when you click it.</li>
-    <li>A sounding pad has a green border and a red playhead that crosses it once per loop; it flashes when its sound starts.</li>
-    <li><b>Region</b>: the part of the sample the pad loops. Drag its handles or the band; a click outside the band brings the
-        nearest edge there; <b>Full</b> or a double-click resets it. <b>Vol.</b> −60 to +6 dB,
-        then scaled by its circle. <b>Reverse</b>, <b>Mute</b>, <b>Lock</b> (cannot be moved).</li>
-    <li>Right-click a pad for its menu: mute, reverse, import or choose its sound, copy it to another pad, lock, clone, delete,
-        stop all sounds, freeze the circles. On a selected pad it acts on the whole selection.</li>
-    <li><b>Copy a sound</b>: drag from one pad to another with the right button (<kbd>Ctrl</kbd>+drag on a Mac). The sample, its region
-        and Reverse are copied. On a selected pad, every selected pad gets it. <kbd>Esc</kbd> cancels.</li>
+    <li><b>Vol.</b> −60 to +6 dB, then scaled by its circle. <b>Mute</b> silences the pad while its circle goes on.
+        <b>Lock</b>: the pad cannot be moved.</li>
+    <li>The icon on the square and in the centre of its circle is its sound source; the colour tells which circle belongs to which square.</li>
+    <li>A sounding pad has a green border and pulses, bigger and stronger the louder it is: waves (Lines, faster the higher), rows (Spectral),
+        grains (Breath), a ring at every pluck (Pluck), or bars that follow the level of its Sample, whose red playhead crosses the square once per loop.</li>
+    <li>Right-click a pad for its menu: mute, copy its sound to another pad, lock, clone, delete, stop all sounds, freeze the circles; with a
+        Sample, also reverse, import or choose the sound. On a selected pad it acts on the whole selection.</li>
+    <li><b>Copy a sound</b>: drag from one pad to another with the right button (<kbd>Ctrl</kbd>+drag on a Mac). The source and all its
+        settings are copied (of a sample, also its region and Reverse), not the volume or the place. On a selected pad, every selected pad gets it. <kbd>Esc</kbd> cancels.</li>
     <li>PAD CONTROL: New Pad, Kill (<kbd>Del</kbd>), Clone, Stop All (<kbd>Esc</kbd>), Scramble, Reset Positions. Up to 32 pads.</li>
   </ul>
   <h4>SOUND SOURCE</h4>
   <ul>
-    <li>What a pad sounds like: its <b>Sample</b>, or one of SonicPen's four synthesis sources. The card changes the selected pads;
-        with none selected (click on the empty field), all of them. A pad that gets a sample goes back to Sample.</li>
-    <li>Every source has its icon, on the buttons of the card, on the pad and in its circle.</li>
-    <li>While a pad sounds, its square shows it, bigger and stronger the louder it is (its circle and its Vol.): bars that follow the level of its Sample, waves (Lines, faster the
-        higher), rows (Spectral), grains (Breath), or a ring at every pluck.</li>
-    <li><b>Note</b>: what a synthesis pad plays at 0 st; the height of its circle goes up and down from there.</li>
+    <li>What a pad sounds like: a <b>Sample</b>, or one of SonicPen's four synthesis sources. The card shows the controls of the source chosen.
+        It changes the selected pads; with none selected (click on the empty field), the source and the synthesis controls change all of them.</li>
+    <li><b>Sample</b>: choose one in the menu, or <b>Load Sample(s)</b> to add your own; <b>delete</b> takes the one shown out of the library, <b>delete all</b> empties it.
+        <b>Region</b> is the part that loops: drag its handles or the band; a click outside the band brings the nearest edge there;
+        <b>Full</b> or a double-click resets it. <b>Reverse</b> plays it backwards.</li>
+    <li>You can also drop audio files on the window. On a pad, the first file goes to that pad (or to the selection it is part of), whatever its source, and the pad
+        changes to Sample. Otherwise one file goes to the selected pad(s) and to the next pad you click; several files go, in order, to the pads that have no sample.</li>
+    <li>A Sample pad that is empty (dashed) takes the last sample you chose when you click it.</li>
+    <li><b>Note</b> (the four synthesis sources): what the pad plays at 0 st; the height of its circle goes up and down from there.</li>
     <li><b>Lines</b>: one oscillator. Tone goes from pure to reedy; Glide sets how slowly it follows its circle (with a Grid, how it slides from note to note).</li>
     <li><b>Spectral</b>: a cloud of up to 16 frequency bands around the circle's pitch: continuous, the notes of the Scale chosen in SETTINGS, or the
         harmonic series of the lowest pitch of the range. Shimmer makes them breathe. <b>Breath</b>: the same, but every band is noise.</li>
@@ -362,18 +368,24 @@
   <h4>MOTION</h4>
   <ul>
     <li>Drag a square's handle around it to aim its circle; pull it out for speed, push it to the square's edge to stop it.</li>
-    <li><b>PLATE</b>: the field is a plate that resonates. The circle says what sounds (pitch, pan, volume); the place of the square, how
-        the plate answers. The sand gathers where the plate stands still; its
-        colour is what a square wakes there, from low resonances (red) to high ones (violet). <b>Amount</b> off: no effect.</li>
     <li><b>Speed</b> of every circle; <b>Reach</b>: how close two circles must be to grow (the original: 200, with the field 600 high).
         A pad with no circle is silent.</li>
     <li>Circles leave on one side and come back on the other, or bounce on the edges (<kbd>Space</kbd>). <kbd>F</kbd> freezes them.</li>
+  </ul>
+  <h4>PLATE</h4>
+  <ul>
+    <li>All the pads sound through one plate, as if each square struck it at its place. Every place wakes some of its resonances
+        and leaves others still, so moving a square changes the timbre of its pad, whatever its source.</li>
+    <li><b>Amount</b>: from off (the dry sound) to 100% (only the plate). <b>Size</b>: small and high, or large and low; the value is its
+        lowest resonance. <b>Ring</b>: how long it goes on ringing, also after a pad falls silent. Stop silences it.</li>
+    <li>The faint sand on the field gathers where the plate stands still at that moment, so it moves with what sounds. Its colour does not
+        change: it tells what a square wakes at that place, from mostly low resonances (red) to higher ones (violet).</li>
   </ul>
   <h4>SAMPLING</h4>
   <ul>
     <li>Records a sound into the library. Source: Input (the browser's microphone / audio input, mono), Circles output, or Input +
         Circles output (stereo). The input is never heard through Circles.</li>
-    <li><b>Gain</b>: the level of the recording, one setting per source. Circles output starts at +12 dB, so that a pad plays the
+    <li><b>Gain</b>: the level of the recording, one setting per source. Circles output starts at +12.4 dB, so that a pad plays the
         recording about as loud as what you sampled.</li>
     <li><b>Start at</b> (off all the way left) waits until the source reaches that level, keeping ~10 ms before it.
         <b>Sample</b> (<kbd>R</kbd>) starts and stops; recordings stop by themselves after 1 minute and are called rec-001, rec-002…</li>
@@ -384,7 +396,8 @@
     <li>Sessions save the settings, every pad and the names of their samples as JSON. Missing samples are listed and link by themselves
         when you load a file with that name.</li>
     <li><b>Pitch Range</b> and <b>Grid</b> (Off / Cents / Scale / Harmonic, as in Lauki): what the pitch of every circle is
-        rounded to as it moves; Off = it glides. <b>Background</b>, <b>Guides</b> (<kbd>G</kbd>), <b>Loop crossfade</b>, <b>Pad animation</b>.</li>
+        rounded to as it moves; Off = it glides. <b>Background</b>, <b>Guides</b> (<kbd>G</kbd>), <b>Loop crossfade</b> (samples),
+        <b>Pad animation</b> (pulses, playhead and sand; off saves CPU).</li>
     <li>Meters in dBFS with peak hold (click to reset); <b>Rec WAV</b> records the output to a 24-bit stereo WAV in the
         browser's downloads. The ixi logo opens www.ixi-audio.net.</li>
   </ul>
@@ -393,7 +406,7 @@
      <kbd>H</kbd> / <kbd>?</kbd> help · <kbd>Esc</kbd> close help or menu / stop all · right-click pad menu ·
      right-drag copy a sound</p>
   <p class="about">Circles · ixi audio · www.ixi-audio.net — free software under the GPL-3.0-or-later.
-     Based on Circles, a Python / Mirra app by ixi software, and on Lauki.</p>
+     Based on Circles, a Python / Mirra app by ixi software, and on Lauki; synthesis from SonicPen.</p>
 </div></div>
 
 <input type="file" id="fileSample" accept="audio/*,.wav,.aif,.aiff,.flac,.ogg,.mp3,.WAV,.AIF,.AIFF,.FLAC,.OGG,.MP3" multiple hidden>
