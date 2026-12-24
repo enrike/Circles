@@ -277,6 +277,18 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   of the modes a square there wakes, red (low) to violet (high), eight colours with the same area each. It does not change with Size.
 - 32 pads: 9 % of a core without it, 16 % with it (Node, one thread).
 
+## Presets (Dec 2026)
+The four of the guide (§5 "Presets"): `presets/1 Calm.json`, `2 Rhythm.json`, `3 Melody.json`, `4 Extreme.json`, and the same four inside the page
+(`<script id="presets">`, checked to be equal). Only synthetic sources, so they sound with nothing loaded.
+- *Calm*: slow Lines, a Breath and a Spectral that come and go, and two Klangs that ring long. *Rhythm*: Pluck and Klang with Sync at 120 BPM and its
+  multiples and fractions (240, 180, 90, 60, 30), in a small pitch range and a wide Reach so that the pulse holds. *Melody*: Plucks that climb and fall along the major
+  pentatonic over two low Lines. *Extreme*: 18 fast pads, all the sources, up to 100 ct of Detune, 5 octaves and the plate at 85 %.
+- 70 s of each through the engine: peaks from -7.9 to -3.6 dBFS. Extreme is about 5 to 7 dB louder than the others, on purpose.
+- A file without `samples` is a preset: the library, the sample and region of each pad and the **background image** stay. A new pad takes the last sample, for when
+  its source is changed to Sample. The guide did not say what to do with the image: proposed there.
+- The state keeps the names of the removed presets (`removedPresets`) and the name of the selected session, no longer its number.
+- Picking the selected session again reloads it, as in the guide. A `<select>` tells nothing then, so while its list is open it has nothing selected.
+
 ## A ring for what still sounds (Dec 2026)
 A Pluck or Klang goes on sounding after its circle has gone (up to 10 s, and with a slow Attack it is loudest then), which looked like a fault. A 1 px ring in
 the pad's colour, at the place of its circle, shows it: as wide as the sound is loud (reach / 2 * level^0.7, never less than 11 px), it shrinks and fades with it.

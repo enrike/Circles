@@ -477,6 +477,8 @@
     <li><b>Image</b>: a picture of yours behind the field: a score, a graphic score, a map or a photo to play over. PNG, JPG or WebP, from the button or dropped on the window. <b>Amount</b> mixes it with the background
         colour. <b>Stretch</b> fits it to the field, so every pad stays on the same point of the image whatever the window; <b>Crop</b> keeps its proportions.
         <b>×</b> removes it. It changes nothing in the sound. The sessions carry a small copy of it.</li>
+    <li><b>Presets</b>: the Session menu comes with four, <b>1 Calm</b>, <b>2 Rhythm</b>, <b>3 Melody</b> and <b>4 Extreme</b>, to start from. They bring their pads and settings, and leave your
+        samples and your background image as they are. Pick one again to go back to it; Save writes your version to a new file. <b>×</b> takes one off the list for good.</li>
     <li>Meters in dBFS with peak hold (click to reset); <b>Rec WAV</b> records the output to a 24-bit stereo WAV in the
         browser's downloads. The ixi logo opens www.ixi-audio.net.</li>
     <li><b>Full Screen</b> (<kbd>V</kbd> or <kbd>F11</kbd>) leaves only the field; the mouse, the right-click menu and the keys go on working.
@@ -494,6 +496,13 @@
 <input type="file" id="fileImage" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>
 <input type="file" id="fileSession" accept=".json,.JSON,application/json" multiple hidden>
 
+<!-- The presets: the four files of presets/, the same (guide, "Presets") -->
+<script type="application/json" id="presets">
+[{"name":"1 Calm.json","data":{"app":"Circles","schema":2,"mode":"pads","version":"0.2.0","settings":{"speed":0.8,"reach":225,"pitchMin":-12,"pitchMax":12,"grid":"scale","scale":"minpenta","plate":0.35,"plateSize":0.75,"plateRing":0.75},"backgroundColor":"#ffffff","vol":0.8,"bounce":true,"freeze":false,"pads":[{"source":"lines","note":45,"tone":0.1,"glide":0.8,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":0,"hx":0.18,"hy":0.7,"ha":-0.4363,"hm":45,"x":0.4,"y":0.62,"sx":1,"sy":1,"volDb":0,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"lines","note":57,"tone":0.05,"glide":0.85,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":6,"hx":0.78,"hy":0.3,"ha":2.618,"hm":38,"x":0.62,"y":0.42,"sx":1,"sy":1,"volDb":-3,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"breath","note":57,"tone":0.15,"glide":0.35,"bands":"scale","shimmer":0.3,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":0,"hx":0.5,"hy":0.14,"ha":1.1345,"hm":42,"x":0.55,"y":0.28,"sx":1,"sy":1,"volDb":-5,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"spectral","note":45,"tone":0.15,"glide":0.35,"bands":"harm","shimmer":0.15,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":0,"hx":0.32,"hy":0.36,"ha":0.3491,"hm":34,"x":0.34,"y":0.45,"sx":1,"sy":1,"volDb":-4,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":45,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":6,"harmonic":0.3,"decay":0.9,"attack":0.3,"blows":0,"sync":0,"detune":0,"hx":0.66,"hy":0.76,"ha":-1.9199,"hm":60,"x":0.52,"y":0.7,"sx":1,"sy":1,"volDb":0,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":57,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":5,"harmonic":0.6,"decay":0.95,"attack":0.1,"blows":0,"sync":0,"detune":0,"hx":0.86,"hy":0.58,"ha":3.4034,"hm":72,"x":0.7,"y":0.6,"sx":1,"sy":1,"volDb":-2,"reverse":false,"loopXfade":false,"muted":false,"locked":false}]}},
+{"name":"2 Rhythm.json","data":{"app":"Circles","schema":2,"mode":"pads","version":"0.2.0","settings":{"speed":0.5,"reach":460,"pitchMin":-5,"pitchMax":7,"grid":"scale","scale":"minpenta","plate":0.4,"plateSize":0.4,"plateRing":0.25},"backgroundColor":"#ffffff","vol":0.8,"bounce":true,"freeze":false,"pads":[{"source":"pluck","note":33,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.35,"bright":0.4,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":1,"detune":0,"hx":0.3,"hy":0.74,"ha":0.2618,"hm":36,"x":0.44,"y":0.52,"sx":1,"sy":1,"volDb":0,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":33,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":4,"harmonic":0,"decay":0.3,"attack":0,"blows":1,"sync":1,"detune":0,"hx":0.52,"hy":0.86,"ha":-1.3963,"hm":24,"x":0.5,"y":0.6,"sx":1,"sy":1,"volDb":-1.4,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"pluck","note":45,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.3,"bright":0.75,"rate":4,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":1,"detune":0,"hx":0.7,"hy":0.66,"ha":3.4907,"hm":48,"x":0.56,"y":0.45,"sx":1,"sy":1,"volDb":-4,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":81,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":12,"harmonic":0,"decay":0.12,"attack":0,"blows":4,"sync":1,"detune":0,"hx":0.84,"hy":0.26,"ha":2.0944,"hm":42,"x":0.66,"y":0.34,"sx":1,"sy":1,"volDb":-10,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":69,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":6,"harmonic":1,"decay":0.3,"attack":0,"blows":3,"sync":1,"detune":0,"hx":0.62,"hy":0.16,"ha":1.0472,"hm":54,"x":0.48,"y":0.36,"sx":1,"sy":1,"volDb":-7,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"pluck","note":57,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.45,"bright":0.55,"rate":1.5,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":1,"detune":0,"hx":0.16,"hy":0.3,"ha":-0.3491,"hm":50,"x":0.36,"y":0.4,"sx":1,"sy":1,"volDb":-5,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":57,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":9,"harmonic":0,"decay":0.2,"attack":0,"blows":0.5,"sync":1,"detune":0,"hx":0.36,"hy":0.18,"ha":-1.0472,"hm":40,"x":0.4,"y":0.62,"sx":1,"sy":1,"volDb":-6,"reverse":false,"loopXfade":false,"muted":false,"locked":false}]}},
+{"name":"3 Melody.json","data":{"app":"Circles","schema":2,"mode":"pads","version":"0.2.0","settings":{"speed":2.2,"reach":260,"pitchMin":-12,"pitchMax":12,"grid":"scale","scale":"penta","plate":0.3,"plateSize":0.35,"plateRing":0.5},"backgroundColor":"#ffffff","vol":0.8,"bounce":true,"freeze":false,"pads":[{"source":"pluck","note":60,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.5,"bright":0.6,"rate":3,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":1,"detune":0,"hx":0.42,"hy":0.86,"ha":-1.5708,"hm":72,"x":0.44,"y":0.7,"sx":1,"sy":1,"volDb":-1.4,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"pluck","note":60,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.45,"rate":3,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":1,"detune":0,"hx":0.56,"hy":0.12,"ha":1.5708,"hm":54,"x":0.54,"y":0.25,"sx":1,"sy":1,"volDb":-3,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"pluck","note":72,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.4,"bright":0.7,"rate":1.5,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":1,"detune":0,"hx":0.72,"hy":0.8,"ha":-1.5708,"hm":80,"x":0.62,"y":0.6,"sx":1,"sy":1,"volDb":-5,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":60,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":6,"harmonic":1,"decay":0.6,"attack":0,"blows":0.75,"sync":1,"detune":0,"hx":0.24,"hy":0.26,"ha":1.5708,"hm":34,"x":0.36,"y":0.4,"sx":1,"sy":1,"volDb":-4,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"lines","note":48,"tone":0.2,"glide":0.25,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":0,"hx":0.14,"hy":0.62,"ha":-1.5708,"hm":22,"x":0.48,"y":0.5,"sx":1,"sy":1,"volDb":-6,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"lines","note":60,"tone":0.08,"glide":0.3,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":0,"hx":0.88,"hy":0.4,"ha":1.5708,"hm":16,"x":0.68,"y":0.35,"sx":1,"sy":1,"volDb":-9,"reverse":false,"loopXfade":false,"muted":false,"locked":false}]}},
+{"name":"4 Extreme.json","data":{"app":"Circles","schema":2,"mode":"pads","version":"0.2.0","settings":{"speed":2.8,"reach":170,"pitchMin":-30,"pitchMax":30,"grid":"off","scale":"minpenta","plate":0.85,"plateSize":0.85,"plateRing":0.85},"backgroundColor":"#ffffff","vol":0.8,"bounce":false,"freeze":false,"pads":[{"source":"lines","note":24,"tone":0.8944520928405468,"glide":0.28162185534910383,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":63,"hx":0.453,"hy":0.338,"ha":2.5656,"hm":53,"x":0.045,"y":0.86,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"spectral","note":36,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.8941058450816692,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":36,"hx":0.688,"hy":0.191,"ha":5.2011,"hm":46,"x":0.38,"y":0.588,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"breath","note":57,"tone":0.15,"glide":0.35,"bands":"scale","shimmer":0.8852386155562655,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":44,"hx":0.548,"hy":0.482,"ha":5.0091,"hm":26,"x":0.235,"y":0.308,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"pluck","note":24,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.7211289926996125,"bright":0.7056176133945666,"rate":9.17,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":52,"hx":0.398,"hy":0.833,"ha":3.8397,"hm":78,"x":0.522,"y":0.097,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":69,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":12,"harmonic":0.8005254621619943,"decay":0.5020097896466077,"attack":0.1020197660205978,"blows":1.26,"sync":0,"detune":100,"hx":0.895,"hy":0.317,"ha":5.9516,"hm":65,"x":0.167,"y":0.8,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":81,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":12,"harmonic":0.6792116000685895,"decay":0.5565536469484464,"attack":0.34122529287879605,"blows":11.2,"sync":0,"detune":68,"hx":0.792,"hy":0.372,"ha":4.1888,"hm":77,"x":0.874,"y":0.001,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"lines","note":81,"tone":0.8217808148925104,"glide":0.35077949210572035,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":88,"hx":0.434,"hy":0.768,"ha":0.2967,"hm":28,"x":0.508,"y":0.226,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"spectral","note":57,"tone":0.15,"glide":0.35,"bands":"harm","shimmer":0.6393878629614542,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":69,"hx":0.391,"hy":0.476,"ha":1.0996,"hm":57,"x":0.106,"y":0.379,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"breath","note":81,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.8131553904214666,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":65,"hx":0.935,"hy":0.736,"ha":5.4105,"hm":61,"x":0.565,"y":0.37,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"pluck","note":36,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.2305623353601258,"bright":0.9479388991128368,"rate":5.64,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":78,"hx":0.907,"hy":0.56,"ha":0.9948,"hm":78,"x":0.91,"y":0.147,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":81,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":12,"harmonic":0.7574427480611218,"decay":0.43818666429174447,"attack":0.3447238579135034,"blows":1.01,"sync":0,"detune":48,"hx":0.485,"hy":0.508,"ha":5.0091,"hm":73,"x":0.231,"y":0.1,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":24,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":12,"harmonic":0.4929349019624921,"decay":0.7298280985233505,"attack":0.0690582182579945,"blows":6.44,"sync":0,"detune":99,"hx":0.089,"hy":0.549,"ha":1.9897,"hm":60,"x":0.296,"y":0.808,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"lines","note":36,"tone":0.8235215049346544,"glide":0.629667183677511,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":66,"hx":0.293,"hy":0.498,"ha":1.885,"hm":52,"x":0.623,"y":0.459,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"spectral","note":69,"tone":0.15,"glide":0.35,"bands":"scale","shimmer":0.678931677191952,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":70,"hx":0.497,"hy":0.552,"ha":2.3562,"hm":31,"x":0.214,"y":0.773,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"breath","note":57,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.6943014726481873,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":47,"hx":0.871,"hy":0.409,"ha":5.236,"hm":65,"x":0.164,"y":0.838,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"pluck","note":36,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.011127943550761764,"bright":0.9352552216198552,"rate":9.82,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":82,"hx":0.868,"hy":0.665,"ha":3.2289,"hm":49,"x":0.562,"y":0.422,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":24,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":12,"harmonic":0.2484184034394186,"decay":0.31767462441589434,"attack":0.14709289024914282,"blows":11.98,"sync":0,"detune":93,"hx":0.75,"hy":0.488,"ha":5.3058,"hm":79,"x":0.615,"y":0.008,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":69,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":12,"harmonic":0.4650419542868817,"decay":0.8720879897345266,"attack":0.3330534103946078,"blows":0,"sync":0,"detune":36,"hx":0.473,"hy":0.228,"ha":6.2483,"hm":42,"x":0.566,"y":0.604,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false}]}}]
+</script>
 <script id="pitchgrid">
 'use strict';
 const PITCH_GRIDS = [['off', 'Off'], ['cents', 'Cents'], ['scale', 'Scale'], ['harmonic', 'Harmonic']];
@@ -2968,42 +2977,61 @@ function synthFrom (q) {                // older sessions have no source: their 
   o.note = Math.round(o.note); o.bands = Math.max(0, b);
   return o;
 }
-function applySession (d, quiet) {
+function applySession (d, quiet, preset) {
   const s = { ...(d.settings || {}) };
   const gi = PITCH_GRIDS.findIndex(([id]) => id === s.grid), si = SCALES.findIndex(([id]) => id === s.scale);
   if (!('plate' in s)) s.plate = 0;                         // saved before the plate existed
   s.grid = gi >= 0 ? gi : GRID_OFF; s.scale = si >= 0 ? si : DEFAULT_SCALE;
   if (/^#[0-9a-f]{6}$/i.test(d.backgroundColor || '')) s.background = d.backgroundColor.toLowerCase();
   st.settings = { ...DEFAULTS, ...Object.fromEntries(Object.entries(s).filter(([k]) => k in DEFAULTS)) };
-  setImage(d.image || null);
+  const keeps = !('samples' in d);                          // a preset carries no samples nor image: the user's stay
+  if (!keeps || d.image) setImage(d.image || null);
   if (typeof d.vol === 'number') st.vol = d.vol;
   st.bounce = !!d.bounce; st.freeze = !!d.freeze;
   const missing = new Set();
   if (Array.isArray(d.pads)) {
     pads.forEach(p => post({ type: 'pad', i: p.slot, f: { active: false } }));
-    pads = []; nextPadId = 1;
+    const before = pads; pads = []; nextPadId = 1;
     for (const q of d.pads.slice(0, MAX_PADS)) {
-      const item = q.sample ? library.find(x => x.name === q.sample) : null;
+      const own = keeps && !('sample' in q) ? before[pads.length] || {} : null;       // each pad keeps its sample and region; a new one takes the last sample
+      const item = own ? getSample(own.sampleId) || getSample(lastSampleId) || library[0] : q.sample ? library.find(x => x.name === q.sample) : null;
       if (q.sample && !item) missing.add(q.sample);
       createPad({ ...synthFrom(q), hx: q.hx, hy: q.hy, ...(typeof q.hm === 'number' ? { ha: q.ha || 0, hm: q.hm } : clusterHandle(q.hx, q.hy, view.aspect)), x: q.x ?? q.hx, y: q.y ?? q.hy, sx: q.sx || 1, sy: q.sy || 1, volDb: q.volDb ?? DEFAULT_VOL_DB,
                   reverse: !!q.reverse, loopXfade: !!(q.loopXfade ?? s.loopXfade), muted: !!q.muted, locked: !!q.locked,
-                  t0: Array.isArray(q.trim) ? q.trim[0] : 0, t1: Array.isArray(q.trim) ? q.trim[1] : 1,
-                  sampleId: item ? item.id : 0, pending: item ? null : q.sample || null });
+                  t0: Array.isArray(q.trim) ? q.trim[0] : own ? own.t0 ?? 0 : 0, t1: Array.isArray(q.trim) ? q.trim[1] : own ? own.t1 ?? 1 : 1,
+                  sampleId: item ? item.id : 0, pending: item ? null : own ? own.pending || null : q.sample || null });
     }
     primaryId = pads[0] ? pads[0].id : -1; if (pads[0]) pads[0].selected = true;
   } else if (!quiet) toast('A session of the granular version: only its settings were applied');
   refresh(); pushAll(); if (!ac) localProximity();
-  if (!quiet) toast('Session loaded · ' + pads.length + ' pads' + (missing.size ? ' · missing: ' + [...missing].join(', ') + ' (they link when you load them)' : ''));
+  if (preset) toast('Preset "' + preset + '" loaded · ' + pads.length + ' pads' + (pads.some(p => !p.src && !p.sampleId) ? '. Load a sample to hear it all' : ''));
+  else if (!quiet) toast('Session loaded · ' + pads.length + ' pads' + (missing.size ? ' · missing: ' + [...missing].join(', ') + ' (they link when you load them)' : ''));
   dirty = true;
 }
+// Presets (guide, "Presets"): four sessions inside the page. The state keeps only the names of the ones taken off the list, never the presets.
+const PRESETS = JSON.parse($('presets').textContent).map(({ name, data }) => ({ name, data, preset: true }));
+let removedPresets = [];
+const niceName = n => n.replace(/\.json$/i, '');
+function withPresets (list) { return [...PRESETS.filter(p => !removedPresets.includes(p.name) && !list.some(s => s.name === p.name)), ...list]; }     // a file of the user with the same name wins
+function pickSession (i) { st.session = i; const s = st.sessions[i]; if (s) applySession(s.data, false, s.preset && niceName(s.name)); refreshSessionMenu(); dirty = true; }
 function refreshSessionMenu () {
   const m = $('sessionMenu'); m.innerHTML = '';
   m.add(new Option(st.sessions.length ? 'None selected' : 'No sessions', -1));
-  st.sessions.forEach((s, i) => m.add(new Option(s.name, i)));
+  st.sessions.forEach((s, i) => m.add(new Option(niceName(s.name), i)));
   m.value = st.session; refresh();
 }
-$('sessionMenu').onchange = e => { st.session = +e.target.value; if (st.session >= 0) applySession(st.sessions[st.session].data); refresh(); dirty = true; };
-$('sessDel').onclick = () => { if (st.session < 0) return; st.sessions.splice(st.session, 1); st.session = -1; refreshSessionMenu(); dirty = true; };
+$('sessionMenu').onchange = e => pickSession(+e.target.value);
+// A menu tells nothing when the entry it already shows is picked: while it is open it shows none, so that picking it again reloads it.
+$('sessionMenu').addEventListener('pointerdown', () => { if (st.session >= 0) { $('sessionMenu').selectedIndex = -1; menuOpened = performance.now(); } });
+let menuOpened = 0;
+const menuClosed = () => { const m = $('sessionMenu'); if (m.selectedIndex < 0 && performance.now() - menuOpened > 250) m.value = st.session; };
+window.addEventListener('pointermove', menuClosed); $('sessionMenu').addEventListener('blur', menuClosed); $('sessionMenu').addEventListener('keyup', menuClosed);
+$('sessDel').onclick = () => {
+  const s = st.sessions[st.session]; if (!s) return;
+  if (PRESETS.some(p => p.name === s.name)) removedPresets.push(s.name);
+  st.sessions.splice(st.session, 1); st.session = -1; refreshSessionMenu(); dirty = true;
+  if (s.preset) toast('Removed the preset "' + niceName(s.name) + '" from the list');
+};
 $('sessSave').onclick = () => {
   const data = sessionData(), p = primary(), sname = p && p.src ? soundName(p).toLowerCase() : p && getSample(p.sampleId) ? getSample(p.sampleId).name : library[0] ? library[0].name : 'none';
   const name = 'circles-' + sname.replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '_') + '-' + stamp() + '.json';
@@ -3015,7 +3043,7 @@ $('fileSession').onchange = e => { importSessions([...e.target.files]); e.target
 async function importSessions (files) {
   const bad = []; let first = -1;
   for (const f of files) {
-    try { const d = JSON.parse(await f.text()); if (d.app && d.app !== 'Circles') throw 0; st.sessions.push({ name: f.name, data: d }); if (first < 0) first = st.sessions.length - 1; }
+    try { const d = JSON.parse(await f.text()); if (d.app && d.app !== 'Circles') throw 0; st.sessions = st.sessions.filter(s => !(s.preset && s.name === f.name)); st.sessions.push({ name: f.name, data: d }); if (first < 0) first = st.sessions.length - 1; }
     catch { bad.push(f.name); }
   }
   if (first >= 0) { st.session = first; applySession(st.sessions[first].data); }
@@ -3073,7 +3101,7 @@ let dirty = false;
 function persist () {
   try {
     localStorage.setItem('circles.pads.state', JSON.stringify({ ...lightImage(sessionData()), guides: st.guides, panel: st.panel, anim: st.anim, sand: st.sand,
-      sessions: st.sessions.map(s => s.data.image ? { ...s, data: lightImage(s.data) } : s), session: st.session, sampler: { source: sampler.source, gain: sampler.gain, thr: sampler.thr, into: sampler.into }, open: st.open }));
+      sessions: st.sessions.filter(s => !s.preset).map(s => s.data.image ? { ...s, data: lightImage(s.data) } : s), session: st.sessions[st.session] ? st.sessions[st.session].name : null, removedPresets, sampler: { source: sampler.source, gain: sampler.gain, thr: sampler.thr, into: sampler.into }, open: st.open }));
   } catch {}
   keepImages(); dirty = false;
 }
@@ -3085,13 +3113,16 @@ builtInSounds().forEach(addToLibrary);
 lastSampleId = library[0].id;
 resize();
 defaultPads();
+st.sessions = withPresets([]);
 try {
   const saved = JSON.parse(localStorage.getItem('circles.pads.state') || 'null');
   if (saved && saved.app === 'Circles' && Array.isArray(saved.pads)) {
     const kept = storedImages(); for (const d of [saved, ...(saved.sessions || []).map(s => s.data)]) if (d && d.image) d.image.data = kept[d.image.id];
     applySession(saved, true);
     st.guides = saved.guides !== false; st.panel = saved.panel !== false; st.anim = saved.anim !== false; st.sand = saved.sand !== false;
-    st.sessions = Array.isArray(saved.sessions) ? saved.sessions : []; st.session = saved.session ?? -1;
+    const mine = Array.isArray(saved.sessions) ? saved.sessions : [], sel = typeof saved.session === 'number' ? (mine[saved.session] || {}).name : saved.session;      // a number: before the presets
+    if (Array.isArray(saved.removedPresets)) removedPresets = saved.removedPresets.filter(n => typeof n === 'string');
+    st.sessions = withPresets(mine); st.session = st.sessions.findLastIndex(s => s.name === sel);
     if (saved.sampler) Object.assign(sampler, { source: saved.sampler.source ?? 1, gain: REC_GAIN.map((d, i) => { const g = (saved.sampler.gain || [])[i]; return Number.isFinite(g) ? Math.max(-24, Math.min(24, g)) : d; }), thr: saved.sampler.thr ?? -61, into: !!saved.sampler.into });
     for (const k in st.open) if (saved.open && typeof saved.open[k] === 'boolean') st.open[k] = saved.open[k];
   }

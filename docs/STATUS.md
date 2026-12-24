@@ -3,7 +3,10 @@
 Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `docs/DECISIONS.md` (the why of everything), then this.
 The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it to others: keep them up to date. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
 
+Guide: 4f567a4 (the guide commit this app is up to date with).
+
 ## Branches
+- `session-presets`: the four presets, to be heard by the owner before the merge.
 - `main`: the main branch (owner, 24 Dec 2026), as in the other apps. Changes reach it by pull request from `plate`, when the owner says so.
 - `plate`: where work goes on.
 - `pads` (the main branch before) and `circle-synth`: all their work is in `main`; the owner can delete them.
@@ -14,6 +17,7 @@ The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it
   A circle can also be dragged by its centre while it travels (C + drag when a square covers it).
 - Sources per pad: Sample, Lines, Spectral, Breath, Pluck, Klang (from FishTank; heard and approved by the owner, 24 Dec 2026). Panel: PAD (Vol., Mute, Lock), SOUND SOURCE with the controls of each source,
   PAD CONTROL, MOTION, PLATE, SAMPLING, SESSIONS, SETTINGS (these three fold).
+- Four presets in the Session menu (Calm, Rhythm, Melody, Extreme), also in `presets/`.
 - Pluck and Klang: a thin ring where the circle was, while they still sound.
 - Background image behind the field (SETTINGS, Image): in the guide, and the other apps were told (24 Dec 2026).
 - Per pad: Detune (random pitch), a shape that tells its sound, its colour in the PAD card. PLATE has a Sand switch. Detune heard and approved by the owner (24 Dec 2026).

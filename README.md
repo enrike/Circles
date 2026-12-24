@@ -38,6 +38,7 @@ listen. Nothing else is needed, not even a connection. It is tested in Chromium;
 - **Scramble** sends the squares, the circles or both to random places. Up to 32 pads.
 - **Sampling** records an audio input, the output of Circles or both into a new sample (up to 1 minute). **Rec WAV** records what you hear.
 - **Sessions** store every pad, the settings, the background image and the names of the samples as JSON files.
+- **Presets.** Four sessions to start from: Calm, Rhythm, Melody and Extreme. They keep your samples and your background image.
 - **Full screen** (V) leaves only the field.
 
 ![Circles with a graphic score as the background image: the circles travel over its staves, curves and blots](docs/background.png)
@@ -49,6 +50,7 @@ Press **Help** in the app for the full description of every control and the shor
 | File | Contents |
 |------|----------|
 | `web/index.html` | The whole app. The audio engine is an AudioWorklet with no page code and with fixed pools, so that it can be ported to C++ as it is |
+| `presets/` | The four presets as files, the same that are inside the page |
 | `docs/STATUS.md` | Where things stand and what is pending (read first) |
 | `docs/DECISIONS.md` | Why everything is as it is |
 
