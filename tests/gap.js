@@ -1,0 +1,6 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:1250},deviceScaleFactor:2});await p.goto('file:///home/user/circles/web/index.html');await p.waitForTimeout(300);
+const css=process.argv[2];
+const meas=()=>p.evaluate(()=>{const o={};for(let s=0;s<6;s++){pads.forEach(q=>padField(q,{src:s}));refreshPanel();refresh();const y=[...document.querySelectorAll('#panel .row, aside .row')].filter(r=>r.offsetParent&&r.querySelector(':scope > input[type=range]')).map(r=>[r.querySelector('label').textContent,Math.round(r.getBoundingClientRect().top)]);o[SOUND_SRC[s][1]]=y.map((v,i)=>v[0]+(i?' +'+(v[1]-y[i-1][1]):'')).join(', ')}o.height=document.querySelector('aside').scrollHeight;return o});
+console.log(await meas());await p.evaluate(()=>{pads.forEach(q=>padField(q,{src:5}));refreshPanel()});await p.locator('aside').screenshot({path:'/tmp/claude-0/s/383313038043/scratchpad/g0.png'});
+if(css)await p.addStyleTag({content:css});console.log(await meas());await p.evaluate(()=>{pads.forEach(q=>padField(q,{src:5}));refreshPanel()});await p.locator('aside').screenshot({path:'/tmp/claude-0/s/383313038043/scratchpad/g1.png'});
+await p.evaluate(async()=>{});await b.close()})()

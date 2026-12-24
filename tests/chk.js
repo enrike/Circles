@@ -1,0 +1,14 @@
+const l=require('./lib.js'),{src,notes}=l.load(),old=l.load('/tmp/claude-0/s/383313038043/scratchpad/old.html');const ok=(n,c,x='')=>console.log(c?'[ok]':'[FAIL]',n,x);
+const what=process.argv[2];
+if(/^\d$/.test(what)){const s=+what,A=l.make(src),O=l.make(old.src),D=l.make(src.replace('this.limiter.run(L, R, n);','0;'));
+ for(const [n,plate,move] of [[8,.5,0],[8,.5,1],[8,0,0],[16,.5,1]]){const c={s,n,plate,move},[a,ar]=l.run(A,notes,c),[o]=l.run(O,notes,c),[d]=l.run(D,notes,c);
+  const N=143,di=l.dist(d.slice(0,-N),a.slice(N));const pk=Math.max(l.peak(a),l.peak(ar));
+  ok(`${l.names[s]} ${n} plate ${plate}${move?' moving':''}`,pk<=.8901&&a.every(Number.isFinite),`peak ${l.db(pk)}, output stage ${di.map(x=>x.toFixed(1)).join('/')} %, rms ${l.db(l.rms(o))} -> ${l.db(l.rms(a))}`)}}
+else{ for(const sr of [44100,48000,96000]){const E=l.make(src,sr),e=new E(sr),N=e.limiter.N,L=new Float32Array(128),R=new Float32Array(128);let m=0,out=[],inp=[];
+  for(let b=0;b<sr*3/128;b++){for(let i=0;i<128;i++){const t=(b*128+i)/sr,a=t<1?.5:t<2?3:.5;L[i]=a*Math.sin(2*Math.PI*200*t);R[i]=L[i]*.5;inp.push(L[i])}e.limiter.run(L,R,128);for(const v of L){m=Math.max(m,Math.abs(v));out.push(v)}}
+  let exact=true;for(let i=N;i<sr*.9;i++)if(Math.abs(out[i]-inp[i-N+1])>1e-6)exact=false;ok(sr+' loud step stays under -1 dBFS',m<=.8901,m.toFixed(4));ok(sr+' quiet: untouched, N-1 late',exact);ok(sr+' recovers',Math.max(...out.slice(-sr/10|0))>.45)}
+ const E=l.make(src),e=new E(48000);let t0;const [a]=l.run(E,notes,{s:1,skip:0,blocks:1200,each:(x,b)=>{if(b==700)x.playing=false;if(b==1100)t0=x}});let last=0;a.forEach((v,i)=>{if(v)last=i});ok('stop: silent after fade + 3 ms',last/128-700<14,((last-700*128)/48).toFixed(1)+' ms');
+ let j=0;for(let i=700*128-200;i<last+2;i++)j=Math.max(j,Math.abs(a[i]-a[i-1]));let j0=0;for(let i=500*128;i<690*128;i++)j0=Math.max(j0,Math.abs(a[i]-a[i-1]));ok('no click at the stop',j<=j0*1.1);
+ // sampling the output again and again (one pad, plate off, centre): with the Gain of 12.4 dB the level must hold
+ {const S=l.sample;let d=S.slice(0,48000*2),lv=[];for(let q=0;q<5;q++){const x=new E(48000);x.p.plate=0;x.p.vol=.8;x.samples.set(1,{data:d,sr:48000});for(const i of [0,1])x.setPad(i,{active:true,sample:1,x:.5,y:.5,hx:.5,hy:.5,vol:Math.pow(10,-1.4/20)*(i?0:1)});x.freeze=true;x.playing=true;const L=new Float32Array(128),R=new Float32Array(128),o=[];for(let b=0;b<1500;b++){x.process(L,R,128);if(b>=700&&o.length<96000)o.push(...L)}lv.push(l.rms(Float32Array.from(o)));d=Float32Array.from(o).map(v=>v*Math.pow(10,12.4/20))}ok('sampled 4 times over, within 1 dB',Math.abs(20*Math.log10(lv[4]/lv[0]))<1,lv.map(l.db).join(' '))}
+ {const O=l.make(old.src),cpu=C=>{const t=process.hrtime.bigint();l.run(C,notes,{s:1,n:16,blocks:3750});return Number(process.hrtime.bigint()-t)/1e8};cpu(E);cpu(O);console.log('CPU 16 pads, % of a core: old',cpu(O).toFixed(1),'new',cpu(E).toFixed(1))}}

@@ -1,0 +1,1 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1100,height:700},deviceScaleFactor:1});await p.goto('file:///home/user/enrike/fishtank/index.html');await p.waitForTimeout(500);await p.mouse.click(549,418);await p.waitForTimeout(3500);await p.screenshot({path:__dirname+'/ft.png'});await b.close()})()

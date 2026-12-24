@@ -1,0 +1,14 @@
+const {chromium}=require('playwright');(async()=>{const O=process.argv[2],b=await chromium.launch(),p=await b.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:2}),er=[];p.on('console',m=>m.type()=='error'&&er.push(m.text()));p.on('pageerror',e=>er.push(''+e));const ok=(n,c,x='')=>console.log(c?'[ok]':'[FAIL]',n,x),W=t=>p.waitForTimeout(t);
+await p.goto('file:///home/user/circles/web/index.html');await W(300);
+await p.evaluate(()=>{pads.forEach(q=>q.selected=false);while(pads.length<18)createPad({hx:.5,hy:.5,x:.5,y:.5,src:1});
+ const V=[[{src:0},{src:0,t0:.5,t1:.8},{src:0,reverse:true}],[{src:1,tone:0},{src:1,tone:.5},{src:1,tone:1}],[{src:2,bands:0},{src:2,bands:1},{src:2,bands:2}],[{src:3,shimmer:0},{src:3,shimmer:.5},{src:3,shimmer:1}],[{src:4,bright:0},{src:4,bright:.55,sync:1,rate:2},{src:4,bright:1,sync:1,rate:2}],[{src:5,partials:4,harmonic:1},{src:5,partials:6,harmonic:0,blows:2,sync:1},{src:5,partials:9,harmonic:1,blows:1,sync:1}]];
+ pads.forEach((q,i)=>{const c=i/3|0,r=i%3,x=.12+c*.15,y=.25+r*.25;if(!V[c][r].src)setPadSample(q,library[Math.min(r,library.length-1)].id);padField(q,{...V[c][r],hx:x,hy:y,x:x+.03,y:y+(r-1)*.03,ha:-.8,hm:r*14})});refreshPanel()});
+await W(100);const crop=async f=>{const r=await p.evaluate(()=>{const r=ctx.canvas.getBoundingClientRect();return{x:r.x+.07*r.width,y:r.y+.16*r.height,width:.88*r.width,height:.68*r.height}});await p.screenshot({path:O+'/'+f,clip:r})};
+await p.evaluate(()=>{pads[4].selected=pads[13].selected=pads[7].selected=true;pads[10].locked=pads[16].locked=true;padField(pads[1],{muted:true});padField(pads[14],{muted:false});refreshPanel()});
+await p.click('#play');await W(1500);await crop('sh1.png');
+const r=await p.evaluate(async()=>{const o=[];for(let i=0;i<30;i++){await new Promise(r=>setTimeout(r,40));o.push([pads[13].phase,pads[14].phase,pads[12].phase,pads[15].phase])}return o});
+ok('synced pads turn together',r.every(a=>Math.abs(a[0]-a[1])<.02||Math.abs(a[0]-a[1])>.98),r.slice(0,4).map(a=>a[0].toFixed(2)));ok('the dot moves',new Set(r.map(a=>a[0].toFixed(2))).size>8);ok('no dot with Repeat on once',r.every(a=>a[3]===-1));
+ok('paths are kept',await p.evaluate(()=>{const a=pads.map(padShape);draw();return pads.every((q,i)=>padShape(q)===a[i])}));ok('and made again',await p.evaluate(()=>{const a=padShape(pads[3]);padField(pads[3],{tone:.3});return padShape(pads[3])!==a}));
+ok('an empty pad',await p.evaluate(()=>{const q=pads[0],s=q.sampleId;q.sampleId=0;draw();const k=padShape(q).key;q.sampleId=s;return k==='empty'}));
+const ms=await p.evaluate(()=>{while(pads.length<32)createPad({hx:Math.random(),hy:Math.random(),x:.5,y:.5,src:pads.length%6});const t=performance.now();for(let i=0;i<60;i++)draw();return(performance.now()-t)/60});ok('32 pads: a frame under 30 ms (2x, software canvas, sound on)',ms<30,ms.toFixed(2)+' ms');
+await p.click('#play');await W(200);ok('no errors',!er.length,er);await b.close()})()

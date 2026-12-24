@@ -1,0 +1,5 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:950},deviceScaleFactor:2}),er=[];p.on('console',m=>m.type()=='error'&&er.push(m.text()));p.on('pageerror',e=>er.push(''+e));
+await p.goto('file:///home/user/circles/web/index.html');await p.waitForTimeout(500);await p.click('#play');
+await p.evaluate(()=>pads.forEach((q,i)=>{if(i%2)padField(q,{hm:[0,25,0,45,0,30,0,60][i]})}));await p.waitForTimeout(700);
+const D=process.argv[2],clip={x:300,y:380,width:360,height:230};await p.screenshot({path:D+'/h1.png',clip});await p.keyboard.press('f');await p.waitForTimeout(300);await p.screenshot({path:D+'/h2.png',clip});await p.keyboard.press('f');
+const h=await p.evaluate(()=>handlePx(pads[0]).map((v,i)=>v+canvas.getBoundingClientRect()[i?'top':'left']));await p.mouse.move(...h);await p.mouse.down();await p.mouse.move(h[0]-40,h[1]-20,{steps:4});await p.mouse.up();console.log('grabbed from zero, speed',await p.evaluate(()=>pads[0].hm.toFixed(0)),'errors',er);await b.close()})()

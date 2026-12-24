@@ -6,6 +6,7 @@ The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it
 Guide: 3ed4656 (the guide commit this app is up to date with).
 
 ## Branches
+- `tests`: the test scripts (`tests/`, see its README), not in `main`.
 - `session-presets`: the four presets, merged on 24 Dec 2026; it can be deleted.
 - `main`: the main branch (owner, 24 Dec 2026), as in the other apps. Changes reach it by pull request from `plate`, when the owner says so.
 - `plate`: where work goes on.
