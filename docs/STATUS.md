@@ -4,10 +4,9 @@ Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `
 The whole app is `web/index.html`. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
 
 ## Branches
-- `pads`: the default branch on GitHub. Since 24 Dec 2026 it has everything (PR 7); before, v0.2.0: samples only, pitch and pan on the square.
-- `main`: made on 24 Dec 2026 with the same content. The owner is deciding whether it becomes the default, as in the other apps.
+- `main`: the main branch (owner, 24 Dec 2026), as in the other apps. Changes reach it by pull request from `plate`, when the owner says so.
 - `plate`: where work goes on.
-- `circle-synth`: the same content as `pads`; no longer needed.
+- `pads` (the main branch before) and `circle-synth`: all their work is in `main`; the owner can delete them.
 - Way of working (owner): one commit per change on the working branch, a new branch only for experiments.
 
 ## What it is now (branch `plate`)
