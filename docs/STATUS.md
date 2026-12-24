@@ -15,7 +15,7 @@ The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it
 - Sources per pad: Sample, Lines, Spectral, Breath, Pluck, Klang (from FishTank; heard and approved by the owner, 24 Dec 2026). Panel: PAD (Vol., Mute, Lock), SOUND SOURCE with the controls of each source,
   PAD CONTROL, MOTION, PLATE, SAMPLING, SESSIONS, SETTINGS (these three fold).
 - Pluck and Klang: a thin ring where the circle was, while they still sound.
-- Background image behind the field (SETTINGS, Image): a trial, waiting for the owner's judgement.
+- Background image behind the field (SETTINGS, Image): in the guide, and the other apps were told (24 Dec 2026).
 - Per pad: Detune (random pitch), a shape that tells its sound, its colour in the PAD card. PLATE has a Sand switch. Detune heard and approved by the owner (24 Dec 2026).
 
 - PAD and SOUND SOURCE act on the selected pads, or on all (badge ALL PADS in amber) when none is selected; Vol. of several pads keeps the mix.

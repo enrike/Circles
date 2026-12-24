@@ -285,8 +285,8 @@ Only while it is wider than the circle itself, so it adds nothing when the circl
 ## Sliders closer together (trial, Dec 2026)
 Two slider rows in a row are 21 px apart instead of 25 (20 px rows, 1 px gap); the other gaps of a card stay at 5 px. Owner's request; to the guide if they like it.
 
-## Background image (trial, Dec 2026)
-Owner's idea for every app, tried first here; the guide comes after the owner's judgement. UI only, nothing in the sound.
+## Background image (Dec 2026)
+Owner's idea for every app, first here and now in the guide (§3), to play over a score, a map or a photo. UI only, nothing in the sound.
 - SETTINGS, Image: Load Image / its name, × to remove; Amount (35 % at first, so that pads and guides read well) over the background colour; Fit: Stretch
   (default) or Crop. Also dropped on the window, on a pad too: it is always the background. Audio and .json as before.
 - Stretch by default because the places of the pads are relative to the field: each one stays on the same point of the image when the window changes.
