@@ -35,7 +35,8 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - Global Reach (MOTION, 40..600 units, default 200 as the original): diameter = reach - nearest distance,
   volume = d / reach.
 - Circle size (reach - distance to the nearest circle) = pad volume: `gain = vol(dB) * d / reach`, smoothed
-  (~20 ms). No circle, no sound (owner): there is no floor level in this version. Muted pads go to 0. A pad that is silent keeps its playhead where it is.
+  (~20 ms). No circle, no sound (owner): there is no floor level in this version. Muted pads go to 0. The playhead of a Sample pad moves all the time while Circles
+  plays, also when the pad is silent or muted (owner, Dec 2026; before, it waited), so a pad comes in wherever its loop is. With Reverse it goes from right to left.
 - Dragging a square moves it at once (no Move mode); it snaps on y with the grid (Lauki's snapNormY),
   with dashed guides and the formatPitch · formatPan label. Locked pads do not move (toast).
 - Scale / Harmonic also quantise every pad's sounding pitch (Lauki); Off / Cents leave it as placed.

@@ -356,7 +356,7 @@
         side lit means that some are on and some off.</li>
     <li>The icon on the square and in the centre of its circle is its sound source; the colour tells which circle belongs to which square.</li>
     <li>A sounding pad has a green border and pulses, bigger and stronger the louder it is: waves (Lines, faster the higher), rows (Spectral),
-        grains (Breath), a ring at every pluck (Pluck), two round ones at every blow (Klang), or bars that follow the level of its Sample, whose red playhead crosses the square once per loop.</li>
+        grains (Breath), a ring at every pluck (Pluck), two round ones at every blow (Klang), or bars that follow the level of its Sample, whose red playhead crosses the square once per loop, also while the pad is silent, and from right to left with Reverse.</li>
     <li>Right-click a pad for its menu: mute, copy its sound to another pad, lock, clone, delete, stop all sounds, freeze the circles; with a
         Sample, also reverse, import or choose the sound. On a selected pad it acts on the whole selection.</li>
     <li><b>Copy a sound</b>: drag from one pad to another with the right button (<kbd>Ctrl</kbd>+drag on a Mac). The source and all its
@@ -991,7 +991,6 @@ class Engine {
       const s = this.samples.get(pd.sample);
       if (!s) { pd.pg = 0; continue; }
       const target = this.playing && pd.active ? pd.prox : 0;
-      if (target === 0 && pd.pg < 1e-5) { pd.pg = 0; continue; }     // silent: the playhead waits
       const src = s.data, len = src.length, [a, b] = this.region(pd, len), span = b - a;
       // Lauki's crossfade: 5 ms, at most 10 % of the region
       const X = pd.loopXfade ? Math.min(Math.floor(0.005 * s.sr), Math.floor(span * 0.1)) : 0;
@@ -999,6 +998,16 @@ class Engine {
       // pitch from the circle's height (rounded by the grid), pan from its x
       const st = quantisePitch(p.grid, p.scale, lo + (1 - pd.y) * (hi - lo), lo, hi, p.centsStep);
       const inc = Math.pow(2, st / 12) * s.sr / this.sr;
+      if (target === 0 && pd.pg < 1e-5) {                 // silent: only the playhead goes on, at the same speed
+        pd.pg = 0;
+        if (this.playing && pd.active) {
+          const first = X > 0 ? a + X : a, last = X > 0 ? b - 1 - X : b - 1, turn = Math.max(1, span - 1 - X);
+          pd.pos += pd.reverse ? -inc * n : inc * n;
+          if (!pd.reverse && pd.pos >= b - 1) pd.pos = first + (pd.pos - (b - 1)) % turn;
+          else if (pd.reverse && pd.pos < a) pd.pos = last - (a - pd.pos) % turn;
+        }
+        continue;
+      }
       const th = Math.max(0, Math.min(1, pd.x)) * Math.PI / 2;
       const tl = Math.cos(th) * pd.vol * 0.5, tr = Math.sin(th) * pd.vol * 0.5;
       if (pd.pg === 0) { pd.gl = tl; pd.gr = tr; }        // silent until now: nothing to smooth
@@ -1042,12 +1051,11 @@ class Engine {
     }
     if (this.playing || this.gain > 0 || this.limiter.quiet < this.limiter.N) this.limiter.run(L, R, n);     // stopped: until its 3 ms are out
   }
-  phase (pd) {                             // 0..1 through the region, for the pad's fill and playhead
+  phase (pd) {                             // where the playhead is in the region, 0..1 from left to right: with Reverse it goes down
     const s = this.samples.get(pd.sample);
     if (!s || pd.pos < 0 || pd.src !== SRC_SAMPLE) return 0;
     const [a, b] = this.region(pd, s.data.length);
-    const f = (pd.pos - a) / Math.max(1, b - a);
-    return pd.reverse ? 1 - f : f;
+    return (pd.pos - a) / Math.max(1, b - a);
   }
 }
 
@@ -1743,7 +1751,7 @@ function stepPulses (dt) {
     if (isStruck(p)) continue;
     needDraw = true;
     if (p.src === 0) {                       // the level of the sample at its playhead: rises at once, falls in ~150 ms
-      const s = getSample(p.sampleId), at = p.t0 + (p.t1 - p.t0) * (p.reverse ? 1 - p.phase : p.phase);
+      const s = getSample(p.sampleId), at = p.t0 + (p.t1 - p.t0) * p.phase;
       const now = s ? s.peaks[Math.min(s.peaks.length - 1, Math.floor(at * s.peaks.length))] : 0;
       p.lev = Math.max(now, p.lev * Math.exp(-dt / 0.15));
     } else {                                 // Lines: faster the higher it plays; Spectral and Breath: slow
@@ -1834,7 +1842,7 @@ function draw () {
       ctx.globalAlpha = p.muted ? 0.15 : 0.35; ctx.fillRect(x0, y0, b, b);
       ctx.globalAlpha = 1;
       if (p.flash > 0) { ctx.fillStyle = '#fff'; ctx.globalAlpha = p.flash * 0.7 * (isStruck(p) ? p.hit : 1); ctx.fillRect(x0, y0, b, b); ctx.globalAlpha = 1; }
-      if (st.anim && sounding && !p.src) {                             // red playhead
+      if (st.anim && playing && !p.src) {                              // red playhead: it moves also while the pad is silent
         ctx.fillStyle = '#ef4444'; ctx.fillRect(Math.round(x0 + p.phase * (b - 1)), y0, 1.5, b);
       }
     }
@@ -2335,7 +2343,7 @@ function drawRegion () {
   g.fillStyle = 'rgba(15,23,42,.35)'; g.fillRect(0, 0, xs, H); g.fillRect(xe, 0, W - xe, H);
   g.fillStyle = region.drag === 'band' ? 'rgba(59,130,246,.16)' : 'rgba(59,130,246,.1)';
   g.fillRect(xs, 0, xe - xs, H);
-  if (s && playing && !p.muted) { g.fillStyle = '#ef4444'; g.fillRect(xs + p.phase * (xe - xs), 0, 1.5, H); }   // the pad's playhead
+  if (s && playing) { g.fillStyle = '#ef4444'; g.fillRect(xs + p.phase * (xe - xs), 0, 1.5, H); }   // the pad's playhead
   for (const e of [xs, xe]) {
     const x = Math.max(THUMB_W / 2, Math.min(W - THUMB_W / 2, e));
     g.fillStyle = '#0f172a'; g.fillRect(x - THUMB_W / 2, 0, THUMB_W, H);
