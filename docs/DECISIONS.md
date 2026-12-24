@@ -75,7 +75,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - SAMPLING folds (owner, Dec 2026): sampling is done now and then and the panel is long. Also tried, a floating card opened from a button of the top bar: it
   covered PAD and SOUND SOURCE, and the bar had no room for the button in narrow windows; the owner chose this one. A click on its title line opens or closes it, with a triangle; closed, the line keeps the meter and the state badge.
   Closed at first, then as it was left (kept in the browser, not in the sessions). R samples in both cases and does not open it.
-- SESSIONS and SETTINGS are two cards, and they fold too (owner, Dec 2026; the guide has them in one). Closed, SESSIONS shows the session's name and SETTINGS
+- SESSIONS and SETTINGS are two cards, and they fold too (owner, Dec 2026; in the guide too). Closed, SESSIONS shows the session's name and SETTINGS
   the grid when it is not Off, because it changes what sounds. SAMPLING and SESSIONS start closed, SETTINGS open: grid and range are used while playing.
   "reset to default" went to SETTINGS: it resets the settings and the layout, not the sessions.
 - SAMPLING Gain (owner, Dec 2026, branch `sampling-gain`; the other apps have none): -24..+24 dB, one value per source, before the meter
