@@ -385,7 +385,7 @@
     <li>The icon on the square and in the centre of its circle is its sound source; the colour tells which circle belongs to which square.
         The PAD card shows the colour of the selected pad, or of each one of them.
         A selected pad has a blue frame around its square and a blue ring around the centre of its circle.</li>
-    <li>The shape of a pad tells its sound. <b>Sample</b>: a square with the wave of its region (a small arrow: Reverse). <b>Lines</b>: a wavy edge, sharper with Tone.
+    <li>The shape of a pad tells its sound. <b>Sample</b>: a square with the wave of its region (a small arrow: Reverse). <b>Lines</b>: one wave above and below, sharper with Tone.
         <b>Spectral</b>: smooth, or in steps with the notes of a scale or the harmonics (Bands). <b>Breath</b>: dots, more scattered with Shimmer. <b>Pluck</b>: a pick, sharper with
         Brightness. <b>Klang</b>: a side per partial, more regular with Harmonic. In Pluck and Klang a dot goes round once per blow of Repeat: pads with Sync and the same BPM turn together.</li>
     <li>A sounding pad has a green border and pulses, bigger and stronger the louder it is: waves (Lines, faster the higher), rows (Spectral),
@@ -1835,7 +1835,7 @@ function stepPulses (dt) {
     }
   }
 }
-// The outline of a pad tells its sound: Lines, a wavy edge (Tone: from sine to saw); Spectral, smooth, or steps for the notes of a scale or
+// The outline of a pad tells its sound: Lines, one wave above and below (Tone: from sine to saw); Spectral, smooth, or steps for the notes of a scale or
 // the harmonics; Breath, dots (Shimmer: more scattered); Pluck, a pick (Brightness: sharper); Klang, a polygon with a side per
 // partial (Harmonic: more regular); Sample, a square with the wave of its region. Around 0, 0; made again only when something of it changes.
 const chance = i => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
@@ -1870,10 +1870,9 @@ function padShape (p) {
       if (p.reverse) { marks.moveTo(-h + 2, -h + 4.5); marks.lineTo(-h + 5, -h + 2); marks.lineTo(-h + 5, -h + 7); marks.closePath(); }
     }
   } else if (p.src === 1) {
-    for (let i = 0; i < 320; i++) {
-      const t = i / 320, f = t * 20 % 1, saw = f < 0.12 ? f / 0.06 - 1 : 1 - 2 * (f - 0.12) / 0.88, v = p.tone;
-      path.lineTo(...edgePoint(t, 1.8 * (0.45 + 0.55 * v) * (Math.sin(f * 2 * Math.PI) * (1 - v) + saw * v) - 0.4));
-    }
+    const edge = f => 2.6 * (Math.sin(f * 2 * Math.PI) * (1 - p.tone) + (f < 0.5 ? 2 * f : 2 * f - 2) * p.tone), n = 48;      // one wave, the same above and below
+    for (let i = 0; i <= n; i++) path.lineTo(-h + BOX * i / n, -h - edge(i / n));
+    for (let i = n; i >= 0; i--) path.lineTo(-h + BOX * i / n, h - edge(i / n));
     path.closePath(); frame = 5;
   } else if (p.src === 2) {
     const w = [null, [0.62, 1, 0.74, 1, 0.55, 0.86], [0.4, 0.52, 0.64, 0.76, 0.88, 1]][p.bands], s = BOX / 6;
@@ -1911,12 +1910,10 @@ function drawPulse (p, x, y) {
       ctx.moveTo(x + a, y + o); ctx.lineTo(x + b, y + o); ctx.moveTo(x - a, y - o); ctx.lineTo(x - b, y - o);
     });
     ctx.stroke();
-  } else if (p.src === 1) {                  // Lines: a wavy ring that opens
+  } else if (p.src === 1) {                  // Lines: its outline, opening
     for (const q of [p.beat, (p.beat + 0.5) % 1]) {
-      const rad = h + 2 + 22 * q * big;
-      ctx.globalAlpha = loud * (1 - q); ctx.lineWidth = 1; ctx.beginPath();
-      for (let i = 0; i <= 72; i++) { const a = i / 72 * T, d = rad + (0.6 + 2.2 * big) * Math.sin(8 * a); ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
-      ctx.closePath(); ctx.stroke();
+      const k = 1 + (3 + 22 * q * big) / h;
+      ctx.globalAlpha = loud * (1 - q); ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.lineWidth = 1 / k; ctx.stroke(padShape(p).path); ctx.restore();
     }
   } else if (p.src === 2) {                  // Spectral: rows that leave upwards and downwards
     for (let i = 0; i < 4; i++) {

@@ -147,7 +147,8 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
     or once per meeting, at the closest point (Repeat all the way left). The circle's size at that moment is the
     strength, and the string rings on after they part. Mute, Stop and Kill silence it. 32 strings shared by all the pads.
 - **The shape of a pad tells its sound** (owner, Dec 2026, chosen on a sheet of drawings): `padShape`. Sample: square with the wave of its region in place of the
-  icon, not mirrored with Reverse (the playhead goes back; a small arrow says it). Lines: wavy edge, sine to saw with Tone. Spectral: smooth, or steps (Bands).
+  icon, not mirrored with Reverse (the playhead goes back; a small arrow says it). Lines: one wave above and below, straight sides, sine to saw with
+  Tone (20 small teeth all around was tried; owner: untidy); its pulse is the same outline opening. Spectral: smooth, or steps (Bands).
   Breath: dots, scattered by Shimmer. Pluck: a pick, sharper with Brightness. Klang: a side per partial (3-12), regular with Harmonic, standing on a side
   so that 4 is not a pick. Not size (volume is in the circle) nor colour (it ties square and circle). The border keeps the state, the selection
   frame stays a square and moves out where the shape does (3 to 7 px). The area to click is still the 24 px square. A dot goes round once per blow of
