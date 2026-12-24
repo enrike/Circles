@@ -7,6 +7,7 @@
   reuse `templates/` when the JUCE port starts).
 - **The common line comes first** (guide, "The common line comes first" and §1 "Stay in sync"). All the ixi apps follow one line,
   as far as each one allows. Before any change, check how the guide and the other apps do it, and do it the same way (names, texts,
-  sizes, behaviour, session format, code). Never change a file copied from `templates/` only here: change the template. If another
-  app could want what you did, propose it for the guide. Differ only with the owner's yes, and write the reason in `docs/DECISIONS.md`.
+  sizes, behaviour, session format, code). Never change a file copied from `templates/` only here: ask for the change in the template. If another
+  app could want what you did, propose it for the guide. **Only the guide session edits ixi-juce-guide** (its id is in the guide, §1):
+  send it your proposal with `send_message` and tell the owner; no branches, commits or merges there from here. Differ only with the owner's yes, and write the reason in `docs/DECISIONS.md`.
 - Commit locally after every change; push only when the owner says so; never push to `main`.
