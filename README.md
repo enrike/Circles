@@ -1,0 +1,58 @@
+# Circles
+
+**Circles** is a spatial instrument by [ixi audio](https://www.ixi-audio.net): pads on a 2D field, each with a sound and a circle that travels on
+its own. Where a circle is sets the pitch and the pan of its pad, and how close it comes to another circle sets the volume, so the circles do the
+mixing as they meet and part. It plays by itself and is meant to be played live.
+
+![Circles: the field with the pads, their circles and the sand of the plate on the left; the pad, sound source, motion, plate and sampling panel on the right](docs/screenshot.png)
+
+It is a new version of Circles, a Python / Mirra app by ixi software, with the user interface of the other ixi audio apps
+([Lauki](https://github.com/enrike/Lauki), [Slicer](https://github.com/enrike/slicer), [SpinDrum](https://github.com/enrike/spindrum)).
+
+**It is a prototype**: one web page, with no installation. It will be ported to C++ / [JUCE](https://juce.com), as a standalone app and a plugin, and it
+can still change a lot.
+
+## Try it
+
+Download [`web/index.html`](web/index.html) (the *Download raw file* button) and open it in a browser. Press **Play**, pull the handle of a pad and
+listen. Nothing else is needed, not even a connection. It is tested in Chromium; Firefox and Safari have not been tried yet.
+
+## How it works
+
+- **Circles.** Left / right is the stereo pan, bottom / top the pitch (within the Pitch Range, −12…+12 semitones by default). A circle grows when
+  another one comes within *Reach*, and its size is the volume of its pad: with no other circle near, it is silent.
+- **Handles.** The dot on a stalk around each square sends its circle travelling: its direction, and the farther it is pulled, the faster. A circle can
+  also be taken by its centre and moved by hand, even while it travels.
+- **The plate.** The field is a plate that resonates. Each square strikes it at its place, and every place answers in its own way, so moving a square
+  changes the timbre. The sand on the field gathers where the plate stands still.
+- **Six sound sources**, one per pad: *Sample* (a region of an audio file, looping), *Lines* (an oscillator that glides), *Spectral* (a cloud of
+  frequencies), *Breath* (the same, of noise), *Pluck* (a string) and *Klang* (a bell or a piece of metal). Pluck and Klang are struck when the circles meet.
+- **One pad, several or all.** The cards of the panel act on the selected pads, or on all of them when none is selected; their label says which.
+- **Pitch Grid.** Off, Cents, Scale or Harmonic, as in Slicer and Lauki: what the pitch of every circle is rounded to as it moves.
+- **Scramble** sends the squares, the circles or both to random places. Up to 32 pads.
+- **Sampling** records an audio input, the output of Circles or both into a new sample (up to 1 minute). **Rec WAV** records what you hear.
+- **Sessions** store every pad, the settings and the names of the samples as JSON files.
+- **Full screen** (V) leaves only the field.
+
+Press **Help** in the app for the full description of every control and the shortcuts.
+
+## Contents
+
+| File | Contents |
+|------|----------|
+| `web/index.html` | The whole app. The audio engine is an AudioWorklet with no page code and with fixed pools, so that it can be ported to C++ as it is |
+| `docs/STATUS.md` | Where things stand and what is pending (read first) |
+| `docs/DECISIONS.md` | Why everything is as it is |
+
+The rules shared by all the ixi audio apps are in [ixi-juce-guide](https://github.com/enrike/ixi-juce-guide).
+
+## Credits and license
+
+The synthesis comes from SonicPen, and Klang from [FishTank](https://github.com/enrike/FishTank), both by ixi audio.
+
+Copyright (C) 2026 ixi audio (www.ixi-audio.net)
+
+Circles is free software: you can redistribute it and/or modify it under the terms of the **GNU General Public License** as published by the Free
+Software Foundation, either **version 3** of the License, or (at your option) any later version. It is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+See the [GNU General Public License](https://www.gnu.org/licenses/gpl-3.0.html).

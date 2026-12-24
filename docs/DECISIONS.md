@@ -13,7 +13,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   step through their notes.
 - The pad's left / right gains are smoothed (~20 ms): a circle wrapping from side to side does not click. A wrap from
   top to bottom jumps from one end of the Pitch Range to the other; Bounce avoids it.
-- A circle can be taken by hand, also while it travels (owner, Dec 2026; before, only its handle steered it): by its centre, 11 px around the icon, as the
+- A circle can be taken by hand, also while it travels (owner, Dec 2026; before, only its handle steered it): by its centre, 16 px around the icon (a travelling one is hard to catch), as the
   circles are big and cover each other. It waits under the pointer (Freeze or not), and when it is let go it goes on with its direction and speed.
   The engine glides to the pointer in ~15 ms (`held`, `tx`, `ty`), so the pitch has no steps. The circles of the selected pads move together; Lock stops it.
   Squares and handles are on top; with C down the circles are, to take one out from under its square, where they start. Not Alt: Linux desktops use Alt+drag.
@@ -57,7 +57,8 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - Changes that would cut the wave of a sounding pad wait in `hold` while it fades out (10 ms), then it comes in again (8 ms, both rounded): another source or sample,
   Reverse, a region that leaves the playhead out. Everything else in the message applies at once. A deleted sample leaves the engine's memory when no
   pad sounds with it any more.
-- PAD CONTROL: New Pad, Kill (Del), Clone, Stop All (Esc), Scramble, Reset Positions (locked pads stay).
+- PAD CONTROL: New Pad, Kill (Del), Clone, Stop All (Esc), Scramble, Reset Positions (locked pads stay). It has the same badge as the other two cards (owner,
+  Dec 2026): PAD #1, 3 PADS, ALL PADS in amber. It is about Reset Positions and Scramble; Kill and Clone are off with none selected.
 - Scramble is three buttons (owner, Dec 2026): Pads (squares), Circles, Both (each to its own place; not "All", which reads as every pad). Words as Slicer's SCRAMBLE section, whose
   buttons say only what they move; Lauki has one button, first called "Randomise Loc". Scrambling the squares no longer turns a bouncing circle.
 - Scramble always draws from the whole field, also with pads selected (owner, Dec 2026). Lauki keeps a selection inside the area it
