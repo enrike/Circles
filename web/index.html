@@ -233,9 +233,13 @@
         <button class="btn danger" id="killBtn" title="Remove the selected pads (Del). Also in the right-click menu">Kill</button>
         <button class="btn" id="cloneBtn" title="Copy the selected pads next to them. Also in the right-click menu">Clone</button>
         <button class="btn danger" id="stopAllBtn" title="Stop every pad (Esc)">Stop All</button>
-        <button class="btn" id="scrambleBtn" title="Random places all over the field for the selected pads, or for all of them when none is selected. Locked pads stay.">Scramble</button>
-        <button class="btn" id="resetPosBtn" title="Put the selected pads (or all) back together in the middle, with their circles. Locked pads stay.">Reset Positions</button>
       </div>
+      <button class="btn" id="resetPosBtn" title="Put the selected pads (or all) back together in the middle, with their circles. Locked pads stay.">Reset Positions</button>
+      <div class="sep"></div>
+      <div class="row btns"><label style="width:50px">Scramble</label>
+        <button class="btn" id="scrPads" style="flex:1;padding:0" title="Random places all over the field for the squares: how the plate answers. The circles stay. Acts on the selected pads, or on all of them; locked pads stay">Pads</button>
+        <button class="btn" id="scrCircles" style="flex:1;padding:0" title="Random places all over the field for the circles: pitch, pan and volume. The squares stay. Acts on the selected pads, or on all of them; locked pads stay">Circles</button>
+        <button class="btn" id="scrAll" style="flex:1;padding:0" title="Squares and circles, each to its own random place. Acts on the selected pads, or on all of them; locked pads stay">All</button></div>
     </div>
     <!-- ======================== MOTION ======================== -->
     <div class="card">
@@ -346,7 +350,9 @@
         Sample, also reverse, import or choose the sound. On a selected pad it acts on the whole selection.</li>
     <li><b>Copy a sound</b>: drag from one pad to another with the right button (<kbd>Ctrl</kbd>+drag on a Mac). The source and all its
         settings are copied (of a sample, also its region, Reverse and Loop crossfade), not the volume or the place. On a selected pad, every selected pad gets it. <kbd>Esc</kbd> cancels.</li>
-    <li>PAD CONTROL: New Pad, Kill (<kbd>Del</kbd>), Clone, Stop All (<kbd>Esc</kbd>), Scramble, Reset Positions. Up to 32 pads.</li>
+    <li>PAD CONTROL: New Pad, Kill (<kbd>Del</kbd>), Clone, Stop All (<kbd>Esc</kbd>), Reset Positions. Up to 32 pads.</li>
+    <li><b>Scramble</b> sends the selected pads (or all) to random places of the whole field: <b>Pads</b> moves the squares (the answer of the plate),
+        <b>Circles</b> the circles (pitch, pan and volume), <b>All</b> both, each on its own. Locked pads stay.</li>
   </ul>
   <h4>SOUND SOURCE</h4>
   <ul>
@@ -2137,13 +2143,17 @@ $('newBtn').onclick = () => {
 $('killBtn').onclick = () => killPads(targets());
 $('cloneBtn').onclick = () => clonePads(targets());
 $('stopAllBtn').onclick = () => setPlaying(false);
-$('scrambleBtn').onclick = () => {
-  const sel = targets(), list = (sel.length ? sel : pads).filter(p => !p.locked);
-  if (!list.length) return;
-  const at = () => 0.08 + Math.random() * 0.84;              // always the whole field: inside the area of the selection it shrank every time
-  list.forEach(p => padField(p, { hx: at(), hy: at(), sx: 1, sy: 1 }));
-  toast(sel.length ? 'Scrambled the selected pads' : 'Scrambled every pad');
-};
+// Always the whole field: drawn inside the area of the selection, that area shrank every time.
+function scramble (squares, circles) {
+  const sel = targets(), list = (sel.length ? sel : pads).filter(p => !p.locked), at = () => 0.08 + Math.random() * 0.84;
+  if (!list.length) { toast(pads.length ? 'All those pads are locked' : 'No pads'); return; }
+  list.forEach(p => padField(p, { ...(squares ? { hx: at(), hy: at() } : {}), ...(circles ? { x: at(), y: at() } : {}) }));
+  if (!ac) localProximity();
+  toast((squares && circles ? 'Pads and circles' : squares ? 'Pads' : 'Circles') + ' scrambled · ' + (sel.length ? padsText(list) : 'every pad'));
+}
+$('scrPads').onclick = () => scramble(true, false);
+$('scrCircles').onclick = () => scramble(false, true);
+$('scrAll').onclick = () => scramble(true, true);
 $('resetPosBtn').onclick = () => {
   const sel = targets(), list = sel.length ? sel : pads;
   list.forEach(p => { if (p.locked) return; const [hx, hy] = clusterPos(pads.indexOf(p), view.aspect); padField(p, { hx, hy, x: hx, y: hy, sx: 1, sy: 1 }); });

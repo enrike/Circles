@@ -46,6 +46,8 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - Every circle starts still, the handle at zero (owner, Dec 2026): New Pad (before, a random slow speed) and the start pads, also after
   "new session" and "reset to default" (before, the original's start). Their handles point away from the centre.
 - PAD CONTROL: New Pad, Kill (Del), Clone, Stop All (Esc), Scramble, Reset Positions (locked pads stay).
+- Scramble is three buttons (owner, Dec 2026): Pads (squares), Circles, All (both, each to its own place). Words as Slicer's SCRAMBLE section, whose
+  buttons say only what they move; Lauki has one button, first called "Randomise Loc". Scrambling the squares no longer turns a bouncing circle.
 - Scramble always draws from the whole field, also with pads selected (owner, Dec 2026). Lauki keeps a selection inside the area it
   covers, and that area shrinks every time (8 pads: 80 x 80 % of the field to 11 x 2 % in ten times).
   Up to 32 pads. Empty pads (dashed) take the last sample chosen when clicked; a loaded or sampled
