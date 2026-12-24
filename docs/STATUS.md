@@ -6,7 +6,6 @@ The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it
 ## Branches
 - `main`: the main branch (owner, 24 Dec 2026), as in the other apps. Changes reach it by pull request from `plate`, when the owner says so.
 - `plate`: where work goes on.
-- `sampling-fold`, `sampling-float`: two experiments, SAMPLING as a card that folds in the panel, or as a floating card opened from the top bar. The owner is comparing them.
 - `pads` (the main branch before) and `circle-synth`: all their work is in `main`; the owner can delete them.
 - Way of working (owner): one commit per change on the working branch, a new branch only for experiments.
 
