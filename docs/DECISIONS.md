@@ -146,6 +146,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   - Pluck: there every new mark is plucked. Here, while the pad's circle meets another one, Repeat times (default 120 BPM),
     or once per meeting, at the closest point (Repeat all the way left). The circle's size at that moment is the
     strength, and the string rings on after they part. Mute, Stop and Kill silence it. 32 strings shared by all the pads.
+- Handle stalks: 1 px, on a 3 px white line (owner, Dec 2026; before, 2 on 4).
 - **Detune** (owner, Dec 2026), per pad, every source: random pitch around the circle's height, 0 (default) to +-12 st, the slider finer near 0, shown in cents
   below 1 st. A new pitch at every blow (Pluck, Klang) and at every loop (Sample); Lines, Spectral and Breath have no notes, so they wander (a new target
   every 0.3-1.2 s, 0.35 s glide). Before the Grid, so with a scale the chaos stays in tune; a small Detune is then rounded away. The circle does not
