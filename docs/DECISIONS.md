@@ -72,6 +72,11 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   sound is armed for the next pad clicked.
 - SAMPLING as Lauki's (sources Input / Circles output / Input + Circles output, Start at with ~10 ms
   pre-roll, 1-minute limit, rec-NNN.wav, Into selected). Recordings are mixed to mono like every sample.
+- SAMPLING as a floating card (experiment, owner, Dec 2026, branch `sampling-float`): it leaves the panel and hangs from a button of the top bar, Sampling,
+  apart from Rec WAV. Sampling is done now and then and the panel is long. Not modal: a click outside leaves it open, so the pad that gets the sound can be
+  clicked. Closed with the button or Esc (menu, help, full screen, then this card, then stop). R samples with the card open or closed; the button, of fixed
+  width, says Waiting… or the time, in red. Full screen hides the card and brings it back; hiding the panel leaves it. It covers the top of the panel rather
+  than the field. In narrow windows the bar drops Full Screen (below 1000 px), the words of Hide Panel (910) and the version (830).
 - SAMPLING Gain (owner, Dec 2026, branch `sampling-gain`; the other apps have none): -24..+24 dB, one value per source, before the meter
   and Start at. A pad plays its sample 12.4 dB lower (pan law and headroom -9, pad -1.4, Main Vol -1.9), so each time the output was
   sampled again it came back that much quieter: Circles output and Input + Circles output start at +12.4 dB, Input at 0.

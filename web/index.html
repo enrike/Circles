@@ -21,7 +21,14 @@
   #app.full > header, #app.full > aside { display:none }
   #fullExit { position:absolute; right:10px; top:10px; z-index:5; display:none }      /* full screen, the pointer near the top */
   #app.full #fullExit.show { display:block }
-  @media (max-width:879px) { #fullBtnTop { display:none } }      /* no room in the bar: the keys V and F11 stay */
+  #app.full > #smpCard { display:none }
+  #panelBtn { width:104px }
+  #smpBtn { width:82px; padding:0; flex:none }                   /* fixed: its text changes while it samples */
+  #smpBtn.open { background:var(--border2); border-color:var(--faint) }
+  #smpBtn.waiting { color:#92400e; background:#fef3c7; border-color:#fcd34d }
+  @media (max-width:999px) { #fullBtnTop { display:none } }      /* no room in the bar: the keys V and F11 stay */
+  @media (max-width:909px) { #panelBtn { width:26px } #panelBtn span { display:none } }
+  @media (max-width:829px) { header .ver { display:none } }
   header { grid-column:1/3; display:flex; align-items:center; gap:10px; padding:0 10px;
            border-bottom:1px solid var(--border); white-space:nowrap; overflow:hidden }
   header .name { font-size:14px; font-weight:bold }
@@ -64,6 +71,8 @@
   aside { background:var(--panel); border-left:1px solid var(--border); overflow-y:auto; padding:6px 8px; min-width:0 }
   #app.nopanel aside { display:none }
   .card { background:#fff; border:1px solid var(--border); border-radius:4px; padding:7px 9px; margin-bottom:6px }
+  #smpCard { position:fixed; z-index:6; width:300px; margin:0; display:none; box-shadow:0 6px 20px rgba(15,23,42,.22) }
+  #smpCard.show { display:flex }
   .card, .needpad { display:flex; flex-direction:column; gap:5px }
   .card h3, .ptitle { margin:0; font-size:10px; line-height:14px; font-weight:normal; letter-spacing:.06em; color:var(--muted); white-space:nowrap }
   .card > h3, .head { margin-bottom:1px }
@@ -76,7 +85,7 @@
   .grid2.pair { column-gap:18px }           /* two switches in one line */
   .row .val { font:10px var(--mono); color:var(--text2); width:52px; text-align:right; flex:none; white-space:nowrap }
   .stack { display:block }
-  aside .btn { font-size:11px }
+  aside .btn, #smpCard .btn { font-size:11px }
   aside .btn.small { font-size:10px }
   select { flex:1; min-width:0; height:22px; font:12px system-ui,sans-serif; color:var(--dark); border:1px solid var(--border);
            border-radius:3px; padding:0 18px 0 4px; -webkit-appearance:none; appearance:none; text-overflow:ellipsis;
@@ -176,7 +185,8 @@
     </div>
     <button class="btn" id="rec" title="Record the stereo master output (24-bit WAV, circles_YYYY_MM_DD_HH_MM_SS.wav in the browser's downloads)">Rec WAV</button>
     <button class="btn" id="helpBtn" title="Help (H)">Help</button>
-    <button class="btn icon" id="panelBtn" style="width:104px"></button>
+    <button class="btn" id="smpBtn" aria-controls="smpCard" title="Open or close the SAMPLING card. R starts and stops sampling, with the card open or closed">Sampling</button>
+    <button class="btn icon" id="panelBtn"></button>
     <button class="btn" id="fullBtnTop" title="Only the field, without the top bar and the panel (V or F11). Esc comes back">Full Screen</button>
   </header>
   <div id="field">
@@ -260,22 +270,6 @@
       <h3>PLATE</h3>
       <div id="plateSliders" style="display:contents"></div>
     </div>
-    <!-- ======================== SAMPLING (as Lauki's) ======================== -->
-    <div class="card">
-      <div class="head" style="gap:8px"><h3>SAMPLING</h3>
-        <div style="flex:1"><canvas id="recMeter" title="Level of the source (amber mark = Start at)"></canvas></div>
-        <span class="badge" id="recBadge">READY</span></div>
-      <div class="row menus"><label style="width:52px">Source</label><select id="recSource"></select></div>
-      <div class="row"><label style="width:52px">Gain</label>
-        <input type="range" id="recGain" min="-24" max="24" step="0.1" title="Level of what is recorded, one setting per source (double-click: default). Circles output is recorded at +12 dB, because a pad plays its sample about 12 dB lower: so it comes back as loud as it was">
-        <span class="val" id="recGainVal"></span></div>
-      <div class="row"><label style="width:52px">Start at</label>
-        <input type="range" id="recThr" min="-61" max="0" step="1" title="Wait until the source reaches this level (all the way left: off, record at once)">
-        <span class="val" id="recThrVal"></span></div>
-      <div class="sep"></div>
-      <div class="row"><label class="wide">Into selected</label><span class="badge" id="intoTag"></span><div class="seg" id="intoSeg" style="--on:var(--blue)"></div></div>
-      <button class="btn danger" id="recBtn" style="font-size:12px;height:26px">● Sample (R)</button>
-    </div>
     <!-- ======================== SETTINGS & SESSIONS ======================== -->
     <div class="card">
       <h3>SETTINGS &amp; SESSIONS</h3>
@@ -322,6 +316,22 @@
       <div class="row"><label class="wide" title="Playhead and pulses of the pads, and the sand of the plate. Turn off to save CPU on slow computers">Pad animation</label><div class="seg" id="animSeg" style="--on:var(--dark)"></div></div>
     </div>
   </aside>
+  <!-- ======================== SAMPLING (as Lauki's), a floating card: button Sampling of the top bar ======================== -->
+  <div class="card" id="smpCard" role="dialog" aria-label="Sampling">
+    <div class="head" style="gap:8px"><h3>SAMPLING</h3>
+      <div style="flex:1"><canvas id="recMeter" title="Level of the source (amber mark = Start at)"></canvas></div>
+      <span class="badge" id="recBadge">READY</span></div>
+    <div class="row menus"><label style="width:52px">Source</label><select id="recSource"></select></div>
+    <div class="row"><label style="width:52px">Gain</label>
+      <input type="range" id="recGain" min="-24" max="24" step="0.1" title="Level of what is recorded, one setting per source (double-click: default). Circles output is recorded at +12 dB, because a pad plays its sample about 12 dB lower: so it comes back as loud as it was">
+      <span class="val" id="recGainVal"></span></div>
+    <div class="row"><label style="width:52px">Start at</label>
+      <input type="range" id="recThr" min="-61" max="0" step="1" title="Wait until the source reaches this level (all the way left: off, record at once)">
+      <span class="val" id="recThrVal"></span></div>
+    <div class="sep"></div>
+    <div class="row"><label class="wide">Into selected</label><span class="badge" id="intoTag"></span><div class="seg" id="intoSeg" style="--on:var(--blue)"></div></div>
+    <button class="btn danger" id="recBtn" style="font-size:12px;height:26px">● Sample (R)</button>
+  </div>
 </div>
 
 <div id="help"><div class="box">
@@ -410,6 +420,8 @@
   </ul>
   <h4>SAMPLING</h4>
   <ul>
+    <li><b>Sampling</b>, in the top bar, opens and closes its card; the field goes on working with it open. <kbd>Esc</kbd> closes it, without
+        stopping the sound. With the card closed the button shows when it waits and, in red, the time while it samples.</li>
     <li>Records a sound into the library. Source: Input (the browser's microphone / audio input, mono), Circles output, or Input +
         Circles output (stereo). The input is never heard through Circles.</li>
     <li><b>Gain</b>: the level of the recording, one setting per source. Circles output starts at +12.4 dB, so that a pad plays the
@@ -432,7 +444,7 @@
   </ul>
   <h4>SHORTCUTS</h4>
   <p><kbd>Space</kbd> wrap / bounce · <kbd>F</kbd> freeze · <kbd>C</kbd>+drag take a circle under a square · <kbd>G</kbd> guides · <kbd>V</kbd> / <kbd>F11</kbd> full screen · <kbd>R</kbd> sampling · <kbd>Del</kbd> kill selected ·
-     <kbd>H</kbd> / <kbd>?</kbd> help · <kbd>Esc</kbd> close help or menu / leave full screen / stop all · right-click pad menu ·
+     <kbd>H</kbd> / <kbd>?</kbd> help · <kbd>Esc</kbd> close menu or help / leave full screen / close Sampling / stop all · right-click pad menu ·
      right-drag copy a sound</p>
   <p class="about">Circles · ixi audio · www.ixi-audio.net — free software under the GPL-3.0-or-later.
      Based on Circles, a Python / Mirra app by ixi software, and on Lauki; synthesis from SonicPen.</p>
@@ -2185,7 +2197,8 @@ function refresh () {
   controls.forEach(f => f());
   $('vol').value = st.vol;
   $('sessDel').disabled = st.session < 0;
-  $('panelBtn').innerHTML = PANEL_ICON + (st.panel ? 'Hide Panel' : 'Show Panel');
+  $('panelBtn').innerHTML = PANEL_ICON + '<span>' + (st.panel ? 'Hide Panel' : 'Show Panel') + '</span>';
+  $('panelBtn').title = st.panel ? 'Hide the panel' : 'Show the panel';
   $('app').classList.toggle('nopanel', !st.panel);
   refreshPanel();
 }
@@ -2447,7 +2460,7 @@ function setFreeze (v) { st.freeze = v; post({ type: 'set', key: 'freeze', value
 const SOURCES = ['Input', 'Circles output', 'Input + Circles output'];
 const REC_GAIN = [0, 12.4, 12.4];            // dB per source: a pad plays its sample ~12 dB lower (pan law, headroom, volumes)
 const sampler = { source: 1, gain: [...REC_GAIN], thr: -61, into: false, state: 'idle', frames: 0, l: -Infinity, r: -Infinity };
-let sampChunks = [];
+let sampChunks = [], smpOpen = false;       // smpOpen: the SAMPLING card; not kept between visits
 SOURCES.forEach((s, i) => $('recSource').add(new Option(s, i)));
 function pushSampler () { post({ type: 'samplerSet', f: { source: sampler.source, gain: dbToGain(sampler.gain[sampler.source]), thr: sampler.thr } }); }
 $('recSource').onchange = e => { if (sampler.state !== 'idle') return; sampler.source = +e.target.value; pushSampler(); refreshSampler(); dirty = true; };
@@ -2504,8 +2517,25 @@ function refreshSampler () {
   $('recThr').value = sampler.thr; $('recThrVal').textContent = sampler.thr <= -61 ? 'off' : sampler.thr + ' dB';
   $('intoTag').textContent = sampler.into ? 'SELECTED PAD' : 'NEXT PAD CLICKED';
   $('intoTag').className = 'badge' + (sampler.into ? ' info' : '');
+  // the button of the top bar tells it too, with the card closed
+  const t = Math.floor(sampler.frames / (ac ? ac.sampleRate : 48000));
+  $('smpBtn').textContent = s === 'idle' ? 'Sampling' : s === 'rec' ? '● ' + Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0') : 'Waiting…';
+  $('smpBtn').className = 'btn' + (s === 'rec' ? ' recording' : s === 'idle' ? smpOpen ? ' open' : '' : ' waiting');
   drawRecMeter(); paintSliders();
 }
+// The card hangs from its button, inside the window. It does not block the field, and a click outside leaves it open.
+function placeSampling () {
+  if (!smpOpen) return;
+  const b = $('smpBtn').getBoundingClientRect(), c = $('smpCard');
+  c.style.left = Math.max(6, Math.min(b.left, window.innerWidth - c.offsetWidth - 8)) + 'px'; c.style.top = '48px';
+}
+function setSampling (v) {
+  smpOpen = v; $('smpCard').classList.toggle('show', v); $('smpBtn').setAttribute('aria-expanded', v);
+  if (!v && $('smpCard').contains(document.activeElement)) document.activeElement.blur();
+  placeSampling(); refreshSampler();
+}
+$('smpBtn').onclick = () => setSampling(!smpOpen);
+window.addEventListener('resize', placeSampling);
 function samplerDone (m) {
   sampler.state = 'idle'; refreshSampler();
   if (!m.recorded) { toast('Sampling stopped: nothing reached the Start at level'); return; }
@@ -2763,13 +2793,14 @@ window.addEventListener('keydown', e => {
   if (e.target.matches('input[type=text], textarea')) return;
   const k = e.key;
   if (k === ' ') { e.preventDefault(); if (!e.repeat) setBounce(!st.bounce); return; }
-  if (e.target.matches('select') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if ((e.target.matches('select') && !(k === 'Escape' && smpOpen)) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (k === 'Escape' && gesture && gesture.sound) { cancelGesture(); return; }
   if (k === 'Escape' || k === 'h' || k === 'H' || k === '?') cancelGesture();
   if (k === 'Escape') {
     if ($('menu').style.display === 'block') closeMenu();
     else if ($('help').classList.contains('show')) $('help').classList.remove('show');
     else if (full) setFull(false);                        // the first Esc only comes back; the next one stops
+    else if (smpOpen) { if (performance.now() - fullLeft > 400) setSampling(false); }
     else if (performance.now() - fullLeft > 400) setPlaying(false);
   }
   else if (k === 'F11' || k === 'v' || k === 'V') { e.preventDefault(); if (!e.repeat) setFull(!full); }
