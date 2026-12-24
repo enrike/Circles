@@ -43,6 +43,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - PAD card as Lauki's, adapted: sample menu, Load Sample(s) | delete | delete all, Region (Start / End) per
   pad with Full (as Lauki's trim), Vol. -60..+6 dB (default -1.4), Reverse /
   Mute / Lock. No Loop and no Retrigger (always looping). Right-click menu: see `guide-sync` below.
+- New Pad: its circle starts still, the handle at zero (owner, Dec 2026; before, a random slow speed). The eight start pads still move.
 - PAD CONTROL: New Pad, Kill (Del), Clone, Stop All (Esc), Scramble, Reset Positions (locked pads stay).
   Up to 32 pads. Empty pads (dashed) take the last sample chosen when clicked; a loaded or sampled
   sound is armed for the next pad clicked.

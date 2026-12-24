@@ -229,7 +229,7 @@
     <div class="card">
       <h3>PAD CONTROL</h3>
       <div class="grid2">
-        <button class="btn dark" id="newBtn" title="Add a pad near the centre with the last sound source or sample chosen">New Pad</button>
+        <button class="btn dark" id="newBtn" title="Add a pad near the centre, its circle still, with the last sound source or sample chosen">New Pad</button>
         <button class="btn danger" id="killBtn" title="Remove the selected pads (Del). Also in the right-click menu">Kill</button>
         <button class="btn" id="cloneBtn" title="Copy the selected pads next to them. Also in the right-click menu">Clone</button>
         <button class="btn danger" id="stopAllBtn" title="Stop every pad (Esc)">Stop All</button>
@@ -346,7 +346,7 @@
         Sample, also reverse, import or choose the sound. On a selected pad it acts on the whole selection.</li>
     <li><b>Copy a sound</b>: drag from one pad to another with the right button (<kbd>Ctrl</kbd>+drag on a Mac). The source and all its
         settings are copied (of a sample, also its region, Reverse and Loop crossfade), not the volume or the place. On a selected pad, every selected pad gets it. <kbd>Esc</kbd> cancels.</li>
-    <li>PAD CONTROL: New Pad, Kill (<kbd>Del</kbd>), Clone, Stop All (<kbd>Esc</kbd>), Scramble, Reset Positions. Up to 32 pads.</li>
+    <li>PAD CONTROL: New Pad (its circle stays still until you pull its handle), Kill (<kbd>Del</kbd>), Clone, Stop All (<kbd>Esc</kbd>), Scramble, Reset Positions. Up to 32 pads.</li>
   </ul>
   <h4>SOUND SOURCE</h4>
   <ul>
@@ -2129,7 +2129,7 @@ $('newBtn').onclick = () => {
   const W = UNITS_H * view.aspect, a = Math.random() * 2 * Math.PI, r = PAD_GAP * (1 + Math.random());
   const hx = 0.5 + Math.cos(a) * r / W, hy = 0.5 + Math.sin(a) * r / UNITS_H;
   const s = getSample(lastSampleId) || library[0];
-  const p = createPad({ hx, hy, x: hx, y: hy, ha: a, hm: 10 + Math.random() * 25, ...lastSound, sampleId: s ? s.id : 0 });
+  const p = createPad({ hx, hy, x: hx, y: hy, ha: a, hm: 0, ...lastSound, sampleId: s ? s.id : 0 });
   if (p) { pads.forEach(q => { q.selected = q === p; }); primaryId = p.id; p.flash = p.ring = 1; refreshPanel(); dirty = true; }
 };
 $('killBtn').onclick = () => killPads(targets());
