@@ -45,6 +45,8 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   Mute / Lock. No Loop and no Retrigger (always looping). Right-click menu: see `guide-sync` below.
 - Every circle starts still, the handle at zero (owner, Dec 2026): New Pad (before, a random slow speed) and the start pads, also after
   "new session" and "reset to default" (before, the original's start). Their handles point away from the centre.
+- A handle has its pad's colour only while its circle moves (owner, Dec 2026: "off" was not clear). At zero: a grey dot with a bar, no stalk.
+  With a speed but held by Freeze or Speed 0: grey, the stalk broken, so that the direction and speed still show.
 - PAD CONTROL: New Pad, Kill (Del), Clone, Stop All (Esc), Scramble, Reset Positions (locked pads stay).
 - Scramble is three buttons (owner, Dec 2026): Pads (squares), Circles, All (both, each to its own place). Words as Slicer's SCRAMBLE section, whose
   buttons say only what they move; Lauki has one button, first called "Randomise Loc". Scrambling the squares no longer turns a bouncing circle.

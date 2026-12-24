@@ -340,7 +340,7 @@
   <ul>
     <li>Press <b>Play</b>, or click on the field the first time. The pads start with synthesised sounds and their circles still.</li>
     <li>Drag a handle to set its circle moving: its direction is where the circle goes, and the farther the dot from the square, the faster. On the
-        square's edge the circle stays still. Sideways it moves across the stereo field; up or down it changes pitch.</li>
+        square's edge the circle stays still, and the dot is grey, with a bar and no stalk; a grey broken stalk means that Freeze or Speed 0 holds it. Sideways it moves across the stereo field; up or down it changes pitch.</li>
     <li>Drag a square around the field and hear the plate change. It is easiest to notice with Pluck or Breath and a high <b>Amount</b> in PLATE.</li>
     <li>Choose another sound for the pad in <b>SOUND SOURCE</b>.</li>
   </ul>
@@ -1728,16 +1728,26 @@ function draw () {
     if (p.locked) { ctx.fillStyle = '#64748b'; ctx.fillRect(x0 + b - 6, y0 + 2, 4, 4); }       // lock mark
     if (p.muted) { ctx.strokeStyle = '#94a3b8'; ctx.beginPath(); ctx.moveTo(x0 + 3, y0 + b - 3); ctx.lineTo(x0 + b - 3, y0 + 3); ctx.stroke(); }
   }
-  // velocity handles: a stalk from the square's edge to a dot; length past the ring = circle speed
+  // velocity handles: a stalk from the square's edge to a dot; length past the ring = circle speed. In the pad's colour only while
+  // its circle moves. Grey when it does not: at zero, a dot with a bar and no stalk; held by Freeze or Speed 0, a broken stalk.
+  const held = st.freeze || st.settings.speed <= 0;
   for (const p of pads) {
     const x = p.hx * W, y = p.hy * H, c = Math.cos(p.ha), s = Math.sin(p.ha), L = (HANDLE_R0 + p.hm) * u, hx = x + c * L, hy = y + s * L;
     const e = BOX / 2 / Math.max(Math.abs(c), Math.abs(s));           // where the stalk leaves the square
-    const active = gesture && gesture.handle === p;
-    ctx.strokeStyle = colorOf(p); ctx.lineWidth = active ? 2 : 1.25; ctx.globalAlpha = p.hm > 0 ? 0.9 : 0.45;
-    ctx.beginPath(); ctx.moveTo(x + c * e, y + s * e); ctx.lineTo(hx, hy); ctx.stroke();
-    ctx.fillStyle = p.hm > 0 ? colorOf(p) : '#fff';
-    ctx.beginPath(); ctx.arc(hx, hy, active ? 5.5 : 4.5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
-    ctx.globalAlpha = 1; ctx.lineWidth = 1;
+    const active = gesture && gesture.handle === p, zero = p.hm <= 0, moves = !zero && !held, r = active ? 6 : moves ? 5 : 4.5;
+    if (!zero) {
+      const line = () => { ctx.beginPath(); ctx.moveTo(x + c * e, y + s * e); ctx.lineTo(hx, hy); ctx.stroke(); };
+      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 4; line();
+      ctx.strokeStyle = moves ? colorOf(p) : '#94a3b8'; ctx.lineWidth = moves ? 2 : 1.5;
+      if (!moves) ctx.setLineDash([3, 3]); line(); ctx.setLineDash([]);
+    }
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, hy, r + 1.5, 0, 2 * Math.PI); ctx.fill();      // white rim: it reads over any circle
+    ctx.fillStyle = moves ? colorOf(p) : '#e2e8f0'; ctx.beginPath(); ctx.arc(hx, hy, r, 0, 2 * Math.PI); ctx.fill();
+    if (!moves) {
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#64748b'; ctx.fillRect(hx - 2.5, hy - .75, 5, 1.5);
+    }
+    ctx.lineWidth = 1;
   }
   if (gesture && gesture.handle && gesture.moved) {
     const p = gesture.handle, [hx, hy] = handlePx(p);
