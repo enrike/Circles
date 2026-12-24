@@ -51,6 +51,9 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   and so does what it adds to the circles it meets. Before, it was at full level in ~20 ms and the plate rang with it. Not when stopped.
 - A removed pad (Kill, another session) fades out (~0.1 s) before its slot is free; cut at once, it clicked. A new pad in the same slot waits in `next`
   until then (C++: a second record per slot, no allocation).
+- Changes that would cut the wave of a sounding pad wait in `hold` while it fades out (10 ms), then it comes in again (8 ms, both rounded): another source or sample,
+  Reverse, a region that leaves the playhead out. Everything else in the message applies at once. A deleted sample leaves the engine's memory when no
+  pad sounds with it any more.
 - PAD CONTROL: New Pad, Kill (Del), Clone, Stop All (Esc), Scramble, Reset Positions (locked pads stay).
 - Scramble is three buttons (owner, Dec 2026): Pads (squares), Circles, Both (each to its own place; not "All", which reads as every pad). Words as Slicer's SCRAMBLE section, whose
   buttons say only what they move; Lauki has one button, first called "Randomise Loc". Scrambling the squares no longer turns a bouncing circle.
@@ -165,7 +168,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 
 ## Port notes (HTML → C++/JUCE)
 - Pads version: `Engine` holds 32 pad slots (fixed pool), each with sample id, region, reverse, mute,
-  volume, playhead, 3 ms start envelope and the smoothed circle gain; `Sampler` is Lauki's
+  volume, playhead, 8 ms rounded start envelope and the smoothed circle gain; `Sampler` is Lauki's
   SampleRecorder simplified. The node has one input for the sampling source, never sent to the output.
   Commands: `pad` (slot + changed fields), `sample` / `unsample`, `params`, `set`, `sampler*`, `rec`.
   Snapshot per pad: x, y, d, gain, phase, starts, sx, sy, in one Float32Array reused by the engine

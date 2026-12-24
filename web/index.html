@@ -778,6 +778,7 @@ class Limiter {
   }
 }
 
+const CUT = 0.01, HELD = ['src', 'sample', 'reverse', 't0', 't1'];
 const DEAD = 1e-3;                          // -60 dB: a removed pad is silent
 const BIRTH = 0.8;                          // seconds a new circle takes to grow
 class Engine {
@@ -790,12 +791,14 @@ class Engine {
     this.samples = new Map();             // id -> { data: Float32Array (mono), sr }
     this.pads = [];
     for (let i = 0; i < MAX_PADS; i++)
-      this.pads.push({ active:false, hx:.5, hy:.5, ha:0, hm:0, x:.5, y:.5, sx:1, sy:1, d:0, prox:0, pg:0, born:1, dying:false, next:null,
+      this.pads.push({ active:false, hx:.5, hy:.5, ha:0, hm:0, x:.5, y:.5, sx:1, sy:1, d:0, prox:0, pg:0, born:1, dying:false, next:null, hold:null,
                        sample:0, t0:0, t1:1, reverse:false, loopXfade:false, muted:false, vol:0.85, pos:-1, env:0, starts:0, gl:0, gr:0,
                        src:0, note:57, tone:.15, glide:.35, bands:0, shimmer:.2, ringTime:.55, bright:.55, rate:2, level:0 });
     this.gain = 0;                        // master start/stop fade (30 ms)
     this.fadeStep = 1 / (0.03 * sr);
-    this.envStep = 1 / (0.003 * sr);      // 3 ms fade-in when a pad's sound (re)starts
+    this.envStep = 1 / (0.008 * sr);      // 8 ms fade-in when a pad's sound (re)starts
+    this.cutStep = 1 / (CUT * sr);        // out, before a change that would cut it
+    this.gone = [];                       // samples taken out of the library, still sounding
     this.smooth = 1 - Math.exp(-1 / (0.02 * sr));   // circle -> volume smoothing, ~20 ms
   }
   region (pd, len) {
@@ -811,6 +814,13 @@ class Engine {
       return;
     }
     if (f.active === false && pd.active && pd.pg > DEAD) { pd.active = false; pd.dying = true; return; }
+    if (pd.active && f.active !== false && (pd.hold || (pd.pg > DEAD && pd.env > 0 && this.cuts(pd, f)))) {
+      const h = pd.hold || (pd.hold = {});                           // what would cut the sound waits until it has faded out
+      for (const k in f) if (HELD.includes(k)) h[k] = f[k]; else pd[k] = f[k];
+      if ((f.ha !== undefined || f.hm !== undefined) && f.sx === undefined) { pd.sx = 1; pd.sy = 1; }
+      return;
+    }
+    if (f.active === false) pd.hold = null;
     const oldSample = pd.sample, oldSrc = pd.src, wasActive = pd.active;
     Object.assign(pd, f);
     if ((f.ha !== undefined || f.hm !== undefined) && f.sx === undefined) { pd.sx = 1; pd.sy = 1; }   // a new heading
@@ -819,10 +829,31 @@ class Engine {
     if (pd.src !== oldSrc || pd.active !== wasActive) { this.synth.free(i); pd.env = 0; }
     if (f.reverse !== undefined) pd.env = Math.min(pd.env, 0.0);   // declick the turn
   }
+  // Another source or sample, the other way round, or a region that leaves the playhead out: the wave would jump.
+  cuts (pd, f) {
+    if (f.src !== undefined && f.src !== pd.src) return true;
+    if (pd.src !== SRC_SAMPLE) return false;
+    if ((f.sample !== undefined && f.sample !== pd.sample) || (f.reverse !== undefined && f.reverse !== pd.reverse)) return true;
+    const s = this.samples.get(pd.sample);
+    if (!s || (f.t0 === undefined && f.t1 === undefined)) return false;
+    const n = s.data.length, a = (f.t0 === undefined ? pd.t0 : f.t0) * n, b = (f.t1 === undefined ? pd.t1 : f.t1) * n;
+    return pd.pos < Math.floor(a) || pd.pos >= Math.floor(b) - 1;
+  }
+  swap (k, pd) {                             // faded out (or nothing to hear): now the change, and in again
+    if (pd.env > 0 && pd.pg > DEAD && (pd.src !== SRC_SAMPLE || this.samples.has(pd.sample))) return;
+    const f = pd.hold; pd.hold = null; pd.env = 0; this.setPad(k, f);
+  }
+  // A sample leaves the memory when no pad sounds with it any more.
+  sweep () {
+    for (let i = this.gone.length - 1; i >= 0; i--) {
+      const id = this.gone[i];
+      if (!this.pads.some(p => (p.active || p.dying) && p.sample === id)) { this.samples.delete(id); this.gone.splice(i, 1); }
+    }
+  }
   // A removed pad fades out before its slot is free: cut at once, it clicks.
   buried (k, pd) {
     if (pd.pg > DEAD && (pd.src !== SRC_SAMPLE || this.samples.has(pd.sample))) return false;
-    const f = pd.next; pd.dying = false; pd.next = null; pd.pg = pd.level = pd.env = 0; this.synth.free(k);
+    const f = pd.next; pd.dying = false; pd.next = pd.hold = null; pd.pg = pd.level = pd.env = 0; this.synth.free(k);
     if (f) this.setPad(k, f);
     return true;
   }
@@ -865,6 +896,7 @@ class Engine {
     if (pd.pg === 0) { pd.gl = tl; pd.gr = tr; }
     let gl = pd.gl, gr = pd.gr;
     let pg = pd.pg, env = pd.env, level = 0;
+    const de = pd.hold ? -this.cutStep : this.envStep;
     const mono = this.mono, mv = pd.vol * 0.5;
     for (let o = 0; o < n; o += SUB_BLOCK) {
       const m = Math.min(SUB_BLOCK, n - o), v = y.buf;
@@ -875,8 +907,8 @@ class Engine {
       else y.spec(k, pd, st, m, lo, p.scale);
       for (let i = 0; i < m; i++) {
         pg += (target - pg) * this.smooth; gl += (tl - gl) * this.smooth; gr += (tr - gr) * this.smooth;
-        if (env < 1) env = Math.min(1, env + this.envStep);
-        const g = v[i] * pg * env; L[o + i] += g * gl; R[o + i] += g * gr; mono[o + i] = g * mv;
+        env = Math.max(0, Math.min(1, env + de));
+        const g = v[i] * pg * env * env * (3 - 2 * env); L[o + i] += g * gl; R[o + i] += g * gr; mono[o + i] = g * mv;
       }
     }
     pd.pg = pg; pd.env = env; pd.gl = gl; pd.gr = gr; pd.level = pluck ? level * pg : pg;
@@ -888,10 +920,12 @@ class Engine {
     const plate = this.plate; this.plateOn = this.p.plate > 0 || plate.mix > 0;       // off: nothing of it runs
     if (plate.alive && (!this.plateOn || (!this.playing && this.gain === 0))) plate.clear();
     if (this.plateOn) plate.tune(this.p.plateSize, this.p.plateRing, n);
+    if (this.gone.length) this.sweep();
     const p = this.p, lo = p.pitchMin, hi = Math.max(p.pitchMax, lo + 1);
     for (let k = 0; k < MAX_PADS; k++) {
       const pd = this.pads[k];
       if (pd.dying) this.buried(k, pd);
+      else if (pd.hold) this.swap(k, pd);
       if (!pd.active && !pd.dying) continue;
       if (pd.src !== SRC_SAMPLE) { this.synthPad(k, pd, L, R, n); continue; }
       const s = this.samples.get(pd.sample);
@@ -911,10 +945,11 @@ class Engine {
       let gl = pd.gl, gr = pd.gr;                         // ~20 ms: no click when a circle wraps from side to side
       const lerp = q => { const i = q | 0, f = q - i, s0 = src[i], s1 = src[i + 1 < len ? i + 1 : i]; return s0 + (s1 - s0) * f; };
       let pos = pd.pos, pg = pd.pg, env = pd.env;
+      const de = pd.hold ? -this.cutStep : this.envStep;
       const mono = this.mono, mv = pd.vol * 0.5;
       for (let i = 0; i < n; i++) {
         pg += (target - pg) * this.smooth; gl += (tl - gl) * this.smooth; gr += (tr - gr) * this.smooth;
-        if (env < 1) env = Math.min(1, env + this.envStep);
+        env = Math.max(0, Math.min(1, env + de));
         let v;
         if (!pd.reverse) {
           v = lerp(pos);
@@ -927,7 +962,7 @@ class Engine {
           pos -= inc;
           if (pos < a) pos = (X > 0 ? b - 1 - X : b - 1) - (a - pos) % Math.max(1, span - 1 - X);
         }
-        const g = v * pg * env;
+        const g = v * pg * env * env * (3 - 2 * env);      // rounded: a straight ramp has audible corners
         L[i] += g * gl; R[i] += g * gr; mono[i] = g * mv;
       }
       pd.pos = pos; pd.pg = pg; pd.env = env; pd.gl = gl; pd.gr = gr;
@@ -1017,8 +1052,8 @@ class CirclesProcessor extends AudioWorkletProcessor {
   message (m) {
     const e = this.e;
     switch (m.type) {
-      case 'sample': e.samples.set(m.id, { data: m.data, sr: m.sr }); break;
-      case 'unsample': e.samples.delete(m.id); break;
+      case 'sample': e.gone = e.gone.filter(id => id !== m.id); e.samples.set(m.id, { data: m.data, sr: m.sr }); break;
+      case 'unsample': e.gone.push(m.id); break;
       case 'params': Object.assign(e.p, m.p); break;
       case 'pad': e.setPad(m.i, m.f); break;
       case 'set': e[m.key] = m.value; break;
