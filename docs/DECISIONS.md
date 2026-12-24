@@ -13,7 +13,10 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   step through their notes.
 - The pad's left / right gains are smoothed (~20 ms): a circle wrapping from side to side does not click. A wrap from
   top to bottom jumps from one end of the Pitch Range to the other; Bounce avoids it.
-- A circle cannot be dragged: only its handle steers it, and Reset Positions puts it back.
+- A circle can be taken by hand, also while it travels (owner, Dec 2026; before, only its handle steered it): by its centre, 11 px around the icon, as the
+  circles are big and cover each other. It waits under the pointer (Freeze or not), and when it is let go it goes on with its direction and speed.
+  The engine glides to the pointer in ~15 ms (`held`, `tx`, `ty`), so the pitch has no steps. The circles of the selected pads move together; Lock stops it.
+  Squares and handles are on top; with C down the circles are, to take one out from under its square, where they start. Not Alt: Linux desktops use Alt+drag.
 - Joined with the sound sources (branch `circle-synth`, owner, Dec 2026): synthesis takes its pitch and pan from the circle too, so Glide
   acts all the time, a string is plucked at the pitch its circle has at that moment, and the bands of Spectral / Breath
   move with it. In "Sound sources" below, "the square's height" is here the circle's.
