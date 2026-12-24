@@ -46,4 +46,5 @@ the physical size of the field, recompute it at most ~16 times a second, and che
 - In the guide's `main` too: Mute and Lock in one line (PR 34; Lauki has one per line) and full screen (PR 35; not tried in JUCE, Firefox, Safari or
   macOS). Lauki, Slicer, SpinDrum, GrainBox, StockSynth, SonicPen and SHELL
   were told, and asked to change nothing until the owner says so. Asked SonicPen and SHELL whether they already use the V key.
-- Proposed for the guide, branch `all-items-cards`: item cards act on the selected items or on all, as here. The other sessions have not been told.
+- In the guide's `main` too: item cards act on the selected items or on all, as here (PR 36). The seven sessions were told: each proposes its change to
+  the owner and waits for the OK. SpinDrum: ALL SPINS in place of NEW SPINS (owner).
