@@ -380,6 +380,9 @@
         side lit means that some are on and some off.</li>
     <li>The icon on the square and in the centre of its circle is its sound source; the colour tells which circle belongs to which square.
         A selected pad has a blue frame around its square and a blue ring around the centre of its circle.</li>
+    <li>The shape of a pad tells its sound. <b>Sample</b>: a square with the wave of its region (a small arrow: Reverse). <b>Lines</b>: a wavy edge, sharper with Tone.
+        <b>Spectral</b>: smooth, or in steps with the notes of a scale or the harmonics (Bands). <b>Breath</b>: dots, more scattered with Shimmer. <b>Pluck</b>: a pick, sharper with
+        Brightness. <b>Klang</b>: a side per partial, more regular with Harmonic. In Pluck and Klang a dot goes round once per blow of Repeat: pads with Sync and the same BPM turn together.</li>
     <li>A sounding pad has a green border and pulses, bigger and stronger the louder it is: waves (Lines, faster the higher), rows (Spectral),
         grains (Breath), a ring at every pluck (Pluck), two round ones at every blow (Klang), or bars that follow the level of its Sample, whose red playhead crosses the square once per loop, also while the pad is silent, and from right to left with Reverse.</li>
     <li>Right-click a pad for its menu: mute, copy its sound to another pad, lock, clone, delete, stop all sounds, freeze the circles; with a
@@ -1113,6 +1116,10 @@ class Engine {
     }
     if (this.playing || this.gain > 0 || this.limiter.quiet < this.limiter.N) this.limiter.run(L, R, n);     // stopped: until its 3 ms are out
   }
+  beat (k) {                               // Pluck, Klang: how far the next blow of Repeat is, 0..1; -1 = none is coming
+    const pd = this.pads[k], y = this.synth, rate = pd.src === SRC_KLANG ? pd.blows : pd.rate;
+    return this.playing && rate > 0 && y.met[k] ? Math.max(0, Math.min(1, 1 - y.wait[k] * rate / this.sr)) : -1;
+  }
   phase (pd) {                             // where the playhead is in the region, 0..1 from left to right: with Reverse it goes down
     const s = this.samples.get(pd.sample);
     if (!s || pd.pos < 0 || pd.src !== SRC_SAMPLE) return 0;
@@ -1221,7 +1228,7 @@ class CirclesProcessor extends AudioWorkletProcessor {
         const h = e.pads[i], o = i * SNAP;
         if (h.next) { const f = h.next; s[o] = f.x; s[o + 1] = f.y; s[o + 6] = f.sx; s[o + 7] = f.sy; s[o + 2] = s[o + 3] = s[o + 4] = 0; }
         if (!h.active) continue;
-        s[o] = h.x; s[o + 1] = h.y; s[o + 2] = h.d; s[o + 3] = h.src === SRC_SAMPLE ? h.pg : h.level; s[o + 4] = e.phase(h); s[o + 5] = h.starts; s[o + 6] = h.sx; s[o + 7] = h.sy;
+        s[o] = h.x; s[o + 1] = h.y; s[o + 2] = h.d; s[o + 3] = h.src === SRC_SAMPLE ? h.pg : h.level; s[o + 4] = h.src >= SRC_PLUCK ? e.beat(i) : e.phase(h); s[o + 5] = h.starts; s[o + 6] = h.sx; s[o + 7] = h.sy;
       }
       this.port.postMessage({ type: 'snap', pads: s, plate: e.plateOn ? e.plate.level : null, pkL: this.pkL, pkR: this.pkR, smL: this.sm.pkL, smR: this.sm.pkR,
                               recFrames: this.sm.state === 'rec' ? this.sm.frames : 0 });
@@ -1823,6 +1830,71 @@ function stepPulses (dt) {
     }
   }
 }
+// The outline of a pad tells its sound: Lines, a wavy edge (Tone: from sine to saw); Spectral, smooth, or steps for the notes of a scale or
+// the harmonics; Breath, dots (Shimmer: more scattered); Pluck, a pick (Brightness: sharper); Klang, a polygon with a side per
+// partial (Harmonic: more regular); Sample, a square with the wave of its region. Around 0, 0; made again only when something of it changes.
+const chance = i => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
+function edgePoint (t, out) {              // of the square: t 0..1 around it, pushed out
+  const h = BOX / 2, k = t * 4, side = Math.floor(k) % 4, a = ((k - Math.floor(k)) * 2 - 1) * h;
+  return side === 0 ? [a, -h - out] : side === 1 ? [h + out, a] : side === 2 ? [-a, h + out] : [-h - out, -a];
+}
+function rounded (path, pts, r) {
+  const n = pts.length, l = pts[n - 1];
+  path.moveTo((pts[0][0] + l[0]) / 2, (pts[0][1] + l[1]) / 2);
+  pts.forEach((q, i) => { const m = pts[(i + 1) % n]; path.arcTo(q[0], q[1], (q[0] + m[0]) / 2, (q[1] + m[1]) / 2, r); });
+  path.closePath();
+}
+const padShapes = new WeakMap();
+function padShape (p) {
+  const sample = p.src ? null : getSample(p.sampleId);
+  const key = !hasSound(p) ? 'empty' : p.src === 0 ? 's' + p.sampleId + ',' + p.t0 + ',' + p.t1 + ',' + p.reverse + ',' + sample.peaks.length : p.src === 1 ? 'l' + p.tone : p.src === 2 ? 'b' + p.bands
+            : p.src === 3 ? 'n' + p.shimmer : p.src === 4 ? 'p' + p.bright : 'k' + p.partials + ',' + p.harmonic;
+  let q = padShapes.get(p);
+  if (q && q.key === key) return q;
+  const h = BOX / 2, path = new Path2D(); let marks = null, frame = 3;
+  if (key === 'empty' || p.src === 0) {
+    path.rect(-h, -h, BOX, BOX);
+    if (sample) {                            // the wave as in Region, never mirrored: with Reverse the playhead goes back, and a mark says it
+      marks = new Path2D(); const pk = sample.peaks, N = 11, bars = []; let top = 1e-4;
+      for (let i = 0; i < N; i++) {
+        const a = Math.floor((p.t0 + (p.t1 - p.t0) * i / N) * pk.length), e = Math.max(a + 1, Math.floor((p.t0 + (p.t1 - p.t0) * (i + 1) / N) * pk.length));
+        let m = 0; for (let j = a; j < e && j < pk.length; j++) m = Math.max(m, pk[j]);
+        bars.push(m); top = Math.max(top, m);
+      }
+      bars.forEach((m, i) => { const a = Math.max(0.5, m / top * 4.8); marks.rect(-h + 1.4 + i * 2, 5.4 - a, 1.2, 2 * a); });
+      if (p.reverse) { marks.moveTo(-h + 2, -h + 4.5); marks.lineTo(-h + 5, -h + 2); marks.lineTo(-h + 5, -h + 7); marks.closePath(); }
+    }
+  } else if (p.src === 1) {
+    for (let i = 0; i < 320; i++) {
+      const t = i / 320, f = t * 20 % 1, saw = f < 0.12 ? f / 0.06 - 1 : 1 - 2 * (f - 0.12) / 0.88, v = p.tone;
+      path.lineTo(...edgePoint(t, 1.8 * (0.45 + 0.55 * v) * (Math.sin(f * 2 * Math.PI) * (1 - v) + saw * v) - 0.4));
+    }
+    path.closePath(); frame = 5;
+  } else if (p.src === 2) {
+    const w = [null, [0.62, 1, 0.74, 1, 0.55, 0.86], [0.4, 0.52, 0.64, 0.76, 0.88, 1]][p.bands], s = BOX / 6;
+    if (!w) rounded(path, [[-h, -h], [h, -h], [h, h], [-h, h]], 6);
+    else {
+      w.forEach((k, i) => { path.lineTo(k * 14, -h + i * s); path.lineTo(k * 14, -h + (i + 1) * s); });
+      for (let i = 5; i >= 0; i--) { path.lineTo(-w[i] * 14, -h + (i + 1) * s); path.lineTo(-w[i] * 14, -h + i * s); }
+      path.closePath(); frame = 5;
+    }
+  } else if (p.src === 3) {
+    rounded(path, [[1 - h, 1 - h], [h - 1, 1 - h], [h - 1, h - 1], [1 - h, h - 1]], 5);
+    marks = new Path2D(); frame = 5;
+    for (let i = 0; i < 44; i++) { const [a, b] = edgePoint(i / 44, p.shimmer * (4.5 * chance(i) - 1.2) - 0.6); marks.moveTo(a + 0.85, b); marks.arc(a, b, 0.85, 0, 2 * Math.PI); }
+  } else if (p.src === 4) {
+    const d = h * 1.38; rounded(path, [[0, -d], [d, 0], [0, d], [-d, 0]], 9 * (1 - p.bright) + 0.01); frame = 7;
+  } else {                                   // it stands on a side: with 4 it is a square, not a pick
+    const n = Math.max(3, Math.round(p.partials)), odd = 1 - p.harmonic, r = h * (n === 3 ? 1.45 : n === 4 ? 1.3 : 1.16);
+    for (let i = 0; i < n; i++) {
+      const a = (i + (n % 2 ? 0 : 0.5)) / n * 2 * Math.PI - Math.PI / 2 + odd * (chance(i + n) - 0.5) * 2 / n, d = r * (1 - odd * 0.28 * chance(i * 3 + n));
+      path.lineTo(Math.cos(a) * d, Math.sin(a) * d + (n === 3 ? 2.5 : 0));
+    }
+    path.closePath(); frame = 7;
+  }
+  padShapes.set(p, q = { key, path, marks, frame });
+  return q;
+}
 function drawPulse (p, x, y) {
   const h = BOX / 2, big = pulseSize(p, p.pg), loud = 0.15 + 0.85 * big, T = 2 * Math.PI;
   ctx.strokeStyle = ctx.fillStyle = colorOf(p); ctx.lineCap = 'round';
@@ -1896,48 +1968,56 @@ function draw () {
   for (let pass = 0; pass < 2; pass++) for (const p of pads) {      // selected on top (guide §3)
     if (p.selected !== (pass === 1)) continue;
     const x = p.hx * W, y = p.hy * H, b = BOX, x0 = Math.round(x - b / 2) + .5, y0 = Math.round(y - b / 2) + .5, col = colorOf(p);
-    const sounding = isSounding(p);
+    const sounding = isSounding(p), shape = padShape(p), cx = x0 + b / 2, cy = y0 + b / 2;
     // trigger feedback: ring 1 -> 1.75 over 420 ms (guide §3)
     if (p.ring > 0) {
       const k = 1 - p.ring, hit = isStruck(p) ? p.hit : 1, s = b * (1 + (isStruck(p) ? 1.5 * hit : 0.75) * k);     // Pluck: as hard as it was plucked
       ctx.strokeStyle = col; ctx.globalAlpha = p.ring * (0.15 + 0.65 * hit); ctx.lineWidth = 1 + hit;
       if (p.src === 5) for (const q of [k, k - 0.3]) { if (q > 0) { ctx.beginPath(); ctx.arc(x, y, b * (0.7 + 1.1 * hit * q), 0, 2 * Math.PI); ctx.stroke(); } }
-      else ctx.strokeRect(x - s / 2, y - s / 2, s, s);
+      else { ctx.save(); ctx.translate(x, y); ctx.scale(s / b, s / b); ctx.lineWidth *= b / s; ctx.stroke(shape.path); ctx.restore(); }
       ctx.globalAlpha = 1; ctx.lineWidth = 1;
     }
-    ctx.fillStyle = '#fff'; ctx.fillRect(x0, y0, b, b);
+    ctx.save(); ctx.translate(cx, cy); ctx.lineJoin = 'round';
+    ctx.fillStyle = '#fff'; ctx.fill(shape.path);
     if (hasSound(p)) {
       ctx.fillStyle = col;
-      ctx.globalAlpha = p.muted ? 0.15 : 0.35; ctx.fillRect(x0, y0, b, b);
+      ctx.globalAlpha = p.muted ? 0.15 : 0.35; ctx.fill(shape.path);
       ctx.globalAlpha = 1;
-      if (p.flash > 0) { ctx.fillStyle = '#fff'; ctx.globalAlpha = p.flash * 0.7 * (isStruck(p) ? p.hit : 1); ctx.fillRect(x0, y0, b, b); ctx.globalAlpha = 1; }
+      if (p.flash > 0) { ctx.fillStyle = '#fff'; ctx.globalAlpha = p.flash * 0.7 * (isStruck(p) ? p.hit : 1); ctx.fill(shape.path); ctx.globalAlpha = 1; }
+      if (!p.src) { ctx.fillStyle = p.muted ? '#94a3b8' : '#0f172a'; ctx.fill(shape.marks); }
       if (st.anim && playing && !p.src) {                              // red playhead: it moves also while the pad is silent
-        ctx.fillStyle = '#ef4444'; ctx.fillRect(Math.round(x0 + p.phase * (b - 1)), y0, 1.5, b);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(Math.round(p.phase * (b - 1)) - b / 2, -b / 2, 1.5, b);
       }
     }
     // border: green while it sounds, dashed when it has no sample
     ctx.lineWidth = 1;
     ctx.strokeStyle = sounding ? '#059669' : p.muted ? '#94a3b8' : '#1f242d';
     if (!hasSound(p)) { ctx.setLineDash([3, 2]); ctx.strokeStyle = '#94a3b8'; }
-    ctx.strokeRect(x0, y0, b, b); ctx.setLineDash([]); ctx.lineWidth = 1;
+    if (p.src === 3) { ctx.fillStyle = ctx.strokeStyle; ctx.fill(shape.marks); } else ctx.stroke(shape.path);
+    ctx.restore(); ctx.setLineDash([]); ctx.lineWidth = 1;
     if (p.selected) {                                  // selection mark (guide §3): blue 1 px frame + white inner line
-      ctx.strokeStyle = '#2563eb'; ctx.strokeRect(x0 - 3, y0 - 3, b + 6, b + 6);
-      ctx.strokeStyle = '#fff'; ctx.strokeRect(x0 - 2, y0 - 2, b + 4, b + 4);
+      const f = shape.frame;                           // 3 px out, more where the shape goes past the square
+      ctx.strokeStyle = '#2563eb'; ctx.strokeRect(x0 - f, y0 - f, b + 2 * f, b + 2 * f);
+      ctx.strokeStyle = '#fff'; ctx.strokeRect(x0 - f + 1, y0 - f + 1, b + 2 * f - 2, b + 2 * f - 2);
     }
     ctx.fillStyle = p.muted || !hasSound(p) ? '#94a3b8' : '#0f172a';
     // the number, and under it the icon of its sound source
     ctx.font = 'bold ' + (hasSound(p) ? 9 : 10) + 'px ' + mono;
     ctx.fillText(String(padNum(p)), x + .5, hasSound(p) ? y - 5.5 : y + 1);
-    if (hasSound(p)) drawIcon(p.src, x + .5, y + 5, p.muted ? '#94a3b8' : '#0f172a');
-    if (p.locked) { ctx.fillStyle = '#64748b'; ctx.fillRect(x0 + b - 6, y0 + 2, 4, 4); }       // lock mark
-    if (p.muted) { ctx.strokeStyle = '#94a3b8'; ctx.beginPath(); ctx.moveTo(x0 + 3, y0 + b - 3); ctx.lineTo(x0 + b - 3, y0 + 3); ctx.stroke(); }
+    if (p.src) drawIcon(p.src, x + .5, y + 5, p.muted ? '#94a3b8' : '#0f172a');      // a Sample shows its wave
+    if (p.locked) { ctx.fillStyle = '#64748b'; if (isStruck(p)) ctx.fillRect(cx + 7, cy - 5, 4, 4); else ctx.fillRect(x0 + b - 6, y0 + 2, 4, 4); }       // lock mark
+    if (p.muted) { ctx.strokeStyle = '#94a3b8'; const m = isStruck(p) ? 7 : 9; ctx.beginPath(); ctx.moveTo(cx - m, cy + m); ctx.lineTo(cx + m, cy - m); ctx.stroke(); }
+    if (st.anim && playing && isStruck(p) && !p.muted && p.phase >= 0) {      // Repeat: a dot goes round once per blow, at the top when it strikes
+      const a = p.phase * 2 * Math.PI - Math.PI / 2, ox = cx + Math.cos(a) * 20, oy = cy + Math.sin(a) * 20;
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ox, oy, 3, 0, 2 * Math.PI); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(ox, oy, 2.1, 0, 2 * Math.PI); ctx.fill();
+    }
   }
   // velocity handles: a stalk from the square's edge to a dot; length past the ring = circle speed. In the pad's colour only while
   // its circle moves. Grey when it does not: at zero, a dot with a bar and no stalk; held by Freeze or Speed 0, a broken stalk.
   const held = st.freeze || st.settings.speed <= 0;
   for (const p of pads) {
     const x = p.hx * W, y = p.hy * H, c = Math.cos(p.ha), s = Math.sin(p.ha), L = (HANDLE_R0 + p.hm) * u, hx = x + c * L, hy = y + s * L;
-    const e = BOX / 2 / Math.max(Math.abs(c), Math.abs(s));           // where the stalk leaves the square
+    const e = p.src === 4 ? 17 / (Math.abs(c) + Math.abs(s)) : p.src === 5 ? 14 : BOX / 2 / Math.max(Math.abs(c), Math.abs(s));           // where the stalk leaves the pad
     const active = gesture && gesture.handle === p, zero = p.hm <= 0, moves = !zero && !held, r = active ? 6 : moves ? 5 : 4.5;
     if (!zero) {
       const line = () => { ctx.beginPath(); ctx.moveTo(x + c * e, y + s * e); ctx.lineTo(hx, hy); ctx.stroke(); };

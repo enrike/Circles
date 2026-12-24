@@ -146,6 +146,12 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   - Pluck: there every new mark is plucked. Here, while the pad's circle meets another one, Repeat times (default 120 BPM),
     or once per meeting, at the closest point (Repeat all the way left). The circle's size at that moment is the
     strength, and the string rings on after they part. Mute, Stop and Kill silence it. 32 strings shared by all the pads.
+- **The shape of a pad tells its sound** (owner, Dec 2026, chosen on a sheet of drawings): `padShape`. Sample: square with the wave of its region in place of the
+  icon, not mirrored with Reverse (the playhead goes back; a small arrow says it). Lines: wavy edge, sine to saw with Tone. Spectral: smooth, or steps (Bands).
+  Breath: dots, scattered by Shimmer. Pluck: a pick, sharper with Brightness. Klang: a side per partial (3-12), regular with Harmonic, standing on a side
+  so that 4 is not a pick. Not size (volume is in the circle) nor colour (it ties square and circle). The border keeps the state, the selection
+  frame stays a square and moves out where the shape does (3 to 7 px). The area to click is still the 24 px square. A dot goes round once per blow of
+  Repeat, only while the pad is being struck and with Pad animation on. Shapes are cached paths, made again when a value changes.
 - Handle stalks: 1 px, on a 3 px white line (owner, Dec 2026; before, 2 on 4).
 - **Detune** (owner, Dec 2026), per pad, every source: random pitch around the circle's height, 0 (default) to +-12 st, the slider finer near 0, shown in cents
   below 1 st. A new pitch at every blow (Pluck, Klang) and at every loop (Sample); Lines, Spectral and Breath have no notes, so they wander (a new target
