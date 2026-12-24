@@ -675,8 +675,9 @@ class Plate {
     this.l = F().map((_, m) => plateShape(m, 0.04, 0.09)); this.r = F().map((_, m) => plateShape(m, 0.97, 0.13));     // two pickups
     this.keep = new Float32Array(4 * MAX_BLOCK); this.who = new Int32Array(4); this.waiting = 0;        // pads not mixed in yet
     this.base = 0; this.ring = -1; this.mix = 0; this.alive = false;
+    this.env = 0; this.up = 1 - Math.exp(-1 / (0.015 * sr)); this.down = 1 - Math.exp(-1 / (0.6 * sr));   // follows the peaks of the wet sound
   }
-  clear () { this.a.fill(0); this.b.fill(0); this.level.fill(0); this.px.fill(-1); this.alive = false; }
+  clear () { this.a.fill(0); this.b.fill(0); this.level.fill(0); this.px.fill(-1); this.env = 0; this.alive = false; }
   // Once per block. The pitch glides: moving Size bends what is ringing.
   tune (size, ring, n) {
     const to = 220 * Math.pow(2, -3.2 * size);                       // the lowest mode: 220 Hz (small) .. 24 Hz (large)
@@ -730,12 +731,17 @@ class Plate {
       }
       if (top < 1e-6) this.clear();
     }
+    let env = this.env;
     const d0 = Math.cos(m0 * Math.PI / 2), w0 = Math.sin(m0 * Math.PI / 2);
     const dd = (Math.cos(this.mix * Math.PI / 2) - d0) / n, dw = (Math.sin(this.mix * Math.PI / 2) - w0) / n;
     for (let i = 0; i < n; i++) {
-      const d = d0 + dd * (i + 1), w = w0 + dw * (i + 1);            // a tone right on a mode cannot run away
-      L[i] = L[i] * d + Math.tanh(WL[i] * 1.8) * w / 1.8; R[i] = R[i] * d + Math.tanh(WR[i] * 1.8) * w / 1.8;
+      // A tone right on a mode cannot run away: its volume goes down (towards 0.55), the wave keeps its shape.
+      const x = Math.max(Math.abs(WL[i]), Math.abs(WR[i]));
+      env += (x - env) * (x > env ? this.up : this.down);
+      const d = d0 + dd * (i + 1), w = (w0 + dw * (i + 1)) * (env > 1e-3 ? Math.tanh(1.8 * env) / (1.8 * env) : 1);
+      L[i] = L[i] * d + WL[i] * w; R[i] = R[i] * d + WR[i] * w;
     }
+    this.env = env;
   }
 }
 

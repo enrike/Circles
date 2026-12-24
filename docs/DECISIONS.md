@@ -206,6 +206,9 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   same in eight places.
 - PLATE card: Amount (dry to only plate; off = nothing of it runs), Size (lowest mode 220..24 Hz), Ring (0.08..8 s). Default 50 %.
   Sessions saved before it load with Amount off. The plate's output is soft-limited: a tone right on a mode gains up to ~16 dB.
+- Its limiter lowers the volume instead of bending the wave (owner, Dec 2026: "sometimes it distorts a little"). It was a `tanh` on the wave; now the
+  same curve is a gain that follows the peaks of both channels (15 ms up, 600 ms down). Plate only, 8 pads, what is not the clean sound
+  (median of 100 ms windows): Sample, Lines, Spectral and Breath from 5-24 % to 0.3-2.5 %; 0.4 to 2.5 dB quieter (RMS) in dense passages.
 - It rings on after a pad stops or is muted; Stop silences it. It is heard through two fixed pickups, so its stereo does not follow the
   pan of the circles; the dry part does.
 - The sand on the field gathers where the ringing modes stand still, weighted by acceleration as real sand. Off with Pad animation.
