@@ -96,9 +96,9 @@
   .seg button.on { color:var(--dark); background:#fff; box-shadow:0 1px 1px rgba(0,0,0,.12) }
   .seg button.on:last-child { color:#fff; background:var(--on); box-shadow:none }
   /* one of several: the chosen one in dark */
-  .seg.choice button { padding:0; --on:var(--dark) }
+  .seg.choice button { padding:0; --on:var(--dark); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; line-height:11px }
+  .seg.choice { height:39px }
   .seg.choice button.on { color:#fff; background:var(--dark); box-shadow:none }
-  .note { font-size:10px; line-height:14px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
   .row label.src { width:62px }
   .sep { height:1px; background:var(--sep); flex:none }
   .dual { position:relative; height:21px; margin:0 -2px }
@@ -216,7 +216,6 @@
     <div class="card" id="srcCard">
       <div class="head"><h3>SOUND SOURCE</h3><span class="spacer"></span><span class="badge" id="srcFor" title="The pads this card changes: the selected ones, or all of them when none is selected"></span></div>
       <div class="seg choice" id="srcSeg" role="group" aria-label="Sound source"></div>
-      <div class="note" id="srcNote"></div>
       <div id="srcRows" style="display:contents"></div>
     </div>
     <!-- ======================== PAD CONTROL ======================== -->
@@ -336,6 +335,7 @@
   <ul>
     <li>What a pad sounds like: its <b>Sample</b>, or one of SonicPen's four synthesis sources. The card changes the selected pads;
         with none selected (click on the empty field), all of them. A pad that gets a sample goes back to Sample.</li>
+    <li>Every source has its icon, on the buttons of the card, on the pad and in its circle.</li>
     <li><b>Note</b>: what a synthesis pad plays at 0 st; the height of its circle goes up and down from there.</li>
     <li><b>Lines</b>: one oscillator. Tone goes from pure to reedy; Glide sets how slowly it follows its circle (with a Grid, how it slides from note to note).</li>
     <li><b>Spectral</b>: a cloud of up to 16 frequency bands around the circle's pitch: continuous, the notes of the Scale chosen in SETTINGS, or the
@@ -875,6 +875,16 @@ const SOUND_SRC = [
   ['breath',   'Breath',   'Like Spectral, but every band is filtered noise.'],
   ['pluck',    'Pluck',    'A string, plucked while the circles meet.'],
 ];
+// One icon per source: on the pad, in its circle and on the buttons of SOUND SOURCE. Strokes in a 16 x 12 box around 0, 0.
+const SRC_ICONS = [
+  'M-6 -2V2M-3 -4V4M0 -5.5V5.5M3 -3V3M6 -1.5V1.5',                          // Sample: a waveform in bars
+  'M-7 0C-5 -7 -2.5 -7 0 0S5 7 7 0',                                        // Lines: a sine
+  'M-3 -4.8H3M-7 -1.6H7M-5 1.6H5M-2 4.8H2',                                 // Spectral: rows of frequency
+  'M-6.5 .5h.01M-4 -3.5h.01M-3.5 4h.01M-1 -.5h.01M1.5 -4.8h.01M1.5 3.5h.01M4 -1.5h.01M6.8 -4h.01M6 2.5h.01',   // Breath: grains of noise
+  'M-7 0L-5.2 -5.5L-2.6 4.5L-.2 -3L2 2L4 -1L5.5 .4H7',                      // Pluck: a vibration that dies away
+];
+const iconWidth = src => src === 3 ? 2.1 : 1.5;
+const srcIcon = src => `<svg viewBox="-8 -7 16 14" width="19" height="16" fill="none" stroke="currentColor" stroke-width="${iconWidth(src)}" stroke-linecap="round" stroke-linejoin="round"><path d="${SRC_ICONS[src]}"/></svg>`;
 const BANDS = [['cont', 'Continuous'], ['scale', 'Scale notes'], ['harm', 'Harmonic series']];
 const SYNTH = {                        // key: [min, max, default], per pad
   note: [24, 84, 57], tone: [0, 1, .15], glide: [0, 1, .35], bands: [0, 2, 0], shimmer: [0, 1, .2], ringTime: [0, 1, .55], bright: [0, 1, .55], rate: [0, 12, 2],
@@ -1344,6 +1354,11 @@ function gridLayer () {
   g.fillText(fmtSt(mid) + ' st', W / 2 + 10, H / 2 + 6);
   return gridCache;
 }
+const iconPaths = SRC_ICONS.map(d => new Path2D(d));
+function drawIcon (src, x, y, colour) {
+  ctx.save(); ctx.translate(x, y); ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = iconWidth(src); ctx.strokeStyle = colour;
+  ctx.stroke(iconPaths[src]); ctx.restore();
+}
 function draw () {
   const W = view.w, H = view.h, u = H / UNITS_H;
   ctx.fillStyle = st.settings.background; ctx.fillRect(0, 0, W, H);
@@ -1363,11 +1378,15 @@ function draw () {
     const x = p.hx * W, y = p.hy * H, cx = p.x * W, cy = p.y * H;
     ctx.strokeStyle = colorOf(p); ctx.globalAlpha = .45; ctx.lineWidth = 1;
     ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(cx, cy); ctx.stroke(); ctx.setLineDash([]);
-    ctx.globalAlpha = 1; ctx.strokeStyle = '#ef4444';
-    ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, 2 * Math.PI); ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, hasSound(p) ? 11 : 4.5, 0, 2 * Math.PI);
+    if (hasSound(p)) { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fill(); }
+    ctx.globalAlpha = p.muted ? .4 : 1; ctx.stroke();
+    if (hasSound(p)) drawIcon(p.src, cx, cy, p.muted ? '#94a3b8' : colorOf(p));
+    ctx.globalAlpha = 1;
   }
   // pads
-  ctx.font = 'bold 10px ' + mono; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (let pass = 0; pass < 2; pass++) for (const p of pads) {      // selected on top (guide §3)
     if (p.selected !== (pass === 1)) continue;
     const x = p.hx * W, y = p.hy * H, b = BOX, x0 = Math.round(x - b / 2) + .5, y0 = Math.round(y - b / 2) + .5, col = colorOf(p);
@@ -1398,7 +1417,10 @@ function draw () {
       ctx.strokeStyle = '#fff'; ctx.strokeRect(x0 - 2, y0 - 2, b + 4, b + 4);
     }
     ctx.fillStyle = p.muted || !hasSound(p) ? '#94a3b8' : '#0f172a';
-    ctx.fillText(String(padNum(p)), x + .5, y + 1);
+    // the number, and under it the icon of its sound source
+    ctx.font = 'bold ' + (hasSound(p) ? 9 : 10) + 'px ' + mono;
+    ctx.fillText(String(padNum(p)), x + .5, hasSound(p) ? y - 5.5 : y + 1);
+    if (hasSound(p)) drawIcon(p.src, x + .5, y + 5, p.muted ? '#94a3b8' : '#0f172a');
     if (p.locked) { ctx.fillStyle = '#64748b'; ctx.fillRect(x0 + b - 6, y0 + 2, 4, 4); }       // lock mark
     if (p.muted) { ctx.strokeStyle = '#94a3b8'; ctx.beginPath(); ctx.moveTo(x0 + 3, y0 + b - 3); ctx.lineTo(x0 + b - 3, y0 + 3); ctx.stroke(); }
   }
@@ -1757,12 +1779,11 @@ function setSource (src) {
   if (list.length) toast(SOUND_SRC[src][1] + ' on ' + (list.length === pads.length && list.length > 1 ? 'every pad' : padsText(list)) + '.');
   refreshPanel();
 }
-SOUND_SRC.forEach(([, name, note], i) => { const b = document.createElement('button'); b.textContent = name; b.title = note; b.onclick = () => setSource(i); $('srcSeg').appendChild(b); });
+SOUND_SRC.forEach(([, name, note], i) => { const b = document.createElement('button'); b.innerHTML = srcIcon(i) + name; b.title = note; b.onclick = () => setSource(i); $('srcSeg').appendChild(b); });
 function refreshSource () {
   const list = sourcePads(), p = primary() || list[0];
   $('srcFor').textContent = !p ? 'NO PADS' : list.length === pads.length && list.length > 1 ? 'ALL PADS' : list.length > 1 ? list.length + ' PADS' : 'PAD #' + padNum(p);
   $('srcSeg').querySelectorAll('button').forEach((b, i) => { b.classList.toggle('on', !!p && p.src === i); b.disabled = !p; });
-  $('srcNote').textContent = p ? SOUND_SRC[p.src][2] : '';
   srcRows.forEach(f => f(p));
   $('scaleMenu').disabled = st.settings.grid !== GRID_SCALE && !pads.some(q => (q.src === 2 || q.src === 3) && q.bands === 1);
 }

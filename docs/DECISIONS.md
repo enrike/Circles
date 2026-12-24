@@ -98,6 +98,10 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   - Pluck: there every new mark is plucked. Here, while the pad's circle meets another one, Repeat times per second (default 2),
     or once per meeting, at the closest point (Repeat all the way left). The circle's size at that moment is the
     strength, and the string rings on after they part. Mute, Stop and Kill silence it. 32 strings shared by all the pads.
+- One icon per source (owner, Dec 2026, branch `source-icons`: hard to tell which pad had which sound): bars, a sine, rows, grains and a
+  dying vibration, drawn from the same paths on the pad (under its number), in the centre of its circle (in place of the
+  small red ring) and on the buttons of the card. The colour still tells which circle belongs to which pad.
+  The buttons are 39 px high (icon over name); what each source is went from a line of text to their tooltips.
 - Not brought: "vivid colour adds grain and reed" (there is no colour that means anything here), PITCH and SPACE (tone filter, echo, reverb).
 - Region and Reverse mean nothing for synthesis: hidden in the PAD card (which also makes room for the new card), disabled in the menu.
 - Levels set so that Lines, Spectral and Breath have the RMS of the built-in samples (about -22 dB at full circle).
