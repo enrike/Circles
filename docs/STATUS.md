@@ -28,6 +28,7 @@ Guide: 447abaf (the guide commit this app is up to date with).
 - The handle is an arrow in a small circle; it turns when the circle bounces. Approved by the owner (25 Dec 2026).
 - The slider of Reach is logarithmic: more room for 40 to 200, less for 300 to 600 (asked by the owner, 25 Dec 2026). The default stays at 200 (owner, same day).
 - Pluck's default Repeat, 120 BPM: right (owner, 25 Dec 2026).
+- The output limiter: it does not pump (owner, 25 Dec 2026). It is the only one now: the plate keeps its level by itself. In the presets it does not act at all; from about 16 pads at once it does.
 - Damp in PLATE, metal .. wood (`plate-volume`). Approved by the owner (25 Dec 2026).
 - Circles can be thrown, and the fast ones are easier to catch (`plate-volume`). Approved by the owner (25 Dec 2026).
 - Pluck and Klang: a thin ring where the circle was, while they still sound. Approved by the owner (24 Dec 2026).
@@ -41,7 +42,7 @@ Guide: 447abaf (the guide commit this app is up to date with).
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-1. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
+1. Extreme with the new plate is brighter and more metallic than when it was approved (heard by the owner, 25 Dec 2026): leave it or darken it.
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
 - First close, **one question at a time**: the points by ear (above). The plate and the presets are closed (25 Dec 2026). Write each answer in DECISIONS.

@@ -462,3 +462,10 @@ It is what Sync is for (checked: with it on, the pad comes back on the common be
 ## No pad is selected when a session opens (25 Dec 2026, asked by the owner)
 Nor when the app opens, after a preset or after New session: before, pad 1 was. The PAD and SOUND SOURCE cards then act on every pad (amber ALL PADS) until one is chosen, and Region waits for one.
 - **Different from Lauki**, which opens with a pad selected: there the panel needs one; here "none" already means "all".
+
+## The output limiter, by ear (25 Dec 2026)
+The owner: it does not pump; "perhaps a bit harsher, hard to know, since the change of volume changes how it is perceived". Measured: with Melody and Extreme at full Vol., Reach 400 and Amount 70 % or more, the peaks
+stay at -5 dBFS and the limiter (-1 dBFS) never acts; 8 pads of Lines or synced Pluck, neither; 16 synced Plucks, 2 dB; 32 pads of Lines, 5; 32 synced Klangs, 8. So it was not the limiter.
+- What did change is Extreme: with the new plate its part over 2 kHz is -10 dB of the whole, with the plate of `main` -18 (the old one made the lows boom, 7 dB louder). Heard blind at the same loudness, the owner:
+  the new one is more metallic, with more resonances; the old one darker; not clearly harsher.
+- **To compare two versions: the same passage, the same loudness, switching while it plays, without saying which is which.**
