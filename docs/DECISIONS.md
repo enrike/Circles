@@ -362,5 +362,6 @@ circle, that moves by itself, changes the timbre as it travels. No switch: both 
   anything: 2.6 -> 3.6-3.9 dB.
 - **By ear** (owner, before this change): dragging the squares is noticed well with Amount at the top and the other values low. These measurements did not show that (2.0 dB there, less than with
   the default values), so they do not say by themselves what is heard: judge the plate by ear.
+- **Heard by the owner** (25 Dec 2026): with several pads and the default values, dragging the squares is noticed now.
 - Dropped: a switch Square | Circle (one or the other). Not tried: the place of the square setting Size and Ring.
 - CPU of one core, 32 pads: 43 %, against 42 % before in the same test (it varies between runs).

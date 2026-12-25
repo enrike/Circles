@@ -6,7 +6,7 @@ The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it
 Guide: 447abaf (the guide commit this app is up to date with).
 
 ## Branches
-- `plate-volume`: the plate keeps the volume and the pan of the circle; the sound goes in at the square and comes out at the circle; to be heard by the owner.
+- `plate-volume`: the plate keeps the volume and the pan of the circle; the sound goes in at the square and comes out at the circle. Heard by the owner: the squares are noticed.
 - `tests`: the test scripts (`tests/`, see its README), not in `main`.
 - `session-presets`: the four presets, merged on 24 Dec 2026; it can be deleted.
 - `main`: the main branch (owner, 24 Dec 2026), as in the other apps. Changes reach it by pull request from `plate`, when the owner says so.
@@ -32,11 +32,9 @@ Guide: 447abaf (the guide commit this app is up to date with).
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-1. **The plate, in progress on `plate-volume` (not merged).** The sound of a pad goes in at its square and comes out at its circle (DECISIONS, "In at the square, out at the circle"). Built
-   and measured; **the owner has to hear it**, always with several pads at once. On the version before, he noticed the squares well only with Amount at the top and the other
-   values low: perhaps the default values (50 % each) should go that way. Still in reserve, not agreed: the place of the square setting Size and Ring of its copy.
-   The rub went down to 10 %, because it covered the notes and
-   the Grid seemed not to work. Volume and pan are right as measured; the owner has not said so yet. Afterwards he has to hear the four presets again: they were approved with the plate as it was.
+1. **The four presets, to be heard again**: they were approved with the plate as it was. The plate itself (`plate-volume`, not merged): the owner notices the squares now, with several pads and the
+   default values (25 Dec 2026). The sound of a pad goes in at its square and comes out at its circle (DECISIONS, "In at the square, out at the circle"). Volume and pan are right as measured; the
+   owner has not said so yet.
 2. By ear: the levels of the sources, the default Reach (200) and Pluck's default Repeat (120 BPM).
 3. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
 
