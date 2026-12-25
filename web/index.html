@@ -221,6 +221,7 @@
         <div class="row"><label class="wide" title="Silence the pad (its circle keeps moving). Also in the right-click menu">Mute</label><div class="seg" id="muteSeg" style="--on:#475569"></div></div>
         <div class="row"><label class="wide" title="The pad and its circle cannot be moved by hand. Also in the right-click menu">Lock</label><div class="seg" id="lockSeg" style="--on:var(--rose)"></div></div>
         </div>
+        <div class="row"><label class="wide" title="Only the selected pads are heard; the other circles go on moving and still set their volume. Not saved in the sessions">Solo</label><div class="seg" id="soloSeg" style="--on:var(--blue)"></div></div>
       </div>
     </div>
     <!-- ======================== SOUND SOURCE (SonicPen's, per pad) ======================== -->
@@ -261,7 +262,7 @@
       </div>
       <div class="sep"></div>
       <div class="row btns"><label style="width:50px">Scramble</label>
-        <button class="btn" id="scrPads" style="flex:1;padding:0" title="Random places all over the field for the squares: how the plate answers. The circles stay. Acts on the selected pads, or on all of them; locked pads stay">Pads</button>
+        <button class="btn" id="scrPads" style="flex:1;padding:0" title="Random places all over the field for the squares: where the sound goes into the plate. The circles stay. Acts on the selected pads, or on all of them; locked pads stay">Pads</button>
         <button class="btn" id="scrCircles" style="flex:1;padding:0" title="Random places all over the field for the circles: pitch, pan and volume. The squares stay. Acts on the selected pads, or on all of them; locked pads stay">Circles</button>
         <button class="btn" id="scrBoth" style="flex:1;padding:0" title="Squares and circles, each to its own random place. Acts on the selected pads, or on all of them; locked pads stay">Both</button></div>
     </div>
@@ -349,7 +350,7 @@
         <input type="range" id="imgAmount" min="0" max="1" step="any" title="How much of the image shows over the background colour (double-click: 35%)"><span class="val" id="imgAmountVal"></span></div>
       <div class="row imgOnly"><label class="wide" title="Stretch: every pad stays on the same point of the image when the window changes. Crop: the image keeps its proportions and fills the field">Fit</label><div class="seg" id="imgFit"></div></div>
       <div class="sep"></div>
-      <div class="row"><label class="wide" title="Playhead and pulses of the pads. Turn off to save CPU on slow computers">Pad animation</label><div class="seg" id="animSeg" style="--on:var(--dark)"></div></div>
+      <div class="row"><label class="wide" title="Playhead and pulses of the pads, and the ring of a circle that changes note. Turn off to save CPU on slow computers">Pad animation</label><div class="seg" id="animSeg" style="--on:var(--dark)"></div></div>
       <div class="sep"></div>
       <div class="row" style="justify-content:flex-end">
         <button class="btn danger small" id="sessReset" style="width:104px"
@@ -370,15 +371,16 @@
     <li>it grows when another circle comes within <b>Reach</b>, and <b>its size is the pad's volume</b>: with no other circle near,
         there is no sound. The circles do the mixing.</li>
   </ul>
-  <p>The square says <b>where it sounds</b>: the field is a plate that resonates, and every place answers in its own way (see PLATE).
-     The <b>handle</b>, the dot on a stalk around the square, sends its circle travelling.</p>
+  <p>The square says <b>where the sound goes into the plate</b>: the field is a plate that resonates, and every place answers in its own way. The circle
+     listens to it from where it is (see PLATE).
+     The <b>handle</b>, the arrow on a stalk around the square, sends its circle travelling.</p>
   <h4>GET STARTED</h4>
   <ul>
     <li>Press <b>Play</b>, or click on the field the first time. The pads start with synthesised sounds and their circles still.</li>
-    <li>Drag a handle to set its circle moving: its direction is where the circle goes, and the farther the dot from the square, the faster. On the
+    <li>Drag a handle to set its circle moving: its direction is where the circle goes, and the farther the arrow from the square, the faster. On the
         square's edge the circle stays still, and the dot is grey, with a bar and no stalk; a grey broken stalk means that Freeze or Speed 0 holds it. Sideways it moves across the stereo field; up or down it changes pitch.</li>
-    <li>Take a circle by its centre (the small icon) and drag it, also while it travels: pitch, pan and volume follow your hand. It goes on from where you leave it.</li>
-    <li>Drag a square around the field and hear the plate change. It is easiest to notice with Pluck or Breath and a high <b>Amount</b> in PLATE.</li>
+    <li>Take a circle by its centre (the small icon) and drag it, also while it travels: pitch, pan and volume follow your hand. Let it go while your hand moves and you <b>throw</b> it.</li>
+    <li>Drag a square around the field and hear the plate change. It is easiest to notice with a high <b>Amount</b> in PLATE.</li>
     <li>Choose another sound for the pad in <b>SOUND SOURCE</b>.</li>
   </ul>
   <h4>PADS</h4>
@@ -387,6 +389,8 @@
         Changes in the PAD and SOUND SOURCE cards apply to every selected pad; selected pads move together.</li>
     <li><b>Vol.</b> −60 to +6 dB, then scaled by its circle. <b>Mute</b> silences the pad while its circle goes on.
         <b>Lock</b>: neither the square nor its circle can be moved by hand (the circle still travels).</li>
+    <li><b>Solo</b>: only the selected pads are heard; select another and you hear that one. The other circles go on moving and still set its volume, so it sounds as it
+        does among the rest: to find out what each pad does, or where its square sounds best. With none selected, all are heard. Loading a session turns it off.</li>
     <li>The PAD card changes the selected pads; with none selected, all of them: as in SOUND SOURCE, its label lights up in amber: ALL PADS. With more than
         one pad, Vol. shows the loudest and moves them all together, keeping the differences (double-click: all to −1.4 dB), and a switch with neither
         side lit means that some are on and some off.</li>
@@ -438,19 +442,24 @@
   </ul>
   <h4>MOTION</h4>
   <ul>
-    <li>Drag a square's handle around it to aim its circle; pull it out for speed, push it to the square's edge to stop it.</li>
-    <li><b>By hand</b>: drag a circle by its centre. While you hold it, it waits for you; when you let it go, it goes on with its own direction and speed. The circles of
-        the selected pads move together. If a square or a handle covers it (as when the pads have just started), hold <kbd>C</kbd> while you take it.</li>
+    <li>Drag a square's handle around it to aim its circle; pull it out for speed, push it to the square's edge to stop it.
+        Its arrow shows where the circle goes now: when the circle bounces, the arrow turns and the stalk stays.</li>
+    <li><b>By hand</b>: drag a circle by its centre. While you hold it, it waits for you. Let it go while your hand moves and you <b>throw</b> it: it goes on that way, the faster your hand the
+        faster (up to the longest handle), and the handle of its square turns to show it. Stop your hand first, and it goes on with the direction and speed it had. The circles of
+        the selected pads move together, and are thrown together. If a square or a handle covers it (as when the pads have just started), hold <kbd>C</kbd> while you take it.</li>
     <li><b>Speed</b> of every circle; <b>Reach</b>: how close two circles must be to grow (the original: 200, with the field 600 high).
+        Low, the circles meet now and then, with silences between; over about 300, nearly all of them sound all the time.
         A circle with no other one near is silent.</li>
     <li>Circles leave on one side and come back on the other, or bounce on the edges (<kbd>Space</kbd>). <kbd>F</kbd> freezes them.</li>
   </ul>
   <h4>PLATE</h4>
   <ul>
-    <li>All the pads sound through one plate, as if each square struck it at its place. Every place wakes some of its resonances
-        and leaves others still, so moving a square changes the timbre of its pad, whatever its source.</li>
-    <li><b>Amount</b>: from off (the dry sound) to 100% (only the plate). <b>Size</b>: small and high, or large and low; the value is its
-        lowest resonance. <b>Ring</b>: how long it goes on ringing, also after a pad falls silent. Stop silences it.</li>
+    <li>Every pad sounds through a plate, like a sheet of metal. Its sound goes in <b>where the square is</b>, which wakes some resonances and leaves others
+        still, and comes out <b>where the circle is</b>, as if a microphone travelled over the plate. So the timbre changes when you move the square, and
+        by itself as the circle travels. Neither changes the volume: that is only how close the circle is to another one, at any height.</li>
+    <li><b>Amount</b>: from off (the dry sound) to 100% (only the plate). <b>Size</b>: from a small, high plate to a large, low one;
+        in between, the two sound together. <b>Ring</b>: how long it goes on ringing, also after a pad falls silent. Stop silences it.
+        <b>Damp</b>: what it is made of: the high resonances ring longer and louder, like metal (left), or die at once, like wood (right). It is easiest to hear with Pluck and Klang.</li>
     <li>The faint sand on the field gathers where the plate stands still at that moment, so it moves with what sounds. Its colour does not
         change: it tells what a square wakes at that place, from mostly low resonances (red) to higher ones (violet). <b>Sand</b> off hides it; the sound stays the same.</li>
   </ul>
@@ -472,15 +481,16 @@
         session and SETTINGS the Grid, unless it is off. <b>reset to default</b>, in SETTINGS, brings back the settings and the layout of the pads.</li>
     <li>Sessions save the settings, every pad and the names of their samples as JSON. Missing samples are listed and link by themselves
         when you load a file with that name.</li>
-    <li><b>Pitch Range</b> and <b>Grid</b> (Off / Cents / Scale / Harmonic, as in Lauki): what the pitch of every circle is
-        rounded to as it moves; Off = it glides. <b>Scale</b> has sixteen scales; the notes of <b>Pelog</b> are those of the gamelan, between our semitones.
+    <li><b>Pitch Range</b> and <b>Grid</b> (Off / Cents / Scale / Harmonic, as in Lauki): the notes a circle
+        takes as it moves; Off = it glides. In Scale and Harmonic the solid lines are the notes and the dashed ones the other semitones: a circle takes each note when it touches its line, with a ring, and keeps it until it touches another. <b>Scale</b> has sixteen scales; the notes of <b>Pelog</b> are those of the gamelan, between our semitones.
         <b>Background</b> (its colour), <b>Guides</b> (<kbd>G</kbd>) and
-        <b>Pad animation</b> (pulses and playhead; off saves CPU).</li>
+        <b>Pad animation</b> (pulses, playhead and the ring of a circle that changes note; off saves CPU).</li>
     <li><b>Image</b>: a picture of yours behind the field: a score, a graphic score, a map or a photo to play over. PNG, JPG or WebP, from the button or dropped on the window. <b>Amount</b> mixes it with the background
         colour. <b>Stretch</b> fits it to the field, so every pad stays on the same point of the image whatever the window; <b>Crop</b> keeps its proportions.
         <b>×</b> removes it. It changes nothing in the sound. The sessions carry a small copy of it.</li>
     <li><b>Presets</b>: the Session menu comes with four, <b>1 Calm</b>, <b>2 Rhythm</b>, <b>3 Melody</b> and <b>4 Extreme</b>, to start from. They bring their pads and settings, and leave your
         samples and your background image as they are. Pick one again to go back to it; Save writes your version to a new file. <b>×</b> takes one off the list for good.</li>
+    <li>When a lot sounds at once, a limiter lowers the volume for a moment, so that it does not distort. If it is too much, lower Vol.</li>
     <li>Meters in dBFS with peak hold (click to reset); <b>Rec WAV</b> records the output to a 24-bit stereo WAV in the
         browser's downloads. The ixi logo opens www.ixi-audio.net.</li>
     <li>Messages come up at the bottom right of the field. A red one says that something could not be done or found.</li>
@@ -578,10 +588,37 @@ function quantisePitch (grid, scale, st, lo, hi, centsStep) {
   if (grid === GRID_HARMONIC) return snapToHarmonic(st, lo, hi);
   return st;
 }
+// The line of the grid (Scale or Harmonic) next to st: the highest one not above it (dir -1) or the lowest one not below it (dir 1). NaN if there is none.
+function gridLine (grid, scale, st, lo, hi, dir) {
+  let best = NaN;
+  if (grid === GRID_HARMONIC) {
+    const n = harmonicCount(lo, hi), f = Math.pow(2, (st - lo) / 12), h = dir < 0 ? Math.floor(f + 1e-9) : Math.ceil(f - 1e-9);
+    return h >= 1 && h <= n ? harmonicSemitones(lo, h) : NaN;
+  }
+  const N = SCALES[clampScale(scale)][2];
+  for (let oct = Math.floor(lo / 12), last = Math.floor(hi / 12 + 1e-9); oct <= last; oct++)
+    for (let k = 0; k < N.length; k++) {
+      const c = oct * 12 + N[k];
+      if (c >= lo - 1e-9 && c <= hi + 1e-9 && (c - st) * dir >= -1e-9 && !((c - best) * dir >= 0)) best = c;
+    }
+  return best;
+}
+// The pitch of a circle that travels: in Scale and Harmonic it takes a note when it touches its line, and keeps it (held) until it touches another one, so
+// what is seen and what is heard agree. Without a note yet, or after a jump (more than half the field, as when it wraps), the nearest one.
+function travelPitch (grid, scale, st, lo, hi, centsStep, held) {
+  const near = quantisePitch(grid, scale, st, lo, hi, centsStep);
+  if ((grid !== GRID_SCALE && grid !== GRID_HARMONIC) || held !== held || held === undefined) return near;
+  const down = gridLine(grid, scale, st, lo, hi, -1), up = gridLine(grid, scale, st, lo, hi, 1);
+  if (Math.abs(held - down) < 1e-4) return down;                     // 1e-4: the UI has it as a float
+  if (Math.abs(held - up) < 1e-4) return up;
+  const next = held < st ? down : up;                                // it has gone past its neighbours: the last line it crossed
+  return Math.abs(held - st) > (hi - lo) / 2 || next !== next ? near : next;
+}
 
 // The stage as a vibrating plate, for the engine (what each place excites) and the UI (the figures).
 // Modes of a square plate with free edges: cos(m pi x) cos(n pi y) +- cos(n pi x) cos(m pi y), pitch as m^2 + n^2.
 const PLATE_MODES = 40, PLATE_ORDER = 8;
+const PLATE_SIZES = [0.35, 0.85];          // the ends of Size, as stored: a small plate .. a large one
 const PLATE = (() => {                      // [m, n, sign, pitch over the lowest mode]
   const t = [];
   for (let m = 1; m < PLATE_ORDER; m++) for (let n = 0; n <= m; n++)
@@ -592,6 +629,13 @@ const PLATE = (() => {                      // [m, n, sign, pitch over the lowes
 function plateShape (j, x, y) {
   const [m, n, s] = PLATE[j], u = (x + 0.11 * Math.sin(Math.PI * x)) * Math.PI, v = (y - 0.07 * Math.sin(Math.PI * y)) * Math.PI;
   return (Math.cos(m * u) * Math.cos(n * v) + s * Math.cos(n * u) * Math.cos(m * v)) / 2;
+}
+// The same for every mode at once, into out from o on: a circle asks for it at every block.
+const PLATE_CU = new Float64Array(PLATE_ORDER), PLATE_CV = new Float64Array(PLATE_ORDER);
+function plateShapes (x, y, out, o) {
+  const u = (x + 0.11 * Math.sin(Math.PI * x)) * Math.PI, v = (y - 0.07 * Math.sin(Math.PI * y)) * Math.PI;
+  for (let i = 0; i < PLATE_ORDER; i++) { PLATE_CU[i] = Math.cos(i * u); PLATE_CV[i] = Math.cos(i * v); }
+  for (let j = 0; j < PLATE_MODES; j++) { const p = PLATE[j], m = p[0], n = p[1]; out[o + j] = (PLATE_CU[m] * PLATE_CV[n] + p[2] * PLATE_CU[n] * PLATE_CV[m]) / 2; }
 }
 </script>
 
@@ -604,7 +648,7 @@ function plateShape (j, x, y) {
 const MAX_PADS = 32;
 const UNITS_H = 600;      // field height in units (the original's stage height)
 const HANDLE_K = 0.6;     // circle speed in units per second per unit of handle length (Speed 1x)
-const SNAP = 8;           // floats per pad in the snapshot: x, y, d, gain, phase, starts, sx, sy
+const SNAP = 9;           // floats per pad in the snapshot: x, y, d, gain, phase, starts, sx, sy, line
 
 // Sound sources: a sample, or SonicPen's four synthesis voices (its SonicEngine: same tables, strings and curves).
 const SRC_SAMPLE = 0, SRC_LINES = 1, SRC_SPECTRAL = 2, SRC_BREATH = 3, SRC_PLUCK = 4, SRC_KLANG = 5;      // from Pluck on: struck, and then they ring by themselves
@@ -808,86 +852,134 @@ class Synth {
   }
 }
 
-// The stage as a plate: each mode is a resonator, and the place of a square decides how strongly its pad drives each of
-// them (not at all where that mode stands still: the lines of its Chladni figure). One plate, shared by all the pads.
+// The stage as a plate: each mode is a resonator. The sound of a pad goes in at its square and comes out at its circle: the place of the square
+// decides how strongly each mode is driven (cubed: few modes and clear ones, or many pads together sound alike anywhere), the place of the circle how much of each is heard (nothing where that mode stands still: the lines
+// of its Chladni figure). Every pad rings its own copy of the plate. So the volume can be kept: whatever note the circle plays and wherever the
+// square is, a pad sounds as loud with the plate as without it, and only the distance between circles sets its volume; the pan is the circle's too.
+// And the square is heard whatever the note: a pad also rubs the plate where it is, with a noise as loud as the pad, and that wakes the modes of the place.
+const RUB = 0.1;                                                     // the rub against the sound of the pad: more, and the note (and the Grid) is lost in noise
+const EVEN_HELD = 0.15, EVEN_STRUCK = 0.35, EVEN_UP = 0.06, EVEN_MAX = 4;      // seconds over which the two volumes are compared (a held note that meets a resonance: sooner); at most +12 dB
+const EAR_LEVEL = 0.6;                                               // mean weight of a mode in what a circle hears
+const PLATE_SMALL = 220 * Math.pow(2, -3.2 * PLATE_SIZES[0]), PLATE_LARGE = 220 * Math.pow(2, -3.2 * PLATE_SIZES[1]);      // Hz, the lowest mode of the two plates that Size mixes: 101 and 33
 class Plate {
   constructor (sr) {
-    const M = PLATE_MODES, F = () => new Float32Array(M);
+    const M = PLATE_MODES, F = () => new Float32Array(M), P = () => new Float32Array(MAX_PADS), A = () => new Float32Array(MAX_PADS * M), B = () => new Float32Array(MAX_BLOCK);
     this.sr = sr;
-    this.w = new Float32Array(MAX_PADS * M); this.to = new Float32Array(MAX_PADS * M);                  // pad x mode: now, target
+    this.w = A(); this.to = A(); this.a = A(); this.b = A();                                            // pad x mode: place now, its target, state (a turning vector)
     this.px = new Float64Array(MAX_PADS).fill(-1); this.py = new Float64Array(MAX_PADS).fill(-1);
-    this.in = new Float32Array(M * MAX_BLOCK); this.wl = new Float32Array(MAX_BLOCK); this.wr = new Float32Array(MAX_BLOCK);
-    this.a = F(); this.b = F(); this.c = F(); this.s = F(); this.g = F(); this.level = F();             // state (a turning vector), turn, input gain
-    this.l = F().map((_, m) => plateShape(m, 0.04, 0.09)); this.r = F().map((_, m) => plateShape(m, 0.97, 0.13));     // two pickups
-    this.keep = new Float32Array(4 * MAX_BLOCK); this.who = new Int32Array(4); this.waiting = 0;        // pads not mixed in yet
-    this.base = 0; this.ring = -1; this.mix = 0; this.alive = false;
-    this.env = 0; this.up = 1 - Math.exp(-1 / (0.015 * sr)); this.down = 1 - Math.exp(-1 / (0.6 * sr));   // follows the peaks of the wet sound
+    this.c = F(); this.s = F(); this.g = F(); this.level = F();                                         // turn, input gain, how much each mode rings (for the sand)
+    this.l = A(); this.lt = A(); this.cx = new Float64Array(MAX_PADS).fill(-1); this.cy = new Float64Array(MAX_PADS).fill(-1);     // pad x mode: how much of each mode its circle hears, and its target
+    this.wl = B(); this.wr = B(); this.none = B();
+    this.pl = P(); this.pr = P(); this.gain = P().fill(1); this.dry = P(); this.out = P();              // per pad: pan, gain, power without and with the plate
+    this.pow = P(); this.env = P(); this.rough = P(); this.t = F(); this.q = F(); this.z = B(); this.seed = new Int32Array(MAX_PADS).map((_, k) => 0x2545f491 + k * 7919);     // the rub, each pad with its own noise: its input's power and envelope, its level; tilt, power per mode
+    this.rings = new Uint8Array(MAX_PADS); this.done = new Uint8Array(MAX_PADS);
+    this.size = this.ring = this.damp = -1; this.mix = 0; this.from = 0; this.alive = false;
   }
-  clear () { this.a.fill(0); this.b.fill(0); this.level.fill(0); this.px.fill(-1); this.env = 0; this.alive = false; }
-  // Once per block. The pitch glides: moving Size bends what is ringing.
-  tune (size, ring, n) {
-    const to = 220 * Math.pow(2, -3.2 * size);                       // the lowest mode: 220 Hz (small) .. 24 Hz (large)
-    if (Math.abs(to - this.base) < 0.005 && ring === this.ring) return;
-    this.base = this.base ? this.base + (to - this.base) * (1 - Math.exp(-n / (0.05 * this.sr))) : to; this.ring = ring;
+  free (k) { this.rings[k] = 0; this.px[k] = this.cx[k] = -1; this.a.fill(0, k * PLATE_MODES, (k + 1) * PLATE_MODES); this.b.fill(0, k * PLATE_MODES, (k + 1) * PLATE_MODES); }
+  clear () { for (let k = 0; k < MAX_PADS; k++) { this.free(k); this.gain[k] = 1; this.dry[k] = this.out[k] = this.pow[k] = this.env[k] = this.rough[k] = 0; } this.level.fill(0); this.alive = false; }
+  // Once per block, before the pads. Size mixes two plates, a small one (the odd modes) and a large one (the even ones), and never retunes them: the
+  // resonances are narrow, and moving them half a semitone took the notes in and out of them, far more than any other control does.
+  tune (size, ring, damp, mix, n) {
+    this.from = this.mix; this.mix = Math.abs(mix - this.mix) < 1e-3 ? mix : this.mix + (mix - this.mix) * (1 - Math.exp(-n / (0.02 * this.sr)));
+    this.done.fill(0); this.level.fill(0);
+    const to = Math.max(0, Math.min(1, (size - PLATE_SIZES[0]) / (PLATE_SIZES[1] - PLATE_SIZES[0])));      // 0, the small one .. 1, the large one
+    if (Math.abs(to - this.size) < 1e-4 && ring === this.ring && damp === this.damp) return;
+    this.size = this.size < 0 ? to : this.size + (to - this.size) * (1 - Math.exp(-n / (0.05 * this.sr))); this.ring = ring; this.damp = damp;
+    const large = Math.SQRT2 * Math.max(0.03, Math.sin(this.size * Math.PI / 2)), small = Math.SQRT2 * Math.max(0.03, Math.cos(this.size * Math.PI / 2));
     const T = 0.08 * Math.pow(100, ring);                            // seconds to fall 60 dB: 0.08 .. 8; the high modes, sooner
+    const D = 2 * damp - 1, dies = D * (D < 0 ? 0.4 : 1), dark = D * (D < 0 ? 0.7 : 0.9);      // Damp, as powers of the pitch of each mode: the high ones ring longer and louder (metal) .. shorter and softer (wood); the lowest one stays
     for (let m = 0; m < PLATE_MODES; m++) {
-      const q = PLATE[m][3], f = this.base * q, w = 2 * Math.PI * f / this.sr;
-      const k = f < this.sr * 0.42 ? Math.pow(0.001, 1 / (T / (1 + 0.12 * Math.sqrt(q)) * this.sr)) : 0;
+      const q = PLATE[m][3], f = (m % 2 ? PLATE_SMALL : PLATE_LARGE) * q, w = 2 * Math.PI * f / this.sr;
+      const k = f < this.sr * 0.42 ? Math.pow(0.001, 1 / (T / ((1 + 0.12 * Math.sqrt(q)) * Math.pow(q, dies)) * this.sr)) : 0;
       this.c[m] = k * Math.cos(w); this.s[m] = k * Math.sin(w);
-      this.g[m] = k ? PLATE_LEVEL * Math.pow(1 - k, 0.6) : 0;        // between even tones (1) and even strikes (0) whatever the ring
+      this.g[m] = k ? PLATE_LEVEL * Math.pow(1 - k, 0.6) * Math.pow(q, -dark) * (m % 2 ? small : large) : 0;        // between even tones (1) and even strikes (0) whatever the ring
+      this.t[m] = this.g[m] * Math.pow(q, -0.35);                    // darker than plain noise
+      this.q[m] = k ? this.t[m] ** 2 / (6 * (1 - k * k)) : 0;
     }
   }
-  // A pad's block of sound (mono, at its level) goes into the plate where its square is.
-  drive (k, x, y, v, n) {
-    const o = k * PLATE_MODES, fresh = this.px[k] < 0, u = fresh ? 1 : 1 - Math.exp(-n / (0.02 * this.sr));
-    if (x !== this.px[k] || y !== this.py[k]) {
-      this.px[k] = x; this.py[k] = y; let e = 0;
-      for (let j = 0; j < PLATE_MODES; j++) { const q = this.to[o + j] = plateShape(j, x, y); e += q * q; }
-      e = 0.5 / Math.sqrt(e / PLATE_MODES);                          // the place changes which modes ring, not how loud it all is
-      for (let j = 0; j < PLATE_MODES; j++) this.to[o + j] *= e;
-    }
-    for (let j = 0; j < PLATE_MODES; j++) this.w[o + j] += (this.to[o + j] - this.w[o + j]) * u;
-    this.keep.set(v, this.waiting * MAX_BLOCK); this.who[this.waiting] = o;
-    if (++this.waiting === 4) this.mixIn(n);
-    this.alive = true;
+  // What a circle hears at x, y. As with the square, the total weight is the same everywhere. One ear: with two, the pan did not follow the circle.
+  listen (k, x, y) {
+    if (x === this.cx[k] && y === this.cy[k]) return;
+    const M = PLATE_MODES, o = k * M, A = this.lt, fresh = this.cx[k] < 0; this.cx[k] = x; this.cy[k] = y;
+    plateShapes(x, y, A, o);
+    let e = 0; for (let j = o; j < o + M; j++) e += A[j] * A[j];
+    e = EAR_LEVEL / Math.sqrt(e / M);
+    for (let j = o; j < o + M; j++) { A[j] *= e; if (fresh) this.l[j] = A[j]; }
   }
-  mixIn (n) {                               // the pads go in four at a time: a third of the CPU of one at a time
-    const K = this.keep, z = this.in, N = MAX_BLOCK, h = this.who, q = this.waiting; this.waiting = 0;
-    for (let j = 0; j < PLATE_MODES; j++) {
-      const t = j * N, a = this.w[h[0] + j], b = q > 1 ? this.w[h[1] + j] : 0, c = q > 2 ? this.w[h[2] + j] : 0, d = q > 3 ? this.w[h[3] + j] : 0;
-      for (let i = 0; i < n; i++) z[t + i] += K[i] * a + K[N + i] * b + K[2 * N + i] * c + K[3 * N + i] * d;
-    }
-  }
-  // L, R come in with the dry sound. mix: 0 = dry, 1 = only the plate.
-  run (L, R, n, mix) {
-    const z = this.in, WL = this.wl, WR = this.wr, m0 = this.mix;
-    this.mix = Math.abs(mix - m0) < 1e-3 ? mix : m0 + (mix - m0) * (1 - Math.exp(-n / (0.02 * this.sr)));
-    WL.fill(0); WR.fill(0);
-    if (this.waiting) this.mixIn(n);
-    if (this.alive) {
-      let top = 0;
-      for (let j = 0; j < PLATE_MODES; j++) {
-        const t = j * MAX_BLOCK, c = this.c[j], s = this.s[j], g = this.g[j], l = this.l[j], r = this.r[j];
-        let a = this.a[j], b = this.b[j];
-        for (let i = 0; i < n; i++) {
-          const q = c * a - s * b + z[t + i] * g; b = s * a + c * b; a = q; z[t + i] = 0;
-          WL[i] += b * l; WR[i] += b * r;
-        }
-        this.a[j] = a; this.b[j] = b; this.level[j] = Math.sqrt(a * a + b * b); if (this.level[j] > top) top = this.level[j];
+  // One pad's block: x, y, its square; cx, cy, its circle; v, its sound in mono; A, B, the same with its pan (gl, gr). With and without the plate it goes into L, R.
+  // v null: the pad is silent and only what was ringing goes on.
+  pad (k, x, y, cx, cy, v, A, B, gl, gr, struck, L, R, n) {
+    const M = PLATE_MODES, o = k * M, WL = this.wl;
+    this.done[k] = 1; WL.fill(0);
+    let dry = 0;
+    if (v) {
+      const fresh = this.px[k] < 0, u = fresh ? 1 : 1 - Math.exp(-n / (0.02 * this.sr));
+      if (x !== this.px[k] || y !== this.py[k]) {
+        this.px[k] = x; this.py[k] = y; let e = 0;
+        for (let j = 0; j < M; j++) { const s = plateShape(j, x, y), q = this.to[o + j] = s * s * s; e += q * q; }
+        e = 0.5 / Math.sqrt(e / M);
+        for (let j = 0; j < M; j++) this.to[o + j] *= e;
       }
-      if (top < 1e-6) this.clear();
+      for (let j = 0; j < M; j++) this.w[o + j] += (this.to[o + j] - this.w[o + j]) * u;
+      this.listen(k, cx, cy);
+      const h = Math.sqrt(2 / Math.max(1e-12, gl * gl + gr * gr));                      // 1, 1 in the middle
+      gl *= h; gr *= h; if (fresh) { this.pl[k] = gl; this.pr[k] = gr; }
+      for (let i = 0; i < n; i++) dry += A[i] * A[i] + B[i] * B[i];
+      if (dry > 0) this.rings[k] = 1;
+      const Z = this.z, eu = 1 - Math.exp(-1 / (0.01 * this.sr)), rough = this.rough[k]; let env = this.env[k], sd = this.seed[k];
+      for (let i = 0; i < n; i++) { env += (v[i] * v[i] - env) * eu; sd ^= sd << 13; sd ^= sd >>> 17; sd ^= sd << 5; Z[i] = sd / 2147483648 * Math.sqrt(env) * rough; }
+      this.env[k] = env < 1e-20 ? 0 : env; this.seed[k] = sd;
+    } else { gl = this.pl[k]; gr = this.pr[k]; }
+    if (this.rings[k]) {
+      const C = this.c, N = this.s, G = this.g, T = this.t, W = this.w, SA = this.a, SB = this.b, LP = this.l, LT = this.lt, ue = v ? (1 - Math.exp(-n / (0.02 * this.sr))) / n : 0, I = v || this.none, Z = v ? this.z : this.none; let top = 0;
+      for (let j = 0; j < M; j += 4) {                              // four modes at a time: half the CPU of one at a time
+        const o0 = o + j + 0, c0 = C[j + 0], s0 = N[j + 0], w0 = W[o0], g0 = G[j + 0] * w0, h0 = T[j + 0] * w0 * Math.abs(w0) * 2, dl0 = (LT[o0] - LP[o0]) * ue; let a0 = SA[o0], b0 = SB[o0], l0 = LP[o0];
+        const o1 = o + j + 1, c1 = C[j + 1], s1 = N[j + 1], w1 = W[o1], g1 = G[j + 1] * w1, h1 = T[j + 1] * w1 * Math.abs(w1) * 2, dl1 = (LT[o1] - LP[o1]) * ue; let a1 = SA[o1], b1 = SB[o1], l1 = LP[o1];
+        const o2 = o + j + 2, c2 = C[j + 2], s2 = N[j + 2], w2 = W[o2], g2 = G[j + 2] * w2, h2 = T[j + 2] * w2 * Math.abs(w2) * 2, dl2 = (LT[o2] - LP[o2]) * ue; let a2 = SA[o2], b2 = SB[o2], l2 = LP[o2];
+        const o3 = o + j + 3, c3 = C[j + 3], s3 = N[j + 3], w3 = W[o3], g3 = G[j + 3] * w3, h3 = T[j + 3] * w3 * Math.abs(w3) * 2, dl3 = (LT[o3] - LP[o3]) * ue; let a3 = SA[o3], b3 = SB[o3], l3 = LP[o3];
+        for (let i = 0; i < n; i++) {
+          const x = I[i], z = Z[i];
+          const q0 = c0 * a0 - s0 * b0 + x * g0 + z * h0; b0 = s0 * a0 + c0 * b0; a0 = q0;
+          const q1 = c1 * a1 - s1 * b1 + x * g1 + z * h1; b1 = s1 * a1 + c1 * b1; a1 = q1;
+          const q2 = c2 * a2 - s2 * b2 + x * g2 + z * h2; b2 = s2 * a2 + c2 * b2; a2 = q2;
+          const q3 = c3 * a3 - s3 * b3 + x * g3 + z * h3; b3 = s3 * a3 + c3 * b3; a3 = q3;
+          l0 += dl0; l1 += dl1; l2 += dl2; l3 += dl3;
+          WL[i] += b0 * l0 + b1 * l1 + b2 * l2 + b3 * l3;
+        }
+        SA[o0] = a0; SB[o0] = b0; LP[o0] = l0; const e0 = a0 * a0 + b0 * b0; this.level[j + 0] += e0; if (e0 > top) top = e0;
+        SA[o1] = a1; SB[o1] = b1; LP[o1] = l1; const e1 = a1 * a1 + b1 * b1; this.level[j + 1] += e1; if (e1 > top) top = e1;
+        SA[o2] = a2; SB[o2] = b2; LP[o2] = l2; const e2 = a2 * a2 + b2 * b2; this.level[j + 2] += e2; if (e2 > top) top = e2;
+        SA[o3] = a3; SB[o3] = b3; LP[o3] = l3; const e3 = a3 * a3 + b3 * b3; this.level[j + 3] += e3; if (e3 > top) top = e3;
+      }
+      if (top < 1e-12 && !dry) { this.free(k); if (!v) return; } else this.alive = true;
     }
-    let env = this.env;
-    const d0 = Math.cos(m0 * Math.PI / 2), w0 = Math.sin(m0 * Math.PI / 2);
-    const dd = (Math.cos(this.mix * Math.PI / 2) - d0) / n, dw = (Math.sin(this.mix * Math.PI / 2) - w0) / n;
+    const m0 = this.from * Math.PI / 2, m1 = this.mix * Math.PI / 2, d0 = Math.cos(m0), w0 = Math.sin(m0), dd = (Math.cos(m1) - d0) / n, dw = (Math.sin(m1) - w0) / n;
+    const WR = this.wr, pl = this.pl[k], pr = this.pr[k], dl = (gl - pl) / n, dr = (gr - pr) / n; let out = 0;
     for (let i = 0; i < n; i++) {
-      // A tone right on a mode cannot run away: its volume goes down (towards 0.55), the wave keeps its shape.
-      const x = Math.max(Math.abs(WL[i]), Math.abs(WR[i]));
-      env += (x - env) * (x > env ? this.up : this.down);
-      const d = d0 + dd * (i + 1), w = (w0 + dw * (i + 1)) * (env > 1e-3 ? Math.tanh(1.8 * env) / (1.8 * env) : 1);
-      L[i] = L[i] * d + WL[i] * w; R[i] = R[i] * d + WR[i] * w;
+      const d = d0 + dd * (i + 1), w = w0 + dw * (i + 1);
+      const z = WL[i] * w, a = (v ? A[i] * d : 0) + z * (pl + dl * (i + 1)), b = (v ? B[i] * d : 0) + z * (pr + dr * (i + 1));
+      WL[i] = a; WR[i] = b; out += a * a + b * b;
     }
-    this.env = env;
+    this.pl[k] = gl; this.pr[k] = gr;
+    const g0 = this.gain[k]; let g = g0;
+    if (dry > 1e-3 * this.dry[k] && dry > n * 1e-12) {               // while it sounds; what rings afterwards keeps the gain it had
+      const u = 1 - Math.exp(-n / ((struck ? EVEN_STRUCK : EVEN_HELD) * this.sr));
+      let pow = 0, one = 1e-12; for (let i = 0; i < n; i++) pow += v[i] * v[i];
+      for (let j = 0; j < M; j++) { const p = this.w[o + j] ** 2 * 2; one += p * p * this.q[j] * 2 * this.l[o + j] ** 2; }
+      this.pow[k] += (pow - this.pow[k]) * u;
+      this.rough[k] = Math.min(60, Math.sqrt(RUB * this.dry[k] / Math.max(1e-20, this.pow[k] * one)));
+      this.dry[k] += (dry - this.dry[k]) * u; this.out[k] += (out - this.out[k]) * (out > this.out[k] && !struck ? 1 - Math.exp(-n / (EVEN_UP * this.sr)) : u);
+      const to = Math.min(EVEN_MAX, Math.sqrt(this.dry[k] / Math.max(1e-20, this.out[k])));
+      g = g0 + (to - g0) * (1 - Math.exp(-n / (0.02 * this.sr)));
+    }
+    this.gain[k] = g; const dg = (g - g0) / n;
+    for (let i = 0; i < n; i++) { const q = g0 + dg * (i + 1); L[i] += WL[i] * q; R[i] += WR[i] * q; }
+  }
+  // After the pads: what still rings of those that did not sound.
+  rest (L, R, n) {
+    this.alive = false;
+    for (let k = 0; k < MAX_PADS; k++) { if (this.rings[k] && !this.done[k]) this.pad(k, 0, 0, 0, 0, null, null, null, 0, 0, false, L, R, n); if (this.rings[k]) this.alive = true; }
+    for (let j = 0; j < PLATE_MODES; j++) this.level[j] = Math.sqrt(this.level[j]);
   }
 }
 
@@ -927,16 +1019,16 @@ const BIRTH = 0.8;                          // seconds a new circle takes to gro
 class Engine {
   constructor (sr) {
     this.sr = sr; this.synth = new Synth(sr); this.limiter = new Limiter(sr);
-    this.plate = new Plate(sr); this.plateOn = false; this.mono = new Float32Array(MAX_BLOCK);
+    this.plate = new Plate(sr); this.plateOn = false; this.mono = new Float32Array(MAX_BLOCK); this.padL = new Float32Array(MAX_BLOCK); this.padR = new Float32Array(MAX_BLOCK);
     this.aspect = 4 / 3;
     this.bounce = false; this.freeze = false; this.playing = false; this.clock = -1;      // samples since Play, for the synced pads
-    this.p = { speed:1, reach:200, pitchMin:-12, pitchMax:12, grid:0, scale:6, centsStep:10, vol:0.8, plate:0, plateSize:.5, plateRing:.5 };
+    this.p = { speed:1, reach:200, pitchMin:-12, pitchMax:12, grid:0, scale:6, centsStep:10, vol:0.8, plate:0, plateSize:.5, plateRing:.5, plateDamp:.5 };
     this.samples = new Map();             // id -> { data: Float32Array (mono), sr }
     this.pads = [];
     for (let i = 0; i < MAX_PADS; i++)
       this.pads.push({ active:false, hx:.5, hy:.5, ha:0, hm:0, x:.5, y:.5, sx:1, sy:1, d:0, prox:0, pg:0, born:1, dying:false, next:null, hold:null, held:0, tx:0, ty:0,
                        sample:0, t0:0, t1:1, reverse:false, loopXfade:false, muted:false, vol:0.85, pos:-1, env:0, starts:0, gl:0, gr:0,
-                       src:0, note:57, tone:.15, glide:.35, bands:0, shimmer:.2, ringTime:.55, bright:.55, rate:2, partials:8, harmonic:0, decay:.5, attack:0, blows:0, sync:0, detune:0, dr:0, drTo:0, drWait:0, level:0 });
+                       src:0, note:57, tone:.15, glide:.35, bands:0, shimmer:.2, ringTime:.55, bright:.55, rate:2, partials:8, harmonic:0, decay:.5, attack:0, blows:0, sync:0, detune:0, dr:0, drTo:0, drWait:0, line:0, level:0 });
     this.gain = 0;                        // master start/stop fade (30 ms)
     this.fadeStep = 1 / (0.03 * sr);
     this.envStep = 1 / (0.008 * sr);      // 8 ms fade-in when a pad's sound (re)starts
@@ -968,6 +1060,7 @@ class Engine {
     Object.assign(pd, f);
     if ((f.ha !== undefined || f.hm !== undefined) && f.sx === undefined) { pd.sx = 1; pd.sy = 1; }   // a new heading
     if ((f.sample !== undefined && f.sample !== oldSample) || (f.active && !wasActive)) this.restart(pd);
+    if (f.active && !wasActive) this.takeLine(pd, NaN);              // its first note, the nearest. At once: it may sound in this same block, and a NaN would silence everything
     if (f.active && !wasActive) pd.born = this.playing ? 0 : 1;      // added while it plays: its circle grows from nothing
     if (pd.src !== oldSrc || pd.active !== wasActive) { this.synth.free(i); pd.env = 0; }
     if (f.reverse !== undefined) pd.env = Math.min(pd.env, 0.0);   // declick the turn
@@ -1000,6 +1093,10 @@ class Engine {
     if (f) this.setPad(k, f);
     return true;
   }
+  takeLine (pd, held) {                      // the note of its circle: held, the one it had
+    const p = this.p, lo = p.pitchMin, hi = Math.max(p.pitchMax, lo + 1);
+    pd.line = travelPitch(p.grid, p.scale, lo + (1 - pd.y) * (hi - lo), lo, hi, p.centsStep, held);
+  }
   move (dt) {
     // The handle of each square is its circle's velocity: direction ha, length hm (units).
     const k = HANDLE_K * this.p.speed * dt, Wu = UNITS_H * this.aspect;
@@ -1021,6 +1118,7 @@ class Engine {
       h.x = x; h.y = y;
     }
     // Proximity in units of the field height: the circle's size is the pad's volume.
+    for (const h of this.pads) if (h.active) this.takeLine(h, h.line);
     const W = UNITS_H * this.aspect, H = UNITS_H, reach = Math.max(1, this.p.reach);
     for (const h of this.pads) if (h.born < 1) h.born = Math.min(1, h.born + dt / BIRTH);
     const grown = b => b * b * (3 - 2 * b);
@@ -1033,25 +1131,24 @@ class Engine {
       h.prox = h.muted ? 0 : h.d / reach;          // no circle, no sound
     }
   }
-  // The pitch of a pad in semitones: the height of its circle, rounded by the grid, and then its Detune, some cents that no grid takes back.
+  // The pitch of a pad in semitones: the height of its circle on the grid (`line`, taken in move), and then its Detune, some cents that no grid takes back.
   // dr, -1..1, is drawn at every blow or loop; the sources without them wander.
-  pitch (pd, lo, hi) {
-    const p = this.p; return quantisePitch(p.grid, p.scale, lo + (1 - pd.y) * (hi - lo), lo, hi, p.centsStep) + pd.dr * pd.detune / 100;
-  }
+  pitch (pd) { return pd.line + pd.dr * pd.detune / 100; }
   wander (pd, n) {                           // a new target every 0.3 to 1.2 s, reached slowly
     if ((pd.drWait -= n) <= 0) { pd.drTo = this.synth.rnd(); pd.drWait = (0.75 + 0.45 * this.synth.rnd()) * this.sr; }
     pd.dr += (pd.drTo - pd.dr) * (1 - Math.exp(-n / (0.15 * this.sr)));
   }
   // A pad with a synthesis source. Its circle is the level, as with samples; a string or a Klang takes it
   // when it is struck and then rings by itself.
-  synthPad (k, pd, L, R, n) {
+  synthPad (k, pd, OL, OR, n) {
     const y = this.synth, p = this.p, lo = p.pitchMin, hi = Math.max(p.pitchMax, lo + 1), struck = pd.src >= SRC_PLUCK;
     const on = this.playing && pd.active, prox = on ? pd.prox : 0, target = !struck ? prox : on && !pd.muted ? 1 : 0;
     if (target === 0 && pd.pg < 1e-5) { pd.pg = pd.level = 0; if (struck) y.free(k); return; }
     if (pd.detune > 0 && !struck) this.wander(pd, n);
-    let st = this.pitch(pd, lo, hi); const off = pd.dr * pd.detune / 100;        // from the circle, as with samples
+    let st = this.pitch(pd); const off = pd.dr * pd.detune / 100;        // from the circle, as with samples
     const th = Math.max(0, Math.min(1, pd.x)) * Math.PI / 2, tl = Math.cos(th) * pd.vol * 0.5, tr = Math.sin(th) * pd.vol * 0.5;
     if (pd.pg === 0) { pd.gl = tl; pd.gr = tr; }
+    const L = this.plateOn ? this.padL : OL, R = this.plateOn ? this.padR : OR; if (this.plateOn) { L.fill(0); R.fill(0); }      // through the plate, each pad on its own
     let gl = pd.gl, gr = pd.gr;
     let pg = pd.pg, env = pd.env, level = 0;
     const de = pd.hold ? -this.cutStep : this.envStep;
@@ -1061,7 +1158,7 @@ class Engine {
       if (struck) {
         const klang = pd.src === SRC_KLANG;
         if (y.trigger(k, klang ? pd.blows : pd.rate, prox, m, pd.sync ? this.clock + o : -1)) {
-          if (pd.detune > 0) { pd.dr = y.rnd(); st = this.pitch(pd, lo, hi); }
+          if (pd.detune > 0) { pd.dr = y.rnd(); st = this.pitch(pd); }
           if (klang) y.strike(k, pd, st, prox); else y.pluck(k, pd, st, prox);
           if (klang && pd.detune > 0) y.tune(k, pd, st);
           pd.starts++;
@@ -1076,14 +1173,14 @@ class Engine {
       }
     }
     pd.pg = pg; pd.env = env; pd.gl = gl; pd.gr = gr; pd.level = struck ? level * pg : pg;
-    if (this.plateOn) this.plate.drive(k, pd.hx, pd.hy, mono, n);
+    if (this.plateOn) this.plate.pad(k, pd.hx, pd.hy, pd.x, pd.y, mono, L, R, gl, gr, struck, OL, OR, n);
   }
   process (L, R, n) {
     this.move(n / this.sr);
     L.fill(0); R.fill(0);
     const plate = this.plate; this.plateOn = this.p.plate > 0 || plate.mix > 0;       // off: nothing of it runs
     if (plate.alive && (!this.plateOn || (!this.playing && this.gain === 0))) plate.clear();
-    if (this.plateOn) plate.tune(this.p.plateSize, this.p.plateRing, n);
+    if (this.plateOn) plate.tune(this.p.plateSize, this.p.plateRing, this.p.plateDamp, this.p.plate, n);
     if (this.gone.length) this.sweep();
     const p = this.p, lo = p.pitchMin, hi = Math.max(p.pitchMax, lo + 1);
     if (!this.playing) this.clock = -1; else if (this.clock < 0) this.clock = 0;
@@ -1101,8 +1198,8 @@ class Engine {
       const X = pd.loopXfade ? Math.min(Math.floor(0.005 * s.sr), Math.floor(span * 0.1)) : 0;
       if (pd.pos < a || pd.pos >= b) { pd.pos = pd.reverse ? b - 1 : a; pd.env = 0; }   // never outside its region
       // pitch from the circle's height (the grid, then Detune), pan from its x
-      let inc = Math.pow(2, this.pitch(pd, lo, hi) / 12) * s.sr / this.sr;
-      const again = () => { pd.dr = this.synth.rnd(); inc = Math.pow(2, this.pitch(pd, lo, hi) / 12) * s.sr / this.sr; };      // Detune: every loop, another pitch
+      let inc = Math.pow(2, this.pitch(pd) / 12) * s.sr / this.sr;
+      const again = () => { pd.dr = this.synth.rnd(); inc = Math.pow(2, this.pitch(pd) / 12) * s.sr / this.sr; };      // Detune: every loop, another pitch
       if (target === 0 && pd.pg < 1e-5) {                 // silent: only the playhead goes on, at the same speed
         pd.pg = 0;
         if (this.playing && pd.active) {
@@ -1119,6 +1216,7 @@ class Engine {
       if (pd.pg === 0) { pd.gl = tl; pd.gr = tr; }        // silent until now: nothing to smooth
       let gl = pd.gl, gr = pd.gr;                         // ~20 ms: no click when a circle wraps from side to side
       const lerp = q => { const i = q | 0, f = q - i, s0 = src[i], s1 = src[i + 1 < len ? i + 1 : i]; return s0 + (s1 - s0) * f; };
+      const A = this.plateOn ? this.padL : L, B = this.plateOn ? this.padR : R; if (this.plateOn) { A.fill(0); B.fill(0); }
       let pos = pd.pos, pg = pd.pg, env = pd.env;
       const de = pd.hold ? -this.cutStep : this.envStep;
       const mono = this.mono, mv = pd.vol * 0.5;
@@ -1138,13 +1236,13 @@ class Engine {
           if (pos < a) { pos = (X > 0 ? b - 1 - X : b - 1) - (a - pos) % Math.max(1, span - 1 - X); if (pd.detune > 0) again(); }
         }
         const g = v * pg * env * env * (3 - 2 * env);      // rounded: a straight ramp has audible corners
-        L[i] += g * gl; R[i] += g * gr; mono[i] = g * mv;
+        A[i] += g * gl; B[i] += g * gr; mono[i] = g * mv;
       }
       pd.pos = pos; pd.pg = pg; pd.env = env; pd.gl = gl; pd.gr = gr;
-      if (this.plateOn) plate.drive(k, pd.hx, pd.hy, mono, n);
+      if (this.plateOn) plate.pad(k, pd.hx, pd.hy, pd.x, pd.y, mono, A, B, gl, gr, true, L, R, n);
     }
     if (this.playing) this.clock += n;
-    if (this.plateOn) plate.run(L, R, n, p.plate);
+    if (this.plateOn) plate.rest(L, R, n);
     const target = this.playing ? 1 : 0;
     if (this.gain === target) {                         // settled: a plain multiply
       const g = target * p.vol;
@@ -1269,6 +1367,7 @@ class CirclesProcessor extends AudioWorkletProcessor {
       for (let i = 0; i < MAX_PADS; i++) {
         const h = e.pads[i], o = i * SNAP;
         if (h.next) { const f = h.next; s[o] = f.x; s[o + 1] = f.y; s[o + 6] = f.sx; s[o + 7] = f.sy; s[o + 2] = s[o + 3] = s[o + 4] = 0; }
+        s[o + 8] = h.active ? h.line : NaN;
         if (!h.active) continue;
         s[o] = h.x; s[o + 1] = h.y; s[o + 2] = h.d; s[o + 3] = h.src === SRC_SAMPLE ? h.pg : h.level; s[o + 4] = h.src >= SRC_PLUCK ? e.beat(i) : e.phase(h); s[o + 5] = h.starts; s[o + 6] = h.sx; s[o + 7] = h.sy;
       }
@@ -1288,11 +1387,12 @@ registerProcessor('circles-engine', CirclesProcessor);
 <script>
 'use strict';
 const VERSION = '0.2.0';
-const MAX_PADS = 32, UNITS_H = 600, BOX = 24, SNAP = 8;
+const MAX_PADS = 32, UNITS_H = 600, BOX = 24, SNAP = 9;
+const CIRCLE_K = 0.6;                    // HANDLE_K of the engine
 const HANDLE_R0 = 20, HANDLE_MAX = 80;   // units: the handle's ring (speed 0) and its longest reach past it
 const COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#be123c', '#0891b2', '#65a30d', '#db2777'];
 const DEFAULTS = { speed:1, reach:200, pitchMin:-12, pitchMax:12, grid:GRID_OFF, scale:DEFAULT_SCALE,
-                   background:'#ffffff', plate:0.5, plateSize:0.5, plateRing:0.5 };
+                   background:'#ffffff', plate:0.5, plateSize:0.5, plateRing:0.5, plateDamp:0.5 };
 const MAX_SAMPLE_SECONDS = 30 * 60, MAX_SAMPLE_BYTES = 2e9;   // as Slicer: longer files are refused
 const DEFAULT_VOL_DB = -1.4, MIN_CLIP_SPAN = 0.01, PAD_GAP = 32;   // units between pads in the start cluster
 // SOUND SOURCE: ids for the sessions, names and notes for the card (SonicPen's, adapted to pads)
@@ -1328,7 +1428,7 @@ const $ = id => document.getElementById(id);
 
 // ---------------------------------------------------------------- state
 const st = {
-  settings: { ...DEFAULTS }, image: null, vol: 0.8, bounce: false, freeze: false, guides: true, panel: true, anim: true, sand: true,
+  settings: { ...DEFAULTS }, image: null, vol: 0.8, bounce: false, freeze: false, solo: false, guides: true, panel: true, anim: true, sand: true,
   sessions: [], session: -1,
   open: { smp: false, sess: false, set: true },     // the cards that fold; kept in the browser, not in the sessions
 };
@@ -1439,10 +1539,17 @@ function createPad (props) {
 }
 function pushPad (p, all) {
   const f = all ? { active: true, held: 0, hx: p.hx, hy: p.hy, ha: p.ha, hm: p.hm, x: p.x, y: p.y, sx: p.sx, sy: p.sy, sample: p.sampleId, t0: p.t0, t1: p.t1,
-                    reverse: p.reverse, loopXfade: p.loopXfade, muted: p.muted, vol: dbToGain(p.volDb), src: p.src, ...synthOf(p) } : {};
+                    reverse: p.reverse, loopXfade: p.loopXfade, muted: p.off = unheard(p), vol: dbToGain(p.volDb), src: p.src, ...synthOf(p) } : {};
   post({ type: 'pad', i: p.slot, f });
 }
-function padField (p, f) { Object.assign(p, f); post({ type: 'pad', i: p.slot, f: engineFields(f) }); dirty = true; }
+function padField (p, f) {
+  Object.assign(p, f); const o = engineFields(f); if ('muted' in o) o.muted = p.off = unheard(p);
+  post({ type: 'pad', i: p.slot, f: o }); dirty = true;
+}
+// Solo: only the selected pads are heard, whichever they are now. The engine knows nothing of it, the others are muted there (off: what it was told);
+// their circles go on and still count for the volume of the ones that are heard. Their own Mute does not change, and Solo is not saved.
+function unheard (p) { return p.muted || (st.solo && !p.selected && pads.some(q => q.selected)); }
+function syncSolo () { for (const p of pads) if (unheard(p) !== p.off) post({ type: 'pad', i: p.slot, f: { muted: p.off = unheard(p) } }); }
 function engineFields (f) {
   const o = {};
   for (const k in f) {
@@ -1501,7 +1608,7 @@ function defaultPads () {
     const [hx, hy] = clusterPos(k, view.aspect), s = library[k % Math.max(1, library.length)];
     createPad({ hx, hy, x: hx, y: hy, ...startHandle(hx, hy, view.aspect), sampleId: s ? s.id : 0, src: 1, note: START_NOTES[k] });
   }
-  primaryId = pads[0].id; pads[0].selected = true;
+  primaryId = -1;                                            // none selected, as when a session is loaded
 }
 
 // ---------------------------------------------------------------- audio
@@ -1572,7 +1679,9 @@ function onEngine (m) {
         if (p === sel && p.phase !== a[o + 4]) regionDirty = true;
         p.x = a[o]; p.y = a[o + 1]; p.d = a[o + 2]; p.pg = a[o + 3]; p.phase = a[o + 4]; needDraw = true;
       }
+      p.line = a[o + 8];
       if (a[o + 5] !== p.starts) { if (p.starts && hasSound(p)) { p.flash = 1; p.ring = 1; p.hit = isStruck(p) ? pulseSize(p, a[o + 2] / st.settings.reach) : 1; } p.starts = a[o + 5]; needDraw = true; }
+      showNote(p);
       p.sx = a[o + 6]; p.sy = a[o + 7];
     }
     if (m.plate) sand.hear(m.plate); else sand.on = false;
@@ -1675,7 +1784,7 @@ function formatPan (pan) {
 // The circle sets the pitch (its y, rounded by the grid) and the pan (its x); the square only holds the handle.
 function soundingSemitones (p) {
   const lo = st.settings.pitchMin, hi = Math.max(st.settings.pitchMax, lo + 1);
-  return quantisePitch(st.settings.grid, st.settings.scale, lo + (1 - p.y) * (hi - lo), lo, hi, pitchStepCents());
+  return travelPitch(st.settings.grid, st.settings.scale, lo + (1 - p.y) * (hi - lo), lo, hi, pitchStepCents(), p.line);
 }
 const padNote = p => { if (!p.src) return ''; const m = p.note + soundingSemitones(p), n = Math.round(m), c = Math.round((m - n) * 100); return noteName(n) + (c ? (c > 0 ? ' +' : ' ') + c + ' ct' : '') + ' · '; };
 const padPan = p => Math.max(-1, Math.min(1, p.x * 2 - 1));
@@ -1918,10 +2027,21 @@ function drawIcon (src, x, y, colour, size = 1) {
 }
 // While a pad sounds, something leaves its square: each source its own way, as strong as the pad sounds.
 // Pluck and Klang have no entry here: they ring at every blow (p.ring), a square and two circles. p.beat: 0..1, advanced by stepPulses.
-const isSounding = p => playing && hasSound(p) && !p.muted && p.pg > 0.002;
+const isSounding = p => playing && hasSound(p) && !unheard(p) && p.pg > 0.002;
 // How loud a pad is, 0..1: its circle times its Vol. (the default Vol. = 1). Sets the size and the opacity of its pulse;
 // the root keeps the quiet ones visible.
 const pulseSize = (p, level) => Math.pow(Math.min(1, level * dbToGain(p.volDb) / dbToGain(DEFAULT_VOL_DB)), 0.7);
+// A circle that touches the line of another note of the Grid shows it: its centre fills for a moment and a ring opens from it, as strong as the pad sounds.
+// Only on the line, not when the note changes for another reason (another scale, a jump). Not with Grid Off (the pitch slides) nor Cents (steps too small
+// and too many). Pluck and Klang show it on the line too, and play the note at their next blow.
+function showNote (p) {
+  const S = st.settings, steps = playing && p.line === p.line && (S.grid === GRID_SCALE || S.grid === GRID_HARMONIC), note = steps ? soundingSemitones(p) : null, was = p.shown;
+  p.shown = note;
+  if (note === null || was == null || Math.abs(note - was) < 1e-4 || !st.anim || unheard(p) || !hasSound(p)) return;
+  const lo = S.pitchMin, range = Math.max(S.pitchMax, lo + 1) - lo, level = isStruck(p) ? p.d / S.reach : p.pg;
+  if (level < 0.002 || Math.abs(lo + (1 - p.y) * range - note) > 0.02 * range) return;
+  p.turn = 1; p.turnBy = pulseSize(p, level); p.turnX = p.x; p.turnY = 1 - (note - lo) / range; needDraw = true;
+}
 function stepPulses (dt) {
   if (!st.anim) return;
   for (const p of pads) {
@@ -2054,7 +2174,7 @@ function draw () {
   // circles: their size is the pad's volume
   for (const p of pads) {
     const r = Math.max(1, p.d / 2) * u;
-    const audible = !p.muted && hasSound(p);
+    const audible = !unheard(p) && hasSound(p);
     ctx.fillStyle = audible ? colorOf(p) : 'rgba(148,163,184,.5)';
     ctx.globalAlpha = audible ? 0.18 + 0.32 * Math.min(1, p.pg * (playing ? 1 : 0) + (playing ? 0 : 0.6)) : 0.25;
     ctx.beginPath(); ctx.arc(p.x * W, p.y * H, r, 0, 2 * Math.PI); ctx.fill();
@@ -2071,10 +2191,16 @@ function draw () {
     ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(cx, cy); ctx.stroke(); ctx.setLineDash([]);
     ctx.globalAlpha = 1;
     if (gesture && gesture.circle && gesture.held.some(h => h.p === p)) { ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, 13, 0, 2 * Math.PI); ctx.stroke(); ctx.lineWidth = 1; }     // held by hand
+    if (p.turn > 0) {                                  // another note: a ring opens where it touched the line, and stays there, 1 -> 3.5 times (420 ms, as the pads' ring)
+      ctx.globalAlpha = Math.sqrt(p.turn) * (0.25 + 0.75 * p.turnBy);
+      ctx.beginPath(); ctx.arc(p.turnX * W, p.turnY * H, 7 * (1 + (1 + 1.5 * p.turnBy) * (1 - p.turn)), 0, 2 * Math.PI);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = colorOf(p); ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1; ctx.globalAlpha = 1;      // white under it: it lies on a circle of its own colour
+    }
     ctx.beginPath(); ctx.arc(cx, cy, hasSound(p) ? 7 : 4.5, 0, 2 * Math.PI);
     if (hasSound(p)) { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fill(); }
-    ctx.globalAlpha = p.muted ? .4 : 1; ctx.stroke();
-    if (hasSound(p)) drawIcon(p.src, cx, cy, p.muted ? '#94a3b8' : colorOf(p), 0.62);
+    if (p.turn > 0.5) { ctx.fillStyle = colorOf(p); ctx.globalAlpha = (2 * p.turn - 1) * (0.3 + 0.7 * p.turnBy); ctx.fill(); }
+    ctx.globalAlpha = unheard(p) ? .4 : 1; ctx.stroke();
+    if (hasSound(p)) drawIcon(p.src, cx, cy, unheard(p) ? '#94a3b8' : colorOf(p), 0.62);
     ctx.globalAlpha = 1;
     if (p.selected) {                                  // the same mark as its square, round
       const m = (hasSound(p) ? 7 : 4.5) + 3;
@@ -2101,17 +2227,17 @@ function draw () {
     ctx.fillStyle = '#fff'; ctx.fill(shape.path);
     if (hasSound(p)) {
       ctx.fillStyle = col;
-      ctx.globalAlpha = p.muted ? 0.15 : 0.35; ctx.fill(shape.path);
+      ctx.globalAlpha = unheard(p) ? 0.15 : 0.65; ctx.fill(shape.path);
       ctx.globalAlpha = 1;
       if (p.flash > 0) { ctx.fillStyle = '#fff'; ctx.globalAlpha = p.flash * 0.7 * (isStruck(p) ? p.hit : 1); ctx.fill(shape.path); ctx.globalAlpha = 1; }
-      if (!p.src) { ctx.fillStyle = p.muted ? '#94a3b8' : '#0f172a'; ctx.fill(shape.marks); }
+      if (!p.src) { ctx.fillStyle = unheard(p) ? '#94a3b8' : '#0f172a'; ctx.fill(shape.marks); }
       if (st.anim && playing && !p.src) {                              // red playhead: it moves also while the pad is silent
         ctx.fillStyle = '#ef4444'; ctx.fillRect(Math.round(p.phase * (b - 1)) - b / 2, -b / 2, 1.5, b);
       }
     }
     // border: green while it sounds, dashed when it has no sample
     ctx.lineWidth = 1;
-    ctx.strokeStyle = sounding ? '#059669' : p.muted ? '#94a3b8' : '#1f242d';
+    ctx.strokeStyle = sounding ? '#059669' : unheard(p) ? '#94a3b8' : '#1f242d';
     if (!hasSound(p)) { ctx.setLineDash([3, 2]); ctx.strokeStyle = '#94a3b8'; }
     if (p.src === 3) { ctx.fillStyle = ctx.strokeStyle; ctx.fill(shape.marks); } else ctx.stroke(shape.path);
     ctx.restore(); ctx.setLineDash([]); ctx.lineWidth = 1;
@@ -2120,14 +2246,14 @@ function draw () {
       ctx.strokeStyle = '#2563eb'; ctx.strokeRect(x0 - f, y0 - f, b + 2 * f, b + 2 * f);
       ctx.strokeStyle = '#fff'; ctx.strokeRect(x0 - f + 1, y0 - f + 1, b + 2 * f - 2, b + 2 * f - 2);
     }
-    ctx.fillStyle = p.muted || !hasSound(p) ? '#94a3b8' : '#0f172a';
+    ctx.fillStyle = unheard(p) || !hasSound(p) ? '#94a3b8' : '#0f172a';
     // the number, and under it the icon of its sound source
     ctx.font = 'bold ' + (hasSound(p) ? 9 : 10) + 'px ' + mono;
     ctx.fillText(String(padNum(p)), x + .5, p.src === 5 ? y + .5 : hasSound(p) ? y - 5.5 : y + 1);
-    if (p.src && p.src !== 5) drawIcon(p.src, x + .5, y + 5, p.muted ? '#94a3b8' : '#0f172a');      // a Sample shows its wave, and a Klang pad is its own figure
+    if (p.src && p.src !== 5) drawIcon(p.src, x + .5, y + 5, unheard(p) ? '#94a3b8' : '#0f172a');      // a Sample shows its wave, and a Klang pad is its own figure
     if (p.locked) { ctx.fillStyle = '#64748b'; if (isStruck(p)) ctx.fillRect(cx + 7, cy - 5, 4, 4); else ctx.fillRect(x0 + b - 6, y0 + 2, 4, 4); }       // lock mark
     if (p.muted) { ctx.strokeStyle = '#94a3b8'; const m = isStruck(p) ? 7 : 9; ctx.beginPath(); ctx.moveTo(cx - m, cy + m); ctx.lineTo(cx + m, cy - m); ctx.stroke(); }
-    if (st.anim && playing && isStruck(p) && !p.muted && p.phase >= 0) {      // Repeat: a dot goes round once per blow, at the top when it strikes
+    if (st.anim && playing && isStruck(p) && !unheard(p) && p.phase >= 0) {      // Repeat: a dot goes round once per blow, at the top when it strikes
       const a = p.phase * 2 * Math.PI - Math.PI / 2, ro = p.src === 5 ? shape.reach + 4 : 20, ox = cx + Math.cos(a) * ro, oy = cy + Math.sin(a) * ro;
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ox, oy, 3, 0, 2 * Math.PI); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(ox, oy, 2.1, 0, 2 * Math.PI); ctx.fill();
     }
@@ -2138,7 +2264,7 @@ function draw () {
   for (const p of pads) {
     const x = p.hx * W, y = p.hy * H, c = Math.cos(p.ha), s = Math.sin(p.ha), L = (HANDLE_R0 + p.hm) * u, hx = x + c * L, hy = y + s * L;
     const e = p.src === 4 ? 17 / (Math.abs(c) + Math.abs(s)) : p.src === 5 ? edgeOf(padShape(p).pts, c, s) : BOX / 2 / Math.max(Math.abs(c), Math.abs(s));           // where the stalk leaves the pad
-    const active = gesture && gesture.handle === p, zero = p.hm <= 0, moves = !zero && !held, r = active ? 6 : moves ? 5 : 4.5;
+    const active = gesture && gesture.handle === p, zero = p.hm <= 0, moves = !zero && !held, r = active ? 6.5 : moves ? 5.5 : 4.5;
     if (!zero) {
       const line = () => { ctx.beginPath(); ctx.moveTo(x + c * e, y + s * e); ctx.lineTo(hx, hy); ctx.stroke(); };
       ctx.strokeStyle = moves ? colorOf(p) : '#94a3b8'; ctx.lineWidth = 1;
@@ -2146,6 +2272,11 @@ function draw () {
     }
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, hy, r + 1.5, 0, 2 * Math.PI); ctx.fill();      // white rim: it reads over any circle
     ctx.fillStyle = moves ? colorOf(p) : '#e2e8f0'; ctx.beginPath(); ctx.arc(hx, hy, r, 0, 2 * Math.PI); ctx.fill();
+    if (moves) {                                       // where the circle goes now: after a bounce it turns, the stalk stays
+      const a = c * (p.sx || 1), b = s * (p.sy || 1), z = r / 5.5, F = 4.2 * z, B = 2.8 * z, S = 3.2 * z, N = 1.4 * z;
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(hx + a * F, hy + b * F); ctx.lineTo(hx - a * B - b * S, hy - b * B + a * S);
+      ctx.lineTo(hx - a * N, hy - b * N); ctx.lineTo(hx - a * B + b * S, hy - b * B - a * S); ctx.closePath(); ctx.fill();
+    }
     if (!moves) {
       ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.stroke();
       ctx.fillStyle = '#64748b'; ctx.fillRect(hx - 2.5, hy - .75, 5, 1.5);
@@ -2223,8 +2354,11 @@ function aimHandle (p, x, y) {        // the dot follows the pointer around its 
 let circleKey = false;
 const circlePx = p => [p.x * view.w, p.y * view.h];
 function hitCircle (x, y) {
-  let best = null, d = 16;
-  for (const p of pads) { const [cx, cy] = circlePx(p), q = Math.hypot(x - cx, y - cy); if (q <= d) { best = p; d = q; } }
+  let best = null, d = 1e9;            // the nearest one within reach: 16 px, and up to 40 the faster it goes, to catch it on the way
+  for (const p of pads) {
+    const [cx, cy] = circlePx(p), q = Math.hypot(x - cx, y - cy), v = st.freeze ? 0 : p.hm * CIRCLE_K * st.settings.speed * view.h / UNITS_H;     // px per second
+    if (q <= 16 + Math.min(24, v * 0.3) && q < d) { best = p; d = q; }
+  }
   return best;
 }
 const EDGE = 0.9999;                   // 1 would come back on the other side
@@ -2232,6 +2366,15 @@ function holdCircle (p, x, y) {
   x = Math.max(0, Math.min(EDGE, x / view.w)); y = Math.max(0, Math.min(EDGE, y / view.h));
   if (!node) { p.x = x; p.y = y; }     // no engine yet: nothing else moves it
   post({ type: 'pad', i: p.slot, f: { held: 1, tx: x, ty: y } }); dirty = true;
+}
+// Let go while the hand moves, a circle is thrown: it goes on that way. The throw sets the handle of its square, so it shows, and it is saved.
+// Stopped before letting go: the direction and speed it had.
+const THROW_MS = 80, THROW_MIN = 60, THROW_FULL = 1200;      // the last of the movement that counts; hand speeds, in units per second: less is no throw, more is the top of the handle
+function throwCircles (g, now) {
+  const t = g.trail.filter(q => now - q.t <= THROW_MS); if (t.length < 2) return;
+  const a = t[0], b = t[t.length - 1], k = UNITS_H / view.h / Math.max(0.016, (now - a.t) / 1000), dx = (b.x - a.x) * k, dy = (b.y - a.y) * k, v = Math.hypot(dx, dy);
+  if (v < THROW_MIN) return;
+  for (const { p } of g.held) if (pads.includes(p)) padField(p, { ha: Math.atan2(dy, dx), hm: HANDLE_MAX * Math.min(1, v / THROW_FULL) });
 }
 function pointed (x, y) {              // what is under the pointer: { circle | handle | target }
   const c = circleKey && hitCircle(x, y); if (c) return { circle: c };
@@ -2271,7 +2414,7 @@ canvas.addEventListener('pointerdown', e => {
     if (circle.selected) primaryId = circle.id;
     refreshPanel();
     const list = circle.locked ? [] : circle.selected ? selectedPads().filter(p => !p.locked) : [circle];     // as the squares: the selection together
-    gesture = { id: e.pointerId, x, y, endX: x, endY: y, circle, moved: false, warned: false,
+    gesture = { id: e.pointerId, x, y, endX: x, endY: y, circle, moved: false, warned: false, trail: [{ x, y, t: performance.now() }],
                 held: list.map(p => { const [cx, cy] = circlePx(p); return { p, ox: cx - x, oy: cy - y }; }) };
     for (const { p, ox, oy } of gesture.held) holdCircle(p, x + ox, y + oy);
     canvas.style.cursor = circle.locked ? 'not-allowed' : 'grabbing';
@@ -2308,6 +2451,7 @@ canvas.addEventListener('pointermove', e => {
   if (g.handle) { aimHandle(g.handle, x, y); return; }
   if (g.circle) {
     if (g.circle.locked) { if (!g.warned) { toast('Pad ' + padNum(g.circle) + ' is locked'); g.warned = true; } return; }
+    g.trail.push({ x, y, t: performance.now() }); if (g.trail.length > 64) g.trail.shift();
     for (const { p, ox, oy } of g.held) if (pads.includes(p)) holdCircle(p, x + ox, y + oy);
     return;
   }
@@ -2344,6 +2488,7 @@ window.addEventListener('blur', cancelGesture);
 document.addEventListener('visibilitychange', () => { if (document.hidden) cancelGesture(); });
 canvas.addEventListener('pointerup', e => {
   const g = gesture; if (!g || g.id !== e.pointerId) return;
+  if (g.circle && g.moved) throwCircles(g, performance.now());
   endGesture();
   if (!g.sound || !pads.includes(g.sound)) return;
   if (!g.moved) { openMenu(g.sound, g.x, g.y); return; }
@@ -2409,15 +2554,16 @@ document.addEventListener('pointerdown', e => { if (!$('menu').contains(e.target
 
 // ---------------------------------------------------------------- panel helpers
 const controls = [];
-function slider (parent, key, label, min, max, step, fmt, tip) {
+// scale: { place, value }, when the slider does not run even over its values; min and max are then those of the slider.
+function slider (parent, key, label, min, max, step, fmt, tip, scale) {
   const row = document.createElement('div'); row.className = 'row'; row.title = tip;
   row.innerHTML = `<label>${label}</label><input type="range" min="${min}" max="${max}" step="${step}"><span class="val"></span>`;
   const input = row.querySelector('input'), val = row.querySelector('.val');
   const set = v => { st.settings[key] = v; refresh(); pushParams(); dirty = true; };
-  input.oninput = () => set(+input.value);
+  input.oninput = () => set(scale ? scale.value(+input.value) : +input.value);
   input.ondblclick = () => set(DEFAULTS[key]);
   parent.appendChild(row);
-  controls.push(() => { input.value = st.settings[key]; val.textContent = fmt(st.settings[key]); });
+  controls.push(() => { input.value = scale ? scale.place(st.settings[key]) : st.settings[key]; val.textContent = fmt(st.settings[key]); });
 }
 function seg (el, options, get, set) {
   el.innerHTML = '';
@@ -2466,7 +2612,7 @@ function refresh () {
 const primary = () => { const p = getPad(primaryId); return p && p.selected ? p : selectedPads()[0] || null; };
 const targets = () => selectedPads();
 function refreshPanel () {
-  needDraw = true;
+  needDraw = true; syncSolo();
   const p = primary(), sel = targets(), list = sourcePads(), many = list.length > 1;
   $('padCard').classList.toggle('disabled', !list.length);
   $('padCard').classList.toggle('all', many && list.length === pads.length);
@@ -2482,6 +2628,7 @@ function refreshPanel () {
   if (one && playing && one.sampleId && !one.muted && !one.src) tags.push(['LOOPING', 'ok']);
   if (one && one.reverse && !one.src) tags.push(['REVERSE', 'info']);
   if (one && one.muted) tags.push(['MUTED', 'warn']);
+  else if (one && st.solo && one.selected) tags.push(['SOLO', 'info']);
   if (one && one.locked) tags.push(['LOCKED', '']);
   $('padTags').innerHTML = tags.map(([t, c]) => `<span class="badge ${c}">${t}</span>`).join('');
   // sample menu: the primary pad's sample; none selected: the one every pad has, or none, so that any choice applies
@@ -2727,10 +2874,13 @@ $('resetPosBtn').onclick = () => {
 
 // ---------------------------------------------------------------- MOTION
 slider($('motionSliders'), 'speed', 'Speed', 0, 3, 'any', v => v.toFixed(2) + '×', 'Speed of every circle (each handle sets its own)');
-slider($('motionSliders'), 'reach', 'Reach', 40, 600, 'any', v => v.toFixed(0), 'How far every circle reaches, in units of the field (height = 600). Two circles closer than this grow and sound; the original: 200');
-slider($('plateSliders'), 'plate', 'Amount', 0, 1, 'any', v => v > 0 ? Math.round(v * 100) + '%' : 'off', 'The field is a plate that resonates: every square makes it ring from its place. 100%: only the plate is heard');
-slider($('plateSliders'), 'plateSize', 'Size', 0, 1, 'any', v => Math.round(220 * Math.pow(2, -3.2 * v)) + ' Hz', 'Size of the plate: small and high (left), large and low (right). The value is its lowest resonance');
+// Even in ratio: over about 300 nearly every circle sounds already, and that was more than half of the slider.
+const REACH_MIN = 40, REACH_MAX = 600, REACH_SCALE = { value: t => REACH_MIN * Math.pow(REACH_MAX / REACH_MIN, t), place: v => Math.log(v / REACH_MIN) / Math.log(REACH_MAX / REACH_MIN) };
+slider($('motionSliders'), 'reach', 'Reach', 0, 1, 'any', v => v.toFixed(0), 'How far every circle reaches, in units of the field (height = 600). Two circles closer than this grow and sound; the original: 200', REACH_SCALE);
+slider($('plateSliders'), 'plate', 'Amount', 0, 1, 'any', v => v > 0 ? Math.round(v * 100) + '%' : 'off', 'The field is a plate that resonates: the sound goes in where the square is and comes out where the circle is. 100%: only the plate is heard');
+slider($('plateSliders'), 'plateSize', 'Size', ...PLATE_SIZES, 'any', v => Math.round((v - PLATE_SIZES[0]) / (PLATE_SIZES[1] - PLATE_SIZES[0]) * 100) + '%', 'Size of the plate: from a small, high one (left) to a large, low one (right). In between, the two sound together');
 slider($('plateSliders'), 'plateRing', 'Ring', 0, 1, 'any', v => { const t = 0.08 * Math.pow(100, v); return t.toFixed(t < 1 ? 2 : 1) + ' s'; }, 'How long the plate rings');
+slider($('plateSliders'), 'plateDamp', 'Damp', 0, 1, 'any', v => Math.round(v * 100) + '%', 'What the plate is made of. Left: the high resonances ring longer and louder, like metal. Right: they die at once, like wood. 50%: in between');
 seg($('edgeSeg'), [['Wrap', false], ['Bounce', true]], () => st.bounce, setBounce);
 seg($('freezeSeg'), [['OFF', false], ['ON', true]], () => st.freeze, setFreeze);
 function setBounce (v) { st.bounce = v; post({ type: 'set', key: 'bounce', value: v }); dirty = true; refresh(); }
@@ -2846,6 +2996,10 @@ controls.push(() => { $('bgSwatch').firstChild.style.background = st.settings.ba
 function setGuides (v) { st.guides = v; refresh(); dirty = true; toast(v ? 'Pitch grid, ruler and labels shown' : 'Pitch grid, ruler and labels hidden'); }
 $('guidesBtn').onclick = () => setGuides(!st.guides);
 controls.push(() => { $('guidesBtn').textContent = st.guides ? 'Hide Guides (G)' : 'Show Guides (G)'; $('guidesBtn').classList.toggle('active', !st.guides); });
+seg($('soloSeg'), [['OFF', false], ['ON', true]], () => st.solo, v => {
+  if (v && !st.solo) toast(pads.some(p => p.selected) ? 'Solo: only the selected pads are heard' : 'Solo: select a pad to hear it alone');
+  st.solo = v; refreshPanel();
+});
 seg($('sandSeg'), [['OFF', false], ['ON', true]], () => st.sand, v => { st.sand = v; dirty = needDraw = true; });
 seg($('animSeg'), [['OFF', false], ['ON', true]], () => st.anim, v => { st.anim = v; dirty = true; });
 
@@ -3053,10 +3207,11 @@ function applySession (d, quiet, preset) {
   s.grid = gi >= 0 ? gi : GRID_OFF; s.scale = si >= 0 ? si : DEFAULT_SCALE;
   if (/^#[0-9a-f]{6}$/i.test(d.backgroundColor || '')) s.background = d.backgroundColor.toLowerCase();
   st.settings = { ...DEFAULTS, ...Object.fromEntries(Object.entries(s).filter(([k]) => k in DEFAULTS)) };
+  st.settings.plateSize = Math.max(PLATE_SIZES[0], Math.min(PLATE_SIZES[1], st.settings.plateSize));      // saved when Size went further
   const keeps = !('samples' in d);                          // a preset carries no samples nor image: the user's stay
   if (!keeps || d.image) setImage(d.image || null);
   if (typeof d.vol === 'number') st.vol = d.vol;
-  st.bounce = !!d.bounce; st.freeze = !!d.freeze;
+  st.bounce = !!d.bounce; st.freeze = !!d.freeze; st.solo = false;
   const missing = new Set();
   if (Array.isArray(d.pads)) {
     pads.forEach(p => post({ type: 'pad', i: p.slot, f: { active: false } }));
@@ -3070,7 +3225,7 @@ function applySession (d, quiet, preset) {
                   t0: Array.isArray(q.trim) ? q.trim[0] : own ? own.t0 ?? 0 : 0, t1: Array.isArray(q.trim) ? q.trim[1] : own ? own.t1 ?? 1 : 1,
                   sampleId: item ? item.id : 0, pending: item ? null : own ? own.pending || null : q.sample || null });
     }
-    primaryId = pads[0] ? pads[0].id : -1; if (pads[0]) pads[0].selected = true;
+    primaryId = -1;                                          // none selected: the cards act on every pad until one is chosen
   } else if (!quiet) toast('A session of the granular version: only its settings were applied');
   refresh(); pushAll(); if (!ac) localProximity();
   if (preset) toast('Preset "' + preset + '" loaded · ' + pads.length + ' pads' + (pads.some(p => !p.src && !p.sampleId) ? '. Load a sample to hear it all' : ''));
@@ -3122,16 +3277,16 @@ async function importSessions (files) {
 }
 confirmButton($('sessNew'), () => {             // Lauki: empty pads and default settings; the library stays
   setImage(null);
-  st.settings = { ...DEFAULTS }; st.bounce = false; st.freeze = false;
+  st.settings = { ...DEFAULTS }; st.bounce = false; st.freeze = false; st.solo = false;
   pads.forEach(p => post({ type: 'pad', i: p.slot, f: { active: false } })); pads = []; nextPadId = 1;
   for (let k = 0; k < 8; k++) { const [hx, hy] = clusterPos(k, view.aspect); createPad({ hx, hy, x: hx, y: hy, ...startHandle(hx, hy, view.aspect), src: 1, note: START_NOTES[k] }); }
   lastSound = { src: 1, ...SYNTH_DEFAULTS };
-  primaryId = pads[0].id; pads[0].selected = true;
+  primaryId = -1;                                            // none selected, as when a session is loaded
   st.session = -1; refreshSessionMenu(); pushAll(); localProximity(); toast('New session: every pad plays Lines'); dirty = true;
 });
 confirmButton($('sessReset'), () => {           // parameters, settings and pad layout back; sounds and samples stay
   setImage(null);
-  st.settings = { ...DEFAULTS }; st.bounce = false; st.freeze = false;
+  st.settings = { ...DEFAULTS }; st.bounce = false; st.freeze = false; st.solo = false;
   pads.forEach((p, k) => { const [hx, hy] = clusterPos(k, view.aspect); padField(p, { hx, hy, x: hx, y: hy, sx: 1, sy: 1, ...startHandle(hx, hy, view.aspect), volDb: DEFAULT_VOL_DB, reverse: false, loopXfade: false, muted: false }); p.locked = false; });
   refresh(); pushAll(); if (!ac) localProximity(); toast('Settings and pad layout back to default');
 });
@@ -3210,6 +3365,7 @@ new ResizeObserver(resize).observe($('field'));
 let lastFrame = performance.now();
 function frame (now) {                // redraws only what changed (the engine's snapshots, gestures, settings)
   const dt = Math.min(0.1, (now - lastFrame) / 1000); lastFrame = now;
+  for (const p of pads) if (p.turn > 0) { p.turn = Math.max(0, p.turn - dt / 0.42); needDraw = true; }
   for (const p of pads) if (p.flash > 0 || p.ring > 0) { p.flash = Math.max(0, p.flash - dt / 0.14); p.ring = Math.max(0, p.ring - dt / 0.42); needDraw = true; }
   stepPulses(dt);
   if (dirty) needDraw = true;          // any change of the model (cleared once a second by persist)

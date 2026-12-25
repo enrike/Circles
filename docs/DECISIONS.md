@@ -15,7 +15,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   top to bottom jumps from one end of the Pitch Range to the other; Bounce avoids it.
 - Selection mark (owner, Dec 2026): the square has the guide's frame (§3), and the centre of its circle the same mark, round: a 1 px blue ring 3 px out with a
   1 px white one inside. The circle of a selected pad is found at once, and it is drawn on top of the others.
-- A circle can be taken by hand, also while it travels (owner, Dec 2026; before, only its handle steered it): by its centre, 16 px around the icon (a travelling one is hard to catch), as the
+- A circle can be taken by hand, also while it travels (owner, Dec 2026; before, only its handle steered it): by its centre, 16 px around the icon (more when it travels: "Throwing a circle"), as the
   circles are big and cover each other. It waits under the pointer (Freeze or not), and when it is let go it goes on with its direction and speed.
   The engine glides to the pointer in ~15 ms (`held`, `tx`, `ty`), so the pitch has no steps. The circles of the selected pads move together; Lock stops it.
   Squares and handles are on top; with C down the circles are, to take one out from under its square, where they start. Not Alt: Linux desktops use Alt+drag.
@@ -191,7 +191,8 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - Loop crossfade is per pad and sits under Reverse with the other sample controls, not in SETTINGS (owner, Dec 2026; Lauki has one switch
   there for every pad, all of them samples). Off by default; copied and cloned with the sound. Sessions: `loopXfade` in each pad; older ones
   had it in `settings`, and it goes to all their pads.
-- Levels set so that Lines, Spectral and Breath have the RMS of the built-in samples (about -22 dB at full circle).
+- Levels set so that Lines, Spectral and Breath have the RMS of the built-in samples (about -22 dB at full circle). All six right by ear (owner, 25 Dec 2026), with
+  the plate at 50 %: Sample -20.6 dB, Lines -22.2, Spectral -22.7, Breath -22.9, Klang -23.7, Pluck -27.1 (the highest peaks, -10.8).
 - Sessions: per pad `source`, `note`, `tone`, `glide`, `bands`, `shimmer`, `ringTime`, `bright`, `rate`; without `source` it is a sample, so older
   sessions sound as before. A fresh start and "new session" give Lines (there are no empty pads then).
 
@@ -227,11 +228,14 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   per sample only while it moves; files over 30 minutes (or 2 GB) are refused with a toast, decode and
   memory failures too; a drag cut from outside (H, Esc, Help, the window losing focus) ends cleanly
   (JUCE: endChangeGesture for each gesture begun).
-- `Engine` (inside the `<script type="text/worklet">`) is the future `dsp/Engine`: no DOM, fixed
-  pools (8 heads, 512 grains, 1024-point Hann table), xorshift RNG, sample-accurate grain starts.
+- `Engine` (inside the `<script type="text/worklet">`) is the future `dsp/Engine`: no DOM, fixed pools (32 pads; `Synth` 16 bands per pad and 32 strings; `Plate` 40 modes per pad;
+  the output `Limiter` 3 ms), its own xorshift random numbers. The scales, the grid and the shapes of the plate are in `<script id="pitchgrid">`, shared with the UI.
   It runs on the audio thread and owns the motion (guide §6), so motion works with the editor closed.
-- The UI only sends commands (`handle`, `heads`, `params`, `set`) and reads ~60 snapshots/s
-  (x, y, d, amp, grains fired) → in JUCE: atomics / a lock-free FIFO + a Timer in the editor.
+- The UI only sends commands (the list above) and reads ~60 snapshots/s, `SNAP` = 9 floats per pad: x, y, d, gain, phase, starts, sx, sy, line (the note held, NaN in a pad that is not active)
+  → in JUCE: atomics / a lock-free FIFO + a Timer in the editor. **Inside the engine never NaN for "not yet"**: one silenced the whole app (25 Dec 2026).
+- JS counts in doubles, except what is stored in a `Float32Array`: keep each one's type, so that the outputs can be compared.
+- To compare the two engines: `lib.js` (branch `tests`) runs the web's in Node. Same session, same blocks, same random seeds; what is random by design (Detune, Shimmer, Breath) by level and spectrum.
+- The limiter delays the output 3 ms: report it as latency.
 - Positions are normalised 0..1; distances in units of the field height (600), so circles stay
   round and the original's numbers (200, 50, 56-px centre cross) still make sense (guide §3).
 - Motion and proximity are updated once per audio block (128 samples here); in C++ use 32-sample
@@ -264,9 +268,9 @@ The first three were accepted by the owner on 24 Dec 2026.
   edges (Chladni), pitch as m^2 + n^2. The place of a square is its weight on every mode; total weight the same everywhere,
   so moving it changes the timbre more than the level. The plate is slightly uneven (`plateShape`): a perfect square would sound the
   same in eight places.
-- PLATE card: Amount (dry to only plate; off = nothing of it runs), Size (lowest mode 220..24 Hz), Ring (0.08..8 s). Default 50 %.
+- PLATE card: Amount (dry to only plate; off = nothing of it runs), Size (lowest mode 220..24 Hz; since 25 Dec 2026, 101..33), Ring (0.08..8 s). Default 50 %.
   Sessions saved before it load with Amount off. The plate's output is soft-limited: a tone right on a mode gains up to ~16 dB.
-- Its limiter lowers the volume instead of bending the wave (owner, Dec 2026: "sometimes it distorts a little"). It was a `tanh` on the wave; now the
+- (Until the plate that keeps the volume; it has no limiter since.) Its limiter lowers the volume instead of bending the wave (owner, Dec 2026: "sometimes it distorts a little"). It was a `tanh` on the wave; now the
   same curve is a gain that follows the peaks of both channels (15 ms up, 600 ms down). Plate only, 8 pads, what is not the clean sound
   (median of 100 ms windows): Sample, Lines, Spectral and Breath from 5-24 % to 0.3-2.5 %; 0.4 to 2.5 dB quieter (RMS) in dense passages.
 - The same at the output (owner, Dec 2026): `Limiter` in place of `tanh`. Nothing is touched under -1 dBFS; over it the volume goes down 3 ms before
@@ -330,3 +334,142 @@ The swatch of Background: 28 px. The guides go white on a dark field, by the col
 As in the guide (§3): the picture is scaled by averaging all that each pixel covers (`resample`, as `BackImage.h`), when it is loaded and when it is fitted to the
 field. With the browser's own scaling the lines of a 4000 px score came out from 0.53 to 0.92 of ink; now 0.54 to 0.62. It takes about 60 ms, only when the
 picture, the size of the field or the fit change: `fitCache` keeps it, so Amount and Background move smoothly. Copies already inside sessions are as they were.
+
+## The plate keeps the volume (Dec 2026, asked by the owner)
+"The volume of each pad depends on how close its circle is to another circle, not on its height." With the plate it did not hold: two Breath pads with their circles
+together changed 16 dB from bottom to top (a note on a mode, or between two), and the square changed the level (up to 16 dB) more than the timbre (2 dB).
+- Every pad now rings **its own copy** of the plate (`Plate.pad`), so its power with and without the plate can be compared and made equal (`dry`, `out`, `gain`;
+  0.15 s for held notes, 0.35 s for struck ones and samples, at most +12 dB). Shared, one gain could not be right for all of them. While the pad is silent the gain stays, so
+  what still rings dies by itself. Measured: height 1 dB (Pluck 4, 3 of them its own), square under 1 dB, and the distance works as without the plate.
+- **Pan** too: at Amount 100 % the circle did not pan at all (two fixed pickups for the sum of the pads). Now each pad's plate has its circle's pan.
+- **The square is heard whatever the note**: resonators only let through what the source has, and Lines, Spectral and Breath have little. So a pad also rubs the plate where it
+  is: a noise with the envelope of the pad, darker than white, that wakes the modes of that place (`RUB`, 45 % of what the plate gives). Timbre between places: 7 dB instead of 2.
+- CPU of one core: 8 pads 8 % (4 before), 32 pads 33 % (14 before), four modes per pass. In C++ this loop vectorises well.
+- Low notes still seem quieter on small speakers, with or without the plate: they cannot give 55 Hz.
+
+## The anchor, set aside (25 Dec 2026)
+The idea: the circle orbits its square instead of crossing the whole field, so dragging the square moves its zone of pitch and pan. Owner: forget it for now, the plate
+and how it works are enough. With the plate, the same drag would also change two things at once. Not in the port.
+
+## In at the square, out at the circle (25 Dec 2026)
+The owner asked for a mode where circle and square both interact with the plate, and liked this one, to be judged by ear. Before, the sound of a pad went in at its square and was always
+heard at the same two points of the plate. Now it is heard where its circle is (`listen`), with the same total weight everywhere, and then with the pan of the circle. So the
+circle, that moves by itself, changes the timbre as it travels. No switch: both always take part (one can be added if it is missed).
+- One ear per circle. Two, a little apart, were tried: a mode loud in one and still in the other moved the sound to a side, and the pan no longer followed the circle.
+- The weights of the ear glide sample by sample: unlike the square's, no resonator smooths them. While a pad is silent its ear stays where it was.
+- The place of the square is cubed (`s * s * s`, same total weight): few modes, clearly. With all 40 a little, six pads together sounded alike anywhere.
+- **The rub goes from 45 % to 10 %**, and is measured against the sound of the pad, no longer against what the plate gives (it fed itself, and a sound after a Pluck that had died away came in with a
+  burst). It covered the notes: the owner found that "the grid does not work" with the plate. The grid was right (state, engine and menu agree after Play, Stop, presets and a reload), but with a
+  Line at Amount 100 % and low Size and Ring only 59 % of the power was on its note; at the default values, 73 % -> 94 % now. At 100 % with low Size and Ring it is still 60 %: a small, short plate lets little of a low note through.
+- Measured, 6 pads of mixed sources, circles moving, all the squares dragged together (third-octaves, same half seconds): 1.9 -> 2.5 dB at Amount 50 %, 2.6 -> 3.2 dB at 100 %, 2.0 -> 2.8 dB at 100 % with
+  Size and Ring at 10 %; and it stands out more from the noise of the rub (0.2-0.5 dB, it was 0.4-0.8). The level of the group changes 0.4 dB at most (it was 1.6 to 4.1). The timbre over 8 s without touching
+  anything: 2.6 -> 3.6-3.9 dB.
+- **By ear** (owner, before this change): dragging the squares is noticed well with Amount at the top and the other values low. These measurements did not show that (2.0 dB there, less than with
+  the default values), so they do not say by themselves what is heard: judge the plate by ear.
+- **Heard by the owner** (25 Dec 2026): with several pads and the default values, dragging the squares is noticed now.
+- Dropped: a switch Square | Circle (one or the other). Not tried: the place of the square setting Size and Ring.
+- CPU of one core, 32 pads: 43 %, against 42 % before in the same test (it varies between runs).
+
+## Throwing a circle (25 Dec 2026, idea of the owner, tried and approved)
+A circle let go while the hand moves goes on in that direction, the faster the hand the faster. The throw sets the **handle** of its square, so there is one velocity only, it shows and it is saved.
+- What counts is the last 80 ms before the button is up. Under 60 units per second it is no throw: the circle keeps the direction and speed it had, as before.
+- 1200 units per second of the hand are the longest handle, in proportion below. A hand is much faster than any circle (48 units per second at Speed 1x), and at its speed the pitch and the volume would
+  be a blur: so it is scaled, and the range of the handle stays.
+- Selected circles are thrown together, all the same way. Lock, Freeze, Bounce and Speed as always. A drag cut from outside (Esc, Help, the window losing focus) throws nothing.
+- UI only: the engine only gets the new handle.
+- **Catching**: the area to take a circle was 16 px around its centre. It grows with its speed, 0.3 s of its way more, up to 40 px. Squares and handles still come first.
+
+## Solo (25 Dec 2026, asked for by the owner)
+"At least two always sound": with one circle alone there is no volume, so a pad could not be judged by itself. A switch Solo in the PAD card, on a line of its own: only the selected pads are heard.
+- It follows the selection: a click on another square or circle, and that one is heard. With none selected, all. Not a state of each pad: that would be a second Mute to look after.
+- The other circles go on and count for the volume, so the pad sounds as it does among the rest. Mute wins over Solo and does not change. The pads that are not heard are drawn in grey, without the stroke of Mute.
+- UI only: to the engine they are muted (`unheard`, `syncSolo`). What rings in their plate dies by itself.
+- Not saved; a session, a preset, `new session` and `reset to default` turn it off, or only their first pad would be heard. No key. No other app has a Solo: proposed to the guide session.
+- Tried by the owner (25 Dec 2026): with it, what the place of a square does is understood.
+
+## The presets stay as they are with the new plate (25 Dec 2026)
+In a preset the owner hardly heard some places of the squares, and others a lot. Measured: moving one square changes the whole 0.5 dB (Calm), 1.0 (Rhythm), 0.8 (Melody), because their Amounts are 30 to
+40 %; at 70 %, 1.6 to 1.9. One pad alone (Lines, Amount 100 %), two places a tenth of the field apart: from under 2 dB to over 11, so the plate is uneven. Offered: Amount 70 % in the three. Owner: leave them.
+- Known, and left too: against the plate they were made with, Extreme is 8 dB quieter (the plate no longer makes it louder) and Rhythm 2; the others the same. So Extreme is no longer the loudest.
+- In reserve, not agreed: the place of the square setting Size and Ring of its copy of the plate, which would change evenly.
+
+## Damp: what the plate is made of (25 Dec 2026, heard and approved by the owner)
+The owner wondered whether the plate needs something more, "like decay". Ring already is the decay; what was fixed is how much sooner the high resonances die than the low ones. A slider Damp after Ring:
+metal to the left, wood to the right. In the middle (default) it is exactly the plate there was, so sessions without the key `plateDamp`, and the presets, sound as before (checked: no difference at all).
+- Two powers of the pitch of each mode (`tune`): how soon it dies (`dies`, -0.4 .. 1) and how loud it is driven (`dark`, -0.7 .. 0.9). The lowest mode does not change. The highest one rings 2 s, 0.45 or 0.01
+  with Ring in the middle.
+- Tried first, only the time: from end to end it changed 0.6 to 1.4 dB with six pads, because the plate drives short modes harder to keep them even. With the loudness too: Lines 3.1 dB at Amount 50 %, 4.0 at
+  100 %; Breath 2.2 and 4.0; Pluck 4.8 and 11; mixed 2.0 and 3.8. The level changes at most 1.6 dB (Pluck), 0.5 in the held ones.
+
+## Stronger colour inside the pads (25 Dec 2026, asked by the owner)
+The inside of a pad was its colour at 35 % over white, and looked washed out; now 65 % (owner, on a sheet with 35, 65 and 100 %). At 100 % the number and the icon, dark, are hard to read on blue, violet and
+crimson. Muted pads, and the ones that Solo leaves out, stay at 15 %, so they stand out more.
+
+## Size, half its range (25 Dec 2026, asked by the owner)
+"Size has too much effect; it eats everything else." Measured with six mixed pads at Amount 100 %: a tenth of the slider changes the timbre 2.6 dB; Ring 0.5, Damp 0.6, the squares moved a tenth 2.0. It moves the
+40 resonances at once, over 3.2 octaves. The slider now goes from 101 to 33 Hz (`PLATE_SIZES`, 0.35 .. 0.85 of the stored value): a tenth 1.9 dB, end to end 5.5 (it was 7.1); Lines and Breath, about half.
+- The four presets fit in it exactly, so they sound the same. The stored value and the engine do not change; a session saved outside the range opens at the nearest end.
+- Not taken: a third (87 .. 42 Hz; a tenth 1.5 dB), which would change Rhythm, Melody and Extreme.
+
+## Size, gentler: the low modes move, the high ones hardly (25 Dec 2026, chosen by the owner)
+Halving the range was not it: "it is not the range, it is how much it changes, like a wet/dry all the way to wet". All 40 resonances moved together, so after a small move none was where it had been and it was
+another plate. Now each mode moves by the power `1 / sqrt(q)` of what the lowest one moves (`PLATE_HOME`, `tune`; q = its pitch over the lowest): the body changes and the top stays. Six mixed pads, Amount 100 %:
+a tenth of Size 1.9 -> 1.0 dB (the squares moved a tenth, 2.0; Ring, 0.5), end to end 5.5 -> 2.8. The level stays within 0.5 dB.
+- With Size in the middle nothing changes. The presets change their timbre and not their level (0.3 dB at most): Melody 0.8 dB, Rhythm 1.2, Calm 1.4, Extreme 3.6. The owner knew it when choosing.
+- Tried: moving only one mode in two (a tenth 1.3), in three (0.6, but the ends sound the same) or in four (0.8).
+- The range stays at 101 .. 33 Hz.
+
+## Size mixes two plates and does not retune them (25 Dec 2026, tried and approved by the owner)
+The gentler Size (above) was still too much: "five pixels and the change is dramatic, nothing like the other controls". Measured that way, three still notes (Lines) at Amount 100 %, harmonic by harmonic, 5 px of each
+slider: Size 1.0 to 1.8 dB (up to 3.1), Amount 0.3, Ring 0.2, Damp 0.1. The earlier measures (six pads, third-octaves, a tenth of the slider) hid it. Reason: 5 px were half a semitone, and the resonances
+are narrow, so notes went in and out of them. **To judge a control: 5 px, still notes, harmonic by harmonic.**
+- Now there are two plates, the odd modes tuned as a small one (101 Hz) and the even ones as a large one (33 Hz); Size crossfades them (equal power, never below 3 %) and no resonance moves. 5 px: 0.3 dB (up
+  to 0.5); end to end 7.2. The level over Size changes 0.1 dB. No more CPU: the same 40 modes.
+- This replaces "Size, gentler" and the glide of its pitch. The stored value is the same (0.35 .. 0.85); the slider reads 0 .. 100 %, and the default (0.5) reads 30 %.
+- The plate sounds somewhat different everywhere. The presets (level within 0.4 dB): Calm 0.7 dB of timbre, Melody 0.9, Rhythm 2.1, Extreme 3.9. The owner knew it when approving.
+- Side effect: Damp from end to end now changes the level of a Pluck up to 2.1 dB (it was 1.6).
+- Tried too: fixed resonances with Size tilting them from low to high (0.5 dB, but 16 from end to end, and much like Damp).
+
+## A ring when a circle changes note (25 Dec 2026, asked by the owner)
+With the Grid on, nothing showed when a circle reached another note. Now its centre fills with the colour of the pad and a ring opens from it (420 ms, as the ring of the pads), larger and stronger the louder the
+pad sounds. The size of the circle is not touched: it is the volume.
+- Only with Scale and Harmonic. Off slides, and the steps of Cents are too small and too many. Not when muted, left out by Solo or silent. Pad animation turns it off.
+- It opens on the line of the note (see below) and stays there while the circle goes on, also for Pluck and Klang, which play it at their next blow; at first it waited for the blow, and pulsed in the middle of nowhere.
+- Drawn by the UI from the engine's snapshot (`showNote`). Not in Lauki, Slicer nor SpinDrum: proposed to the guide session.
+
+## The note changes on its line (25 Dec 2026, chosen and approved by the owner)
+The owner saw the rings "in the middle of nowhere, or on dashed lines". They were right in time: the pitch was the nearest note, so it changed half way between two lines (Pentatonic 0 -> 2 at 1, 4 -> 7 at 5.5).
+Now a circle takes a note when it touches its line (the solid ones) and keeps it until it touches another (`travelPitch`, `gridLine`), as if the lines were strings: what is seen and what is heard agree.
+- Between two lines it plays the last one it touched, so the note depends on where it comes from. It turns back: the same note until the line below. Without a note yet (a new pad), or after a jump of more than
+  half the field (Wrap), the nearest one. Several lines in one step: the last.
+- Scale and Harmonic only; Off and Cents as before. The engine keeps it (`line`, once per block in `move`) and sends it in the snapshot (`SNAP` = 9), so that the UI shows the note that plays.
+- **Different from Lauki**, which has the same Grid with the nearest note: its pads do not travel. The presets play the same notes, each a little later than before.
+- A bug of its first version, found by the owner: a pad added while it plays (New session, a preset) sounded for one block without a line, and that NaN silenced the whole app until reload. Now a pad takes its
+  line as soon as it comes in (`takeLine` in `setPad`), never NaN in the engine. **For the port: no NaN as "not yet" in anything that reaches the sound.**
+
+## The handle is an arrow in a circle (25 Dec 2026, asked and approved by the owner)
+The dot at the end of the stalk did not say that the circle goes that way. Now it carries a white arrow, in the colour of the pad, 11 px across (13 while dragged; the dot was 10). Tried at 18 ("too big"), 13 ("even a
+bit smaller") and 11. The arrow points where the circle goes at that moment: in Bounce it turns with every bounce (`sx`, `sy`), and the stalk stays where it was put.
+- Not taken: a loose arrow without its circle (it does not look like something to grab); a white ring with a coloured arrow (the same as the centres of the circles). Still circles keep the grey dot with a bar.
+
+## The slider of Reach, even in ratio (25 Dec 2026, asked by the owner)
+"From 300 to 600 it hardly changes." Measured, 8 circles placed at random: mean level -18 dB at 40, -11 at 100, -6 at 200, -4 at 300, -2 at 600; circles sounding at once: 8, 40, 84, 97 and 100 %. The slider is now
+logarithmic (`REACH_SCALE`): 40 to 200 takes 59 % of it (it was 29) and 300 to 600, 26 % (it was 54). The values do not change, so the presets and the sessions sound the same.
+- The top stays: with 3 circles it still adds 4 dB from 300 to 600, and Rhythm uses 460.
+- The default stays at 200, as the original (owner, 25 Dec 2026; offered 120, with which half of 8 scattered circles sound at once instead of 84 %).
+
+## Sync stays off by default (owner, 25 Dec 2026)
+In a new session all the Plucks strike together, because they met at the same moment, not because they are synced: a circle taken away by hand and brought back starts to count at its new meeting, and is out of time.
+It is what Sync is for (checked: with it on, the pad comes back on the common beat). Offered to have it on for new Pluck and Klang pads; owner: leave it off.
+
+## No pad is selected when a session opens (25 Dec 2026, asked by the owner)
+Nor when the app opens, after a preset or after New session: before, pad 1 was. The PAD and SOUND SOURCE cards then act on every pad (amber ALL PADS) until one is chosen, and Region waits for one.
+- **Different from Lauki**, which opens with a pad selected: there the panel needs one; here "none" already means "all".
+
+## The output limiter, by ear (25 Dec 2026)
+The owner: it does not pump; "perhaps a bit harsher, hard to know, since the change of volume changes how it is perceived". Measured: with Melody and Extreme at full Vol., Reach 400 and Amount 70 % or more, the peaks
+stay at -5 dBFS and the limiter (-1 dBFS) never acts; 8 pads of Lines or synced Pluck, neither; 16 synced Plucks, 2 dB; 32 pads of Lines, 5; 32 synced Klangs, 8. So it was not the limiter.
+- What did change is Extreme: with the new plate its part over 2 kHz is -10 dB of the whole, with the plate of `main` -18 (the old one made the lows boom, 7 dB louder). Heard blind at the same loudness, the owner:
+  the new one is more metallic, with more resonances; the old one darker; not clearly harsher.
+- **To compare two versions: the same passage, the same loudness, switching while it plays, without saying which is which.**
+- Extreme stays as it is (owner, 25 Dec 2026): the owner found the old plate "sweeter", so a sweeter Extreme was made (lower notes, less brightness, 4 dB less over 2 kHz) and heard blind against it, same loudness: the owner chose the one of now.

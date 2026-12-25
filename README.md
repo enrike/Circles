@@ -21,10 +21,10 @@ listen. Nothing else is needed, not even a connection. It is tested in Chromium;
 
 - **Circles.** Left / right is the stereo pan, bottom / top the pitch (within the Pitch Range, −12…+12 semitones by default). A circle grows when
   another one comes within *Reach*, and its size is the volume of its pad: with no other circle near, it is silent.
-- **Handles.** The dot on a stalk around each square sends its circle travelling: its direction, and the farther it is pulled, the faster. A circle can
-  also be taken by its centre and moved by hand, even while it travels.
-- **The plate.** The field is a plate that resonates. Each square strikes it at its place, and every place answers in its own way, so moving a square
-  changes the timbre. The sand on the field gathers where the plate stands still.
+- **Handles.** The arrow on a stalk around each square sends its circle travelling: its direction, and the farther it is pulled, the faster. A circle can
+  also be taken by its centre and moved by hand, even while it travels, and thrown.
+- **The plate.** The field is a plate that resonates. The sound of a pad goes in where its square is and comes out where its circle is, and every place
+  answers in its own way, so the timbre changes when a square is moved and as the circles travel. The sand on the field gathers where the plate stands still.
 - **Six sound sources**, one per pad: *Sample* (a region of an audio file, looping), *Lines* (an oscillator that glides), *Spectral* (a cloud of
   frequencies), *Breath* (the same, of noise), *Pluck* (a string) and *Klang* (a bell or a piece of metal). Pluck and Klang are struck when the circles meet.
 - **A pad looks as it sounds.** Its shape follows its source and changes with its controls: the wave of a Sample, the figures of FishTank in Klang, a pick that
@@ -32,6 +32,7 @@ listen. Nothing else is needed, not even a connection. It is tested in Chromium;
 - **Rhythm and chaos.** Pluck and Klang can repeat at a tempo of their own, in BPM, and *Sync* makes the pads that have it on count together. *Detune*
   moves the pitch of any pad at random, up to a semitone, also away from the notes of a scale.
 - **One pad, several or all.** The cards of the panel act on the selected pads, or on all of them when none is selected; their label says which.
+  *Solo* lets you hear only the selected pads while the other circles go on.
 - **Pitch Grid.** Off, Cents, Scale or Harmonic, as in Slicer and Lauki: what the pitch of every circle is rounded to as it moves.
 - **Background image.** Put a picture of yours behind the field and play over it: a score, a graphic score, a map, a photo... Load it in SETTINGS or drop it on
   the window; *Amount* mixes it with the background colour. It is only to be seen: it does not change the sound.

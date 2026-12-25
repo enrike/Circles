@@ -1,11 +1,12 @@
-# Circles — status (24 Dec 2026)
+# Circles — status (25 Dec 2026)
 
 Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `docs/DECISIONS.md` (the why of everything), then this.
 The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it to others: keep them up to date. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
 
-Guide: 226ea58 (the guide commit this app is up to date with).
+Guide: 0fac80c (the guide commit this app is up to date with).
 
 ## Branches
+- `plate-volume`: the plate keeps the volume and the pan of the circle; the sound goes in at the square and comes out at the circle. Heard by the owner: the squares are noticed.
 - `tests`: the test scripts (`tests/`, see its README), not in `main`.
 - `session-presets`: the four presets, merged on 24 Dec 2026; it can be deleted.
 - `main`: the main branch (owner, 24 Dec 2026), as in the other apps. Changes reach it by pull request from `plate`, when the owner says so.
@@ -15,11 +16,21 @@ Guide: 226ea58 (the guide commit this app is up to date with).
 - Way of working (owner): one commit per change on the working branch, a new branch only for experiments.
 
 ## What it is now (branch `plate`)
-- Circle: pan (x), pitch (y), volume (how close another circle is). Square: where the pad drives the plate. Handle: the circle's direction and speed.
+- Circle: pan (x), pitch (y), volume (how close another circle is). Square: where the sound goes into the plate; it comes out at the circle. Handle: the circle's direction and speed.
   A circle can also be dragged by its centre while it travels (C + drag when a square covers it).
-- Sources per pad: Sample, Lines, Spectral, Breath, Pluck, Klang (from FishTank; heard and approved by the owner, 24 Dec 2026). Panel: PAD (Vol., Mute, Lock), SOUND SOURCE with the controls of each source,
+- Sources per pad: Sample, Lines, Spectral, Breath, Pluck, Klang (from FishTank; heard and approved by the owner, 24 Dec 2026). Panel: PAD (Vol., Mute, Lock, Solo), SOUND SOURCE with the controls of each source,
   PAD CONTROL, MOTION, PLATE, SAMPLING, SESSIONS, SETTINGS (these three fold).
 - Four presets in the Session menu (Calm, Rhythm, Melody, Extreme), also in `presets/`. Heard and approved by the owner (24 Dec 2026).
+- The plate (`plate-volume`, not merged): the sound goes in at the square and comes out at the circle. The owner notices the squares, and with Solo understands what each place does.
+- The levels of the six sources against each other: right, by ear (owner, 25 Dec 2026).
+- Size mixes a small plate and a large one, and does not retune them: as gradual as the other controls. Tried and approved by the owner (25 Dec 2026).
+- The note of a circle changes when it touches its line (Grid Scale or Harmonic; chosen by the owner, 25 Dec 2026), with a ring. Seen, heard and approved by the owner (25 Dec 2026); the ring is proposed to the guide session.
+- The handle is an arrow in a small circle; it turns when the circle bounces. Approved by the owner (25 Dec 2026).
+- The slider of Reach is logarithmic: more room for 40 to 200, less for 300 to 600 (asked by the owner, 25 Dec 2026). The default stays at 200 (owner, same day).
+- Pluck's default Repeat, 120 BPM: right (owner, 25 Dec 2026).
+- The output limiter: it does not pump (owner, 25 Dec 2026). It is the only one now: the plate keeps its level by itself. In the presets it does not act at all; from about 16 pads at once it does.
+- Damp in PLATE, metal .. wood (`plate-volume`). Approved by the owner (25 Dec 2026).
+- Circles can be thrown, and the fast ones are easier to catch (`plate-volume`). Approved by the owner (25 Dec 2026).
 - Pluck and Klang: a thin ring where the circle was, while they still sound. Approved by the owner (24 Dec 2026).
 - Background image behind the field (SETTINGS, Image): in the guide. Approved by the owner (24 Dec 2026).
 - Sliders pixel by pixel and seven more scales (Pelog with its real tuning), from the guide.
@@ -31,14 +42,24 @@ Guide: 226ea58 (the guide commit this app is up to date with).
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-1. The plate stays (merged on 24 Dec 2026). Its sound was only measured, never judged by ear here.
-2. By ear: the levels of the sources, the default Reach (200), Pluck's default Repeat (120 BPM), and how much a pure tone jumps when it
-   falls right on a resonance of the plate (up to ~16 dB).
-3. The anchor, on hold: the circle orbits its square instead of crossing the whole field, so dragging the square moves its zone of pitch and
-   pan. With the plate, the same drag would change two things at once.
-4. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
+Nothing by ear. The name of the app: the owner is thinking about it (Clinamen, Prise); do not rename until told.
+
+## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
+- The questions by ear are closed (25 Dec 2026).
+- **`web/` is frozen as the reference at 337ea3a** (its last change): the port is compared with it. A change to it from now on is told to the owner first, and its commit written here.
+- A **new session** does the port, on a branch, and `web/` stays: guide §12 and `templates/` first, then DECISIONS ("Port notes").
+  Order: skeleton from the templates; engine, compared by measurements with the web's (same state, same output within a tolerance);
+  interface with the common parts; sessions and the four presets; background image; MIDI last. Small builds that can be tried soon.
+- The name is not decided. Until it is, keep "Circles", with the name and the codes of the plugin in one place: they cannot change after the first release.
+- Each sound source in its own file, with nothing of the rest of the app (they may go to other apps, not decided). The JUCE app opens the web's sessions, which carry the image
+  inside (`BackImage::unpack`), and saves its own with the image linked. Not in the port, not decided: global detune, changes to `reset to default`.
+- The guide session is `session_01UHj6KeN8Fkw14wf1H3qfT4` (guide §1). A new session of Circles sends it its id first of all.
+
+## To think about (owner)
+- **Note, for chords** (25 Dec 2026): what can be done with the Note of the sound sources, since it lets the objects make chords. Only noted: nothing decided nor designed.
 
 ## Offered, not asked for
+- The anchor, set aside by the owner (25 Dec 2026): the circle orbits its square instead of crossing the whole field. Do not bring it up again; see DECISIONS.
 - Klang pads that swap timbre when their circles meet, as FishTank's figures do.
 - A few loose grains all over the field, so that the colour map of the plate always shows whole.
 
