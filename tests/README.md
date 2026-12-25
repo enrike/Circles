@@ -16,3 +16,4 @@ A copy of the working scripts (25 Dec 2026), kept so that they are not lost. The
 - The plate, by hand: `drag2.js <source, -1 = all> <page> <amount> <size> <ring>` all the squares of 6 moving pads dragged together; `tuned.js <page>` how much of the sound is on its note;
   `gridmsg.js <page>` the grid reaches the engine (Play, Stop, presets, reload).
 - `tw.js` throwing and catching circles. By hand: `psq.js <1-4>` how much a preset changes when its squares move; `uneven.js <source> <amount>` one pad, neighbouring places.
+- `so.js` Solo.
