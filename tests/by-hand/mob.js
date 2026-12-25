@@ -1,0 +1,13 @@
+const {chromium,devices}=require('playwright');(async()=>{const b=await chromium.launch();
+for(const [n,d] of [['v','iPhone 13'],['h','iPhone 13 landscape'],['t','iPad Mini landscape']]){const c=await b.newContext({...devices[d],defaultBrowserType:undefined}),p=await c.newPage(),er=[];p.on('pageerror',e=>er.push(''+e));p.on('console',m=>m.type()=='error'&&er.push(m.text()));await p.goto('file:///home/user/circles/web/index.html');await p.waitForTimeout(500);await p.screenshot({path:__dirname+'/mob_'+n+'.png'});
+const r=await p.evaluate(()=>{const q=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round).join(' ')};return{inner:innerWidth+'x'+innerHeight,scrollW:document.documentElement.scrollWidth,field:q('#field'),panel:q('#panel'),play:q('#play'),pads:pads.map(k=>[Math.round(k.hx*view.w),Math.round(k.hy*view.h)].join(',')).join(' ')}});console.log(d,JSON.stringify(r),er.join())
+// touch: play, drag pad 1, drag its handle, slider, full screen
+const cdp=await c.newCDPSession(p),T=async(x,y,X,Y)=>{await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});for(let i=1;i<=6;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+(X-x)*i/6,y:y+(Y-y)*i/6}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await p.waitForTimeout(80)};
+const pos=()=>p.evaluate(()=>{const r=canvas.getBoundingClientRect(),q=pads[0];return[r.x+q.hx*view.w,r.y+q.hy*view.h]});
+const step=async(n,f)=>{try{console.log('  ',n,await f())}catch(e){console.log('  ',n,'FAILED',(''+e).split('\n')[0].slice(0,120))}};
+await step('play',async()=>{await p.locator('#play').tap({timeout:2000});await p.waitForTimeout(500);return p.evaluate(()=>playing)});
+await step('drag pad',async()=>{const[x,y]=await pos();await T(x,y,x-40,y-50);const[a,c]=await pos();return[Math.round(a-x),Math.round(c-y)]});
+await step('drag handle',async()=>{const h=await p.evaluate(()=>{const r=canvas.getBoundingClientRect(),[a,b]=handlePx(pads[0]);return[r.x+a,r.y+b,pads[0].hm]});await T(h[0],h[1],h[0]-25,h[1]-25);return[Math.round(h[2]),Math.round(await p.evaluate(()=>pads[0].hm))]});
+await step('panel scrolls by finger',async()=>{const r=await p.locator('#panel').boundingBox();if(!r)return'no panel';await T(r.x+12,r.y+r.height*.7,r.x+12,r.y+r.height*.3);return p.evaluate(()=>$('panel').scrollTop)});
+await step('hide panel',async()=>{await p.locator('#panelBtn').tap({timeout:2000});await p.waitForTimeout(200);return p.evaluate(()=>view.w+'x'+view.h)});
+await p.screenshot({path:__dirname+'/mob_'+n+'2.png'});await c.close()}await b.close()})()
