@@ -5,6 +5,17 @@ The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it
 
 Guide: 3cbcb46 (the guide commit this app is up to date with).
 
+## In progress (25 Dec 2026; go on from here)
+`web/` is open again: the owner is still tuning it, so the port waits. When the owner closes it, write the new commit in "Next: the port" and give them `docs/port-prompt.md`, the prompt for that session.
+Work branch: **`card-order`** (it contains `pad-look`). Not merged; the owner has not said to.
+- **`pad-look`: a designer's icons in the pads.** The owner likes them. Selection stays the blue frame (decided). Pad outline is an option in SETTINGS, Off (decided). The pulse of Sample was made stronger, not yet confirmed.
+  If accepted for good: README and screenshots, and the test `kq` (Klang), which fails because it asks for the rules of the old four-sided figure.
+- **`card-order`: the cards of the panel can be moved**, by a small bar at the top. The owner: "está guay".
+- **Open question to the owner**: should every card fold now? Proposed: yes, the ones that do not fold today open at first; closed, the title line tells what matters (PAD: number, colour, source; SOUND SOURCE and
+  PAD CONTROL: their badge; MOTION: Frozen or the speed; PLATE: Amount or Off); "reset to default" opens them. Not programmed.
+- After that, if the owner says so: one proposal to the guide session, cards that move and fold (the guide now fixes the order of the last three and folds only those). In JUCE: one layout function per card.
+- The guide's main is at f60a586; what is new since 3cbcb46 is "Select a pad" in Region, which came from here.
+
 ## Branches
 - `plate-volume`: the plate that keeps the volume, and all the work up to the freeze of `web/`; merged on 25 Dec 2026 (PR 26). Small corrections of the docs still go here.
 - `tests`: the test scripts (`tests/`, see its README), not in `main`.
