@@ -432,9 +432,9 @@ With the Grid on, nothing showed when a circle reached another note. Now its cen
 pad sounds. The size of the circle is not touched: it is the volume.
 - Only with Scale and Harmonic. Off slides, and the steps of Cents are too small and too many. Not when muted, left out by Solo or silent. Pad animation turns it off.
 - It opens on the line of the note (see below) and stays there while the circle goes on, also for Pluck and Klang, which play it at their next blow; at first it waited for the blow, and pulsed in the middle of nowhere.
-- Drawn by the UI from the engine's snapshot (`showNote`). Not in Lauki, Slicer nor SpinDrum: to be proposed for the guide if the owner likes it.
+- Drawn by the UI from the engine's snapshot (`showNote`). Not in Lauki, Slicer nor SpinDrum: proposed to the guide session.
 
-## The note changes on its line (25 Dec 2026, chosen by the owner)
+## The note changes on its line (25 Dec 2026, chosen and approved by the owner)
 The owner saw the rings "in the middle of nowhere, or on dashed lines". They were right in time: the pitch was the nearest note, so it changed half way between two lines (Pentatonic 0 -> 2 at 1, 4 -> 7 at 5.5).
 Now a circle takes a note when it touches its line (the solid ones) and keeps it until it touches another (`travelPitch`, `gridLine`), as if the lines were strings: what is seen and what is heard agree.
 - Between two lines it plays the last one it touched, so the note depends on where it comes from. It turns back: the same note until the line below. Without a note yet (a new pad), or after a jump of more than
