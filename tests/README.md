@@ -24,3 +24,4 @@ A copy of the working scripts (25 Dec 2026), kept so that they are not lost. The
 - `ln.js` Notes change on their line: the function, the engine and the rings on screen.
 - `ns.js` New session and presets, stopped and while it plays: it sounds.
 - `sw.js` The engine with pads, sources, grids and ranges changing at random: no NaN, and it still sounds.
+- `hd.js` The arrow of the handle points where its circle goes, also after a bounce.
