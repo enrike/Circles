@@ -228,11 +228,14 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   per sample only while it moves; files over 30 minutes (or 2 GB) are refused with a toast, decode and
   memory failures too; a drag cut from outside (H, Esc, Help, the window losing focus) ends cleanly
   (JUCE: endChangeGesture for each gesture begun).
-- `Engine` (inside the `<script type="text/worklet">`) is the future `dsp/Engine`: no DOM, fixed
-  pools (8 heads, 512 grains, 1024-point Hann table), xorshift RNG, sample-accurate grain starts.
+- `Engine` (inside the `<script type="text/worklet">`) is the future `dsp/Engine`: no DOM, fixed pools (32 pads; `Synth` 16 bands per pad and 32 strings; `Plate` 40 modes per pad;
+  the output `Limiter` 3 ms), its own xorshift random numbers. The scales, the grid and the shapes of the plate are in `<script id="pitchgrid">`, shared with the UI.
   It runs on the audio thread and owns the motion (guide §6), so motion works with the editor closed.
-- The UI only sends commands (`handle`, `heads`, `params`, `set`) and reads ~60 snapshots/s
-  (x, y, d, amp, grains fired) → in JUCE: atomics / a lock-free FIFO + a Timer in the editor.
+- The UI only sends commands (the list above) and reads ~60 snapshots/s, `SNAP` = 9 floats per pad: x, y, d, gain, phase, starts, sx, sy, line (the note held, NaN in a pad that is not active)
+  → in JUCE: atomics / a lock-free FIFO + a Timer in the editor. **Inside the engine never NaN for "not yet"**: one silenced the whole app (25 Dec 2026).
+- JS counts in doubles, except what is stored in a `Float32Array`: keep each one's type, so that the outputs can be compared.
+- To compare the two engines: `lib.js` (branch `tests`) runs the web's in Node. Same session, same blocks, same random seeds; what is random by design (Detune, Shimmer, Breath) by level and spectrum.
+- The limiter delays the output 3 ms: report it as latency.
 - Positions are normalised 0..1; distances in units of the field height (600), so circles stay
   round and the original's numbers (200, 50, 56-px centre cross) still make sense (guide §3).
 - Motion and proximity are updated once per audio block (128 samples here); in C++ use 32-sample
@@ -267,7 +270,7 @@ The first three were accepted by the owner on 24 Dec 2026.
   same in eight places.
 - PLATE card: Amount (dry to only plate; off = nothing of it runs), Size (lowest mode 220..24 Hz; since 25 Dec 2026, 101..33), Ring (0.08..8 s). Default 50 %.
   Sessions saved before it load with Amount off. The plate's output is soft-limited: a tone right on a mode gains up to ~16 dB.
-- Its limiter lowers the volume instead of bending the wave (owner, Dec 2026: "sometimes it distorts a little"). It was a `tanh` on the wave; now the
+- (Until the plate that keeps the volume; it has no limiter since.) Its limiter lowers the volume instead of bending the wave (owner, Dec 2026: "sometimes it distorts a little"). It was a `tanh` on the wave; now the
   same curve is a gain that follows the peaks of both channels (15 ms up, 600 ms down). Plate only, 8 pads, what is not the clean sound
   (median of 100 ms windows): Sample, Lines, Spectral and Breath from 5-24 % to 0.3-2.5 %; 0.4 to 2.5 dB quieter (RMS) in dense passages.
 - The same at the output (owner, Dec 2026): `Limiter` in place of `tanh`. Nothing is touched under -1 dBFS; over it the volume goes down 3 ms before

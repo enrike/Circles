@@ -3,7 +3,7 @@
 Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `docs/DECISIONS.md` (the why of everything), then this.
 The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it to others: keep them up to date. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
 
-Guide: 447abaf (the guide commit this app is up to date with).
+Guide: 0fac80c (the guide commit this app is up to date with).
 
 ## Branches
 - `plate-volume`: the plate keeps the volume and the pan of the circle; the sound goes in at the square and comes out at the circle. Heard by the owner: the squares are noticed.
@@ -45,10 +45,12 @@ Guide: 447abaf (the guide commit this app is up to date with).
 Nothing by ear. The name of the app: the owner is thinking about it (Clinamen, Prise); do not rename until told.
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
-- First close, **one question at a time**: the points by ear (above). The plate and the presets are closed (25 Dec 2026). Write each answer in DECISIONS.
-- Then freeze `web/` as the reference (write the commit here) and prepare the prompt for a **new session** that does the port: guide §12 and `templates/` first, then DECISIONS
-  ("Port notes"); on a branch, `web/` stays. Order: skeleton from the templates; engine, compared by measurements with the web's (same state, same output within a tolerance);
+- The questions by ear are closed (25 Dec 2026).
+- **`web/` is frozen as the reference at 337ea3a** (its last change): the port is compared with it. A change to it from now on is told to the owner first, and its commit written here.
+- A **new session** does the port, on a branch, and `web/` stays: guide §12 and `templates/` first, then DECISIONS ("Port notes").
+  Order: skeleton from the templates; engine, compared by measurements with the web's (same state, same output within a tolerance);
   interface with the common parts; sessions and the four presets; background image; MIDI last. Small builds that can be tried soon.
+- The name is not decided. Until it is, keep "Circles", with the name and the codes of the plugin in one place: they cannot change after the first release.
 - Each sound source in its own file, with nothing of the rest of the app (they may go to other apps, not decided). The JUCE app opens the web's sessions, which carry the image
   inside (`BackImage::unpack`), and saves its own with the image linked. Not in the port, not decided: global detune, changes to `reset to default`.
 - The guide session is `session_01UHj6KeN8Fkw14wf1H3qfT4` (guide §1). A new session of Circles sends it its id first of all.
