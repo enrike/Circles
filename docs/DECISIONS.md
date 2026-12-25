@@ -453,3 +453,4 @@ bit smaller") and 11. The arrow points where the circle goes at that moment: in 
 "From 300 to 600 it hardly changes." Measured, 8 circles placed at random: mean level -18 dB at 40, -11 at 100, -6 at 200, -4 at 300, -2 at 600; circles sounding at once: 8, 40, 84, 97 and 100 %. The slider is now
 logarithmic (`REACH_SCALE`): 40 to 200 takes 59 % of it (it was 29) and 300 to 600, 26 % (it was 54). The values do not change, so the presets and the sessions sound the same.
 - The top stays: with 3 circles it still adds 4 dB from 300 to 600, and Rhythm uses 460.
+- The default stays at 200, as the original (owner, 25 Dec 2026; offered 120, with which half of 8 scattered circles sound at once instead of 84 %).

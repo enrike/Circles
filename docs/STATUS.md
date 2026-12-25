@@ -26,7 +26,7 @@ Guide: 447abaf (the guide commit this app is up to date with).
 - Size mixes a small plate and a large one, and does not retune them: as gradual as the other controls. Tried and approved by the owner (25 Dec 2026).
 - The note of a circle changes when it touches its line (Grid Scale or Harmonic; chosen by the owner, 25 Dec 2026), with a ring. Seen, heard and approved by the owner (25 Dec 2026); the ring is proposed to the guide session.
 - The handle is an arrow in a small circle; it turns when the circle bounces. Approved by the owner (25 Dec 2026).
-- The slider of Reach is logarithmic: more room for 40 to 200, less for 300 to 600 (asked by the owner, 25 Dec 2026).
+- The slider of Reach is logarithmic: more room for 40 to 200, less for 300 to 600 (asked by the owner, 25 Dec 2026). The default stays at 200 (owner, same day).
 - Damp in PLATE, metal .. wood (`plate-volume`). Approved by the owner (25 Dec 2026).
 - Circles can be thrown, and the fast ones are easier to catch (`plate-volume`). Approved by the owner (25 Dec 2026).
 - Pluck and Klang: a thin ring where the circle was, while they still sound. Approved by the owner (24 Dec 2026).
@@ -40,7 +40,7 @@ Guide: 447abaf (the guide commit this app is up to date with).
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-1. By ear: the default Reach (200) and Pluck's default Repeat (120 BPM).
+1. By ear: Pluck's default Repeat (120 BPM).
 2. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
