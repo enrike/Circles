@@ -330,3 +330,15 @@ The swatch of Background: 28 px. The guides go white on a dark field, by the col
 As in the guide (§3): the picture is scaled by averaging all that each pixel covers (`resample`, as `BackImage.h`), when it is loaded and when it is fitted to the
 field. With the browser's own scaling the lines of a 4000 px score came out from 0.53 to 0.92 of ink; now 0.54 to 0.62. It takes about 60 ms, only when the
 picture, the size of the field or the fit change: `fitCache` keeps it, so Amount and Background move smoothly. Copies already inside sessions are as they were.
+
+## The plate keeps the volume (Dec 2026, asked by the owner)
+"The volume of each pad depends on how close its circle is to another circle, not on its height." With the plate it did not hold: two Breath pads with their circles
+together changed 16 dB from bottom to top (a note on a mode, or between two), and the square changed the level (up to 16 dB) more than the timbre (2 dB).
+- Every pad now rings **its own copy** of the plate (`Plate.pad`), so its power with and without the plate can be compared and made equal (`dry`, `out`, `gain`;
+  0.15 s for held notes, 0.35 s for struck ones and samples, at most +12 dB). Shared, one gain could not be right for all of them. While the pad is silent the gain stays, so
+  what still rings dies by itself. Measured: height 1 dB (Pluck 4, 3 of them its own), square under 1 dB, and the distance works as without the plate.
+- **Pan** too: at Amount 100 % the circle did not pan at all (two fixed pickups for the sum of the pads). Now each pad's plate has its circle's pan.
+- **The square is heard whatever the note**: resonators only let through what the source has, and Lines, Spectral and Breath have little. So a pad also rubs the plate where it
+  is: a noise with the envelope of the pad, darker than white, that wakes the modes of that place (`RUB`, 45 % of what the plate gives). Timbre between places: 7 dB instead of 2.
+- CPU of one core: 8 pads 8 % (4 before), 32 pads 33 % (14 before), four modes per pass. In C++ this loop vectorises well.
+- Low notes still seem quieter on small speakers, with or without the plate: they cannot give 55 Hz.

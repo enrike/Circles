@@ -447,8 +447,9 @@
   </ul>
   <h4>PLATE</h4>
   <ul>
-    <li>All the pads sound through one plate, as if each square struck it at its place. Every place wakes some of its resonances
-        and leaves others still, so moving a square changes the timbre of its pad, whatever its source.</li>
+    <li>Every pad sounds through a plate, as if its square struck and rubbed it at its place. Every place wakes some of its resonances
+        and leaves others still, so moving a square changes the timbre of its pad, whatever its source and its note. It does not change its volume: that is only
+        how close its circle is to another one, at any height.</li>
     <li><b>Amount</b>: from off (the dry sound) to 100% (only the plate). <b>Size</b>: small and high, or large and low; the value is its
         lowest resonance. <b>Ring</b>: how long it goes on ringing, also after a pad falls silent. Stop silences it.</li>
     <li>The faint sand on the field gathers where the plate stands still at that moment, so it moves with what sounds. Its colour does not
@@ -810,22 +811,31 @@ class Synth {
 
 // The stage as a plate: each mode is a resonator, and the place of a square decides how strongly its pad drives each of
 // them (not at all where that mode stands still: the lines of its Chladni figure). One plate, shared by all the pads.
+// Every pad rings its own copy of the plate, where its square is. So the volume can be kept: whatever note the circle plays and wherever the
+// square is, a pad sounds as loud with the plate as without it, and only the distance between circles sets its volume; the pan is the circle's too.
+// And the square is heard whatever the note: a pad also rubs the plate where it is, with a noise as loud as the pad, and that wakes the modes of the place.
+const RUB = 0.45;                                                    // how much of what the plate gives is the rub
+const EVEN_HELD = 0.15, EVEN_STRUCK = 0.35, EVEN_UP = 0.06, EVEN_MAX = 4;      // seconds over which the two volumes are compared (a held note that meets a resonance: sooner); at most +12 dB
 class Plate {
   constructor (sr) {
-    const M = PLATE_MODES, F = () => new Float32Array(M);
+    const M = PLATE_MODES, F = () => new Float32Array(M), P = () => new Float32Array(MAX_PADS), A = () => new Float32Array(MAX_PADS * M), B = () => new Float32Array(MAX_BLOCK);
     this.sr = sr;
-    this.w = new Float32Array(MAX_PADS * M); this.to = new Float32Array(MAX_PADS * M);                  // pad x mode: now, target
+    this.w = A(); this.to = A(); this.a = A(); this.b = A();                                            // pad x mode: place now, its target, state (a turning vector)
     this.px = new Float64Array(MAX_PADS).fill(-1); this.py = new Float64Array(MAX_PADS).fill(-1);
-    this.in = new Float32Array(M * MAX_BLOCK); this.wl = new Float32Array(MAX_BLOCK); this.wr = new Float32Array(MAX_BLOCK);
-    this.a = F(); this.b = F(); this.c = F(); this.s = F(); this.g = F(); this.level = F();             // state (a turning vector), turn, input gain
+    this.c = F(); this.s = F(); this.g = F(); this.level = F();                                         // turn, input gain, how much each mode rings (for the sand)
     this.l = F().map((_, m) => plateShape(m, 0.04, 0.09)); this.r = F().map((_, m) => plateShape(m, 0.97, 0.13));     // two pickups
-    this.keep = new Float32Array(4 * MAX_BLOCK); this.who = new Int32Array(4); this.waiting = 0;        // pads not mixed in yet
-    this.base = 0; this.ring = -1; this.mix = 0; this.alive = false;
-    this.env = 0; this.up = 1 - Math.exp(-1 / (0.015 * sr)); this.down = 1 - Math.exp(-1 / (0.6 * sr));   // follows the peaks of the wet sound
+    this.wl = B(); this.wr = B(); this.none = B();
+    this.pl = P(); this.pr = P(); this.gain = P().fill(1); this.dry = P(); this.out = P();              // per pad: pan, gain, power without and with the plate
+    this.pow = P(); this.env = P(); this.rough = P(); this.t = F(); this.q = F(); this.z = B(); this.seed = new Int32Array(MAX_PADS).map((_, k) => 0x2545f491 + k * 7919);     // the rub, each pad with its own noise: its input's power and envelope, its level; tilt, power per mode
+    this.rings = new Uint8Array(MAX_PADS); this.done = new Uint8Array(MAX_PADS);
+    this.base = 0; this.ring = -1; this.mix = 0; this.from = 0; this.alive = false;
   }
-  clear () { this.a.fill(0); this.b.fill(0); this.level.fill(0); this.px.fill(-1); this.env = 0; this.alive = false; }
-  // Once per block. The pitch glides: moving Size bends what is ringing.
-  tune (size, ring, n) {
+  free (k) { this.rings[k] = 0; this.px[k] = -1; this.a.fill(0, k * PLATE_MODES, (k + 1) * PLATE_MODES); this.b.fill(0, k * PLATE_MODES, (k + 1) * PLATE_MODES); }
+  clear () { for (let k = 0; k < MAX_PADS; k++) { this.free(k); this.gain[k] = 1; this.dry[k] = this.out[k] = this.pow[k] = this.env[k] = this.rough[k] = 0; } this.level.fill(0); this.alive = false; }
+  // Once per block, before the pads. The pitch glides: moving Size bends what is ringing.
+  tune (size, ring, mix, n) {
+    this.from = this.mix; this.mix = Math.abs(mix - this.mix) < 1e-3 ? mix : this.mix + (mix - this.mix) * (1 - Math.exp(-n / (0.02 * this.sr)));
+    this.done.fill(0); this.level.fill(0);
     const to = 220 * Math.pow(2, -3.2 * size);                       // the lowest mode: 220 Hz (small) .. 24 Hz (large)
     if (Math.abs(to - this.base) < 0.005 && ring === this.ring) return;
     this.base = this.base ? this.base + (to - this.base) * (1 - Math.exp(-n / (0.05 * this.sr))) : to; this.ring = ring;
@@ -835,59 +845,82 @@ class Plate {
       const k = f < this.sr * 0.42 ? Math.pow(0.001, 1 / (T / (1 + 0.12 * Math.sqrt(q)) * this.sr)) : 0;
       this.c[m] = k * Math.cos(w); this.s[m] = k * Math.sin(w);
       this.g[m] = k ? PLATE_LEVEL * Math.pow(1 - k, 0.6) : 0;        // between even tones (1) and even strikes (0) whatever the ring
+      this.t[m] = this.g[m] * Math.pow(q, -0.35);                    // darker than plain noise
+      this.q[m] = k ? this.t[m] ** 2 * (this.l[m] ** 2 + this.r[m] ** 2) / (6 * (1 - k * k)) : 0;
     }
   }
-  // A pad's block of sound (mono, at its level) goes into the plate where its square is.
-  drive (k, x, y, v, n) {
-    const o = k * PLATE_MODES, fresh = this.px[k] < 0, u = fresh ? 1 : 1 - Math.exp(-n / (0.02 * this.sr));
-    if (x !== this.px[k] || y !== this.py[k]) {
-      this.px[k] = x; this.py[k] = y; let e = 0;
-      for (let j = 0; j < PLATE_MODES; j++) { const q = this.to[o + j] = plateShape(j, x, y); e += q * q; }
-      e = 0.5 / Math.sqrt(e / PLATE_MODES);                          // the place changes which modes ring, not how loud it all is
-      for (let j = 0; j < PLATE_MODES; j++) this.to[o + j] *= e;
-    }
-    for (let j = 0; j < PLATE_MODES; j++) this.w[o + j] += (this.to[o + j] - this.w[o + j]) * u;
-    this.keep.set(v, this.waiting * MAX_BLOCK); this.who[this.waiting] = o;
-    if (++this.waiting === 4) this.mixIn(n);
-    this.alive = true;
-  }
-  mixIn (n) {                               // the pads go in four at a time: a third of the CPU of one at a time
-    const K = this.keep, z = this.in, N = MAX_BLOCK, h = this.who, q = this.waiting; this.waiting = 0;
-    for (let j = 0; j < PLATE_MODES; j++) {
-      const t = j * N, a = this.w[h[0] + j], b = q > 1 ? this.w[h[1] + j] : 0, c = q > 2 ? this.w[h[2] + j] : 0, d = q > 3 ? this.w[h[3] + j] : 0;
-      for (let i = 0; i < n; i++) z[t + i] += K[i] * a + K[N + i] * b + K[2 * N + i] * c + K[3 * N + i] * d;
-    }
-  }
-  // L, R come in with the dry sound. mix: 0 = dry, 1 = only the plate.
-  run (L, R, n, mix) {
-    const z = this.in, WL = this.wl, WR = this.wr, m0 = this.mix;
-    this.mix = Math.abs(mix - m0) < 1e-3 ? mix : m0 + (mix - m0) * (1 - Math.exp(-n / (0.02 * this.sr)));
-    WL.fill(0); WR.fill(0);
-    if (this.waiting) this.mixIn(n);
-    if (this.alive) {
-      let top = 0;
-      for (let j = 0; j < PLATE_MODES; j++) {
-        const t = j * MAX_BLOCK, c = this.c[j], s = this.s[j], g = this.g[j], l = this.l[j], r = this.r[j];
-        let a = this.a[j], b = this.b[j];
-        for (let i = 0; i < n; i++) {
-          const q = c * a - s * b + z[t + i] * g; b = s * a + c * b; a = q; z[t + i] = 0;
-          WL[i] += b * l; WR[i] += b * r;
-        }
-        this.a[j] = a; this.b[j] = b; this.level[j] = Math.sqrt(a * a + b * b); if (this.level[j] > top) top = this.level[j];
+  // One pad's block: v, its sound in mono; A, B, the same with its pan (gl, gr). With and without the plate it goes into L, R.
+  // v null: the pad is silent and only what was ringing goes on.
+  pad (k, x, y, v, A, B, gl, gr, struck, L, R, n) {
+    const M = PLATE_MODES, o = k * M, WL = this.wl, WR = this.wr;
+    this.done[k] = 1; WL.fill(0); WR.fill(0);
+    let dry = 0;
+    if (v) {
+      const fresh = this.px[k] < 0, u = fresh ? 1 : 1 - Math.exp(-n / (0.02 * this.sr));
+      if (x !== this.px[k] || y !== this.py[k]) {
+        this.px[k] = x; this.py[k] = y; let e = 0;
+        for (let j = 0; j < M; j++) { const q = this.to[o + j] = plateShape(j, x, y); e += q * q; }
+        e = 0.5 / Math.sqrt(e / M);
+        for (let j = 0; j < M; j++) this.to[o + j] *= e;
       }
-      if (top < 1e-6) this.clear();
+      for (let j = 0; j < M; j++) this.w[o + j] += (this.to[o + j] - this.w[o + j]) * u;
+      const h = Math.sqrt(2 / Math.max(1e-12, gl * gl + gr * gr));                      // 1, 1 in the middle
+      gl *= h; gr *= h; if (fresh) { this.pl[k] = gl; this.pr[k] = gr; }
+      for (let i = 0; i < n; i++) dry += A[i] * A[i] + B[i] * B[i];
+      if (dry > 0) this.rings[k] = 1;
+      const Z = this.z, eu = 1 - Math.exp(-1 / (0.01 * this.sr)), rough = this.rough[k]; let env = this.env[k], sd = this.seed[k];
+      for (let i = 0; i < n; i++) { env += (v[i] * v[i] - env) * eu; sd ^= sd << 13; sd ^= sd >>> 17; sd ^= sd << 5; Z[i] = sd / 2147483648 * Math.sqrt(env) * rough; }
+      this.env[k] = env < 1e-20 ? 0 : env; this.seed[k] = sd;
+    } else { gl = this.pl[k]; gr = this.pr[k]; }
+    if (this.rings[k]) {
+      const C = this.c, N = this.s, G = this.g, T = this.t, W = this.w, SA = this.a, SB = this.b, LP = this.l, RP = this.r, I = v || this.none, Z = v ? this.z : this.none; let top = 0;
+      for (let j = 0; j < M; j += 4) {                              // four modes at a time: half the CPU of one at a time
+        const o0 = o + j + 0, c0 = C[j + 0], s0 = N[j + 0], w0 = W[o0], g0 = G[j + 0] * w0, h0 = T[j + 0] * w0 * Math.abs(w0) * 2, l0 = LP[j + 0], r0 = RP[j + 0]; let a0 = SA[o0], b0 = SB[o0];
+        const o1 = o + j + 1, c1 = C[j + 1], s1 = N[j + 1], w1 = W[o1], g1 = G[j + 1] * w1, h1 = T[j + 1] * w1 * Math.abs(w1) * 2, l1 = LP[j + 1], r1 = RP[j + 1]; let a1 = SA[o1], b1 = SB[o1];
+        const o2 = o + j + 2, c2 = C[j + 2], s2 = N[j + 2], w2 = W[o2], g2 = G[j + 2] * w2, h2 = T[j + 2] * w2 * Math.abs(w2) * 2, l2 = LP[j + 2], r2 = RP[j + 2]; let a2 = SA[o2], b2 = SB[o2];
+        const o3 = o + j + 3, c3 = C[j + 3], s3 = N[j + 3], w3 = W[o3], g3 = G[j + 3] * w3, h3 = T[j + 3] * w3 * Math.abs(w3) * 2, l3 = LP[j + 3], r3 = RP[j + 3]; let a3 = SA[o3], b3 = SB[o3];
+        for (let i = 0; i < n; i++) {
+          const x = I[i], z = Z[i];
+          const q0 = c0 * a0 - s0 * b0 + x * g0 + z * h0; b0 = s0 * a0 + c0 * b0; a0 = q0;
+          const q1 = c1 * a1 - s1 * b1 + x * g1 + z * h1; b1 = s1 * a1 + c1 * b1; a1 = q1;
+          const q2 = c2 * a2 - s2 * b2 + x * g2 + z * h2; b2 = s2 * a2 + c2 * b2; a2 = q2;
+          const q3 = c3 * a3 - s3 * b3 + x * g3 + z * h3; b3 = s3 * a3 + c3 * b3; a3 = q3;
+          WL[i] += b0 * l0 + b1 * l1 + b2 * l2 + b3 * l3; WR[i] += b0 * r0 + b1 * r1 + b2 * r2 + b3 * r3;
+        }
+        SA[o0] = a0; SB[o0] = b0; const e0 = a0 * a0 + b0 * b0; this.level[j + 0] += e0; if (e0 > top) top = e0;
+        SA[o1] = a1; SB[o1] = b1; const e1 = a1 * a1 + b1 * b1; this.level[j + 1] += e1; if (e1 > top) top = e1;
+        SA[o2] = a2; SB[o2] = b2; const e2 = a2 * a2 + b2 * b2; this.level[j + 2] += e2; if (e2 > top) top = e2;
+        SA[o3] = a3; SB[o3] = b3; const e3 = a3 * a3 + b3 * b3; this.level[j + 3] += e3; if (e3 > top) top = e3;
+      }
+      if (top < 1e-12 && !dry) { this.free(k); if (!v) return; } else this.alive = true;
     }
-    let env = this.env;
-    const d0 = Math.cos(m0 * Math.PI / 2), w0 = Math.sin(m0 * Math.PI / 2);
-    const dd = (Math.cos(this.mix * Math.PI / 2) - d0) / n, dw = (Math.sin(this.mix * Math.PI / 2) - w0) / n;
+    const m0 = this.from * Math.PI / 2, m1 = this.mix * Math.PI / 2, d0 = Math.cos(m0), w0 = Math.sin(m0), dd = (Math.cos(m1) - d0) / n, dw = (Math.sin(m1) - w0) / n;
+    const pl = this.pl[k], pr = this.pr[k], dl = (gl - pl) / n, dr = (gr - pr) / n; let out = 0;
     for (let i = 0; i < n; i++) {
-      // A tone right on a mode cannot run away: its volume goes down (towards 0.55), the wave keeps its shape.
-      const x = Math.max(Math.abs(WL[i]), Math.abs(WR[i]));
-      env += (x - env) * (x > env ? this.up : this.down);
-      const d = d0 + dd * (i + 1), w = (w0 + dw * (i + 1)) * (env > 1e-3 ? Math.tanh(1.8 * env) / (1.8 * env) : 1);
-      L[i] = L[i] * d + WL[i] * w; R[i] = R[i] * d + WR[i] * w;
+      const d = d0 + dd * (i + 1), w = w0 + dw * (i + 1);
+      const a = WL[i] = (v ? A[i] * d : 0) + WL[i] * w * (pl + dl * (i + 1)), b = WR[i] = (v ? B[i] * d : 0) + WR[i] * w * (pr + dr * (i + 1));
+      out += a * a + b * b;
     }
-    this.env = env;
+    this.pl[k] = gl; this.pr[k] = gr;
+    const g0 = this.gain[k]; let g = g0;
+    if (dry > 1e-3 * this.dry[k] && dry > n * 1e-12) {               // while it sounds; what rings afterwards keeps the gain it had
+      const u = 1 - Math.exp(-n / ((struck ? EVEN_STRUCK : EVEN_HELD) * this.sr));
+      let pow = 0, one = 1e-12; for (let i = 0; i < n; i++) pow += v[i] * v[i];
+      for (let j = 0; j < M; j++) { const p = this.w[o + j] ** 2 * 2; one += p * p * this.q[j]; }
+      this.pow[k] += (pow - this.pow[k]) * u;
+      this.rough[k] = Math.min(60, Math.sqrt(RUB * Math.max(this.dry[k], this.out[k]) / Math.max(1e-20, this.pow[k] * one)));
+      this.dry[k] += (dry - this.dry[k]) * u; this.out[k] += (out - this.out[k]) * (out > this.out[k] && !struck ? 1 - Math.exp(-n / (EVEN_UP * this.sr)) : u);
+      const to = Math.min(EVEN_MAX, Math.sqrt(this.dry[k] / Math.max(1e-20, this.out[k])));
+      g = g0 + (to - g0) * (1 - Math.exp(-n / (0.02 * this.sr)));
+    }
+    this.gain[k] = g; const dg = (g - g0) / n;
+    for (let i = 0; i < n; i++) { const q = g0 + dg * (i + 1); L[i] += WL[i] * q; R[i] += WR[i] * q; }
+  }
+  // After the pads: what still rings of those that did not sound.
+  rest (L, R, n) {
+    this.alive = false;
+    for (let k = 0; k < MAX_PADS; k++) { if (this.rings[k] && !this.done[k]) this.pad(k, 0, 0, null, null, null, 0, 0, false, L, R, n); if (this.rings[k]) this.alive = true; }
+    for (let j = 0; j < PLATE_MODES; j++) this.level[j] = Math.sqrt(this.level[j]);
   }
 }
 
@@ -927,7 +960,7 @@ const BIRTH = 0.8;                          // seconds a new circle takes to gro
 class Engine {
   constructor (sr) {
     this.sr = sr; this.synth = new Synth(sr); this.limiter = new Limiter(sr);
-    this.plate = new Plate(sr); this.plateOn = false; this.mono = new Float32Array(MAX_BLOCK);
+    this.plate = new Plate(sr); this.plateOn = false; this.mono = new Float32Array(MAX_BLOCK); this.padL = new Float32Array(MAX_BLOCK); this.padR = new Float32Array(MAX_BLOCK);
     this.aspect = 4 / 3;
     this.bounce = false; this.freeze = false; this.playing = false; this.clock = -1;      // samples since Play, for the synced pads
     this.p = { speed:1, reach:200, pitchMin:-12, pitchMax:12, grid:0, scale:6, centsStep:10, vol:0.8, plate:0, plateSize:.5, plateRing:.5 };
@@ -1044,7 +1077,7 @@ class Engine {
   }
   // A pad with a synthesis source. Its circle is the level, as with samples; a string or a Klang takes it
   // when it is struck and then rings by itself.
-  synthPad (k, pd, L, R, n) {
+  synthPad (k, pd, OL, OR, n) {
     const y = this.synth, p = this.p, lo = p.pitchMin, hi = Math.max(p.pitchMax, lo + 1), struck = pd.src >= SRC_PLUCK;
     const on = this.playing && pd.active, prox = on ? pd.prox : 0, target = !struck ? prox : on && !pd.muted ? 1 : 0;
     if (target === 0 && pd.pg < 1e-5) { pd.pg = pd.level = 0; if (struck) y.free(k); return; }
@@ -1052,6 +1085,7 @@ class Engine {
     let st = this.pitch(pd, lo, hi); const off = pd.dr * pd.detune / 100;        // from the circle, as with samples
     const th = Math.max(0, Math.min(1, pd.x)) * Math.PI / 2, tl = Math.cos(th) * pd.vol * 0.5, tr = Math.sin(th) * pd.vol * 0.5;
     if (pd.pg === 0) { pd.gl = tl; pd.gr = tr; }
+    const L = this.plateOn ? this.padL : OL, R = this.plateOn ? this.padR : OR; if (this.plateOn) { L.fill(0); R.fill(0); }      // through the plate, each pad on its own
     let gl = pd.gl, gr = pd.gr;
     let pg = pd.pg, env = pd.env, level = 0;
     const de = pd.hold ? -this.cutStep : this.envStep;
@@ -1076,14 +1110,14 @@ class Engine {
       }
     }
     pd.pg = pg; pd.env = env; pd.gl = gl; pd.gr = gr; pd.level = struck ? level * pg : pg;
-    if (this.plateOn) this.plate.drive(k, pd.hx, pd.hy, mono, n);
+    if (this.plateOn) this.plate.pad(k, pd.hx, pd.hy, mono, L, R, gl, gr, struck, OL, OR, n);
   }
   process (L, R, n) {
     this.move(n / this.sr);
     L.fill(0); R.fill(0);
     const plate = this.plate; this.plateOn = this.p.plate > 0 || plate.mix > 0;       // off: nothing of it runs
     if (plate.alive && (!this.plateOn || (!this.playing && this.gain === 0))) plate.clear();
-    if (this.plateOn) plate.tune(this.p.plateSize, this.p.plateRing, n);
+    if (this.plateOn) plate.tune(this.p.plateSize, this.p.plateRing, this.p.plate, n);
     if (this.gone.length) this.sweep();
     const p = this.p, lo = p.pitchMin, hi = Math.max(p.pitchMax, lo + 1);
     if (!this.playing) this.clock = -1; else if (this.clock < 0) this.clock = 0;
@@ -1119,6 +1153,7 @@ class Engine {
       if (pd.pg === 0) { pd.gl = tl; pd.gr = tr; }        // silent until now: nothing to smooth
       let gl = pd.gl, gr = pd.gr;                         // ~20 ms: no click when a circle wraps from side to side
       const lerp = q => { const i = q | 0, f = q - i, s0 = src[i], s1 = src[i + 1 < len ? i + 1 : i]; return s0 + (s1 - s0) * f; };
+      const A = this.plateOn ? this.padL : L, B = this.plateOn ? this.padR : R; if (this.plateOn) { A.fill(0); B.fill(0); }
       let pos = pd.pos, pg = pd.pg, env = pd.env;
       const de = pd.hold ? -this.cutStep : this.envStep;
       const mono = this.mono, mv = pd.vol * 0.5;
@@ -1138,13 +1173,13 @@ class Engine {
           if (pos < a) { pos = (X > 0 ? b - 1 - X : b - 1) - (a - pos) % Math.max(1, span - 1 - X); if (pd.detune > 0) again(); }
         }
         const g = v * pg * env * env * (3 - 2 * env);      // rounded: a straight ramp has audible corners
-        L[i] += g * gl; R[i] += g * gr; mono[i] = g * mv;
+        A[i] += g * gl; B[i] += g * gr; mono[i] = g * mv;
       }
       pd.pos = pos; pd.pg = pg; pd.env = env; pd.gl = gl; pd.gr = gr;
-      if (this.plateOn) plate.drive(k, pd.hx, pd.hy, mono, n);
+      if (this.plateOn) plate.pad(k, pd.hx, pd.hy, mono, A, B, gl, gr, true, L, R, n);
     }
     if (this.playing) this.clock += n;
-    if (this.plateOn) plate.run(L, R, n, p.plate);
+    if (this.plateOn) plate.rest(L, R, n);
     const target = this.playing ? 1 : 0;
     if (this.gain === target) {                         // settled: a plain multiply
       const g = target * p.vol;

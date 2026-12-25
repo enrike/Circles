@@ -6,6 +6,7 @@ The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it
 Guide: 226ea58 (the guide commit this app is up to date with).
 
 ## Branches
+- `plate-volume`: the plate keeps the volume and the pan of the circle, and the square is heard as timbre; to be heard by the owner.
 - `tests`: the test scripts (`tests/`, see its README), not in `main`.
 - `session-presets`: the four presets, merged on 24 Dec 2026; it can be deleted.
 - `main`: the main branch (owner, 24 Dec 2026), as in the other apps. Changes reach it by pull request from `plate`, when the owner says so.
@@ -31,9 +32,8 @@ Guide: 226ea58 (the guide commit this app is up to date with).
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-1. The plate stays (merged on 24 Dec 2026). Its sound was only measured, never judged by ear here.
-2. By ear: the levels of the sources, the default Reach (200), Pluck's default Repeat (120 BPM), and how much a pure tone jumps when it
-   falls right on a resonance of the plate (up to ~16 dB).
+1. The plate, corrected on `plate-volume`: hear it, and the four presets again (they were approved with the plate as it was).
+2. By ear: the levels of the sources, the default Reach (200) and Pluck's default Repeat (120 BPM).
 3. The anchor, on hold: the circle orbits its square instead of crossing the whole field, so dragging the square moves its zone of pitch and
    pan. With the plate, the same drag would change two things at once.
 4. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
