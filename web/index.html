@@ -1608,7 +1608,7 @@ function defaultPads () {
     const [hx, hy] = clusterPos(k, view.aspect), s = library[k % Math.max(1, library.length)];
     createPad({ hx, hy, x: hx, y: hy, ...startHandle(hx, hy, view.aspect), sampleId: s ? s.id : 0, src: 1, note: START_NOTES[k] });
   }
-  primaryId = pads[0].id; pads[0].selected = true;
+  primaryId = -1;                                            // none selected, as when a session is loaded
 }
 
 // ---------------------------------------------------------------- audio
@@ -3225,7 +3225,7 @@ function applySession (d, quiet, preset) {
                   t0: Array.isArray(q.trim) ? q.trim[0] : own ? own.t0 ?? 0 : 0, t1: Array.isArray(q.trim) ? q.trim[1] : own ? own.t1 ?? 1 : 1,
                   sampleId: item ? item.id : 0, pending: item ? null : own ? own.pending || null : q.sample || null });
     }
-    primaryId = pads[0] ? pads[0].id : -1; if (pads[0]) pads[0].selected = true;
+    primaryId = -1;                                          // none selected: the cards act on every pad until one is chosen
   } else if (!quiet) toast('A session of the granular version: only its settings were applied');
   refresh(); pushAll(); if (!ac) localProximity();
   if (preset) toast('Preset "' + preset + '" loaded · ' + pads.length + ' pads' + (pads.some(p => !p.src && !p.sampleId) ? '. Load a sample to hear it all' : ''));
@@ -3281,7 +3281,7 @@ confirmButton($('sessNew'), () => {             // Lauki: empty pads and default
   pads.forEach(p => post({ type: 'pad', i: p.slot, f: { active: false } })); pads = []; nextPadId = 1;
   for (let k = 0; k < 8; k++) { const [hx, hy] = clusterPos(k, view.aspect); createPad({ hx, hy, x: hx, y: hy, ...startHandle(hx, hy, view.aspect), src: 1, note: START_NOTES[k] }); }
   lastSound = { src: 1, ...SYNTH_DEFAULTS };
-  primaryId = pads[0].id; pads[0].selected = true;
+  primaryId = -1;                                            // none selected, as when a session is loaded
   st.session = -1; refreshSessionMenu(); pushAll(); localProximity(); toast('New session: every pad plays Lines'); dirty = true;
 });
 confirmButton($('sessReset'), () => {           // parameters, settings and pad layout back; sounds and samples stay

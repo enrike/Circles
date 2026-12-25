@@ -458,3 +458,7 @@ logarithmic (`REACH_SCALE`): 40 to 200 takes 59 % of it (it was 29) and 300 to 6
 ## Sync stays off by default (owner, 25 Dec 2026)
 In a new session all the Plucks strike together, because they met at the same moment, not because they are synced: a circle taken away by hand and brought back starts to count at its new meeting, and is out of time.
 It is what Sync is for (checked: with it on, the pad comes back on the common beat). Offered to have it on for new Pluck and Klang pads; owner: leave it off.
+
+## No pad is selected when a session opens (25 Dec 2026, asked by the owner)
+Nor when the app opens, after a preset or after New session: before, pad 1 was. The PAD and SOUND SOURCE cards then act on every pad (amber ALL PADS) until one is chosen, and Region waits for one.
+- **Different from Lauki**, which opens with a pad selected: there the panel needs one; here "none" already means "all".
