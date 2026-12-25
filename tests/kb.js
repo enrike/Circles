@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:950},deviceScaleFactor:2}),er=[];p.on('console',m=>m.type()=='error'&&er.push(m.text()));p.on('pageerror',e=>er.push(''+e));const ok=(n,c,x='')=>console.log(c?'[ok]':'[FAIL]',n,x);
 await p.goto('file:///home/user/circles/web/index.html');await p.evaluate(()=>{st.open.sess=true;foldCards()});await p.waitForTimeout(400);await p.click('#play');await p.waitForTimeout(900);
-await p.click('#killBtn');const n=await p.evaluate(()=>pads.length);await p.click('#newBtn');
+await p.evaluate(()=>{pads[0].selected=true;primaryId=pads[0].id;refreshPanel()});await p.click('#killBtn');const n=await p.evaluate(()=>pads.length);await p.click('#newBtn');
 const j=[];for(let i=0;i<8;i++){j.push(await p.evaluate(()=>{const q=pads.at(-1);return Math.hypot(q.x-q.hx,q.y-q.hy)}));await p.waitForTimeout(40)}
 ok('kill then New Pad in the same slot: its circle stays on it',n==7&&Math.max(...j)<1e-4,Math.max(...j).toExponential(1));await p.waitForTimeout(1000);ok('it sounds',await p.evaluate(()=>pads.at(-1).pg>.3));
 await p.click('#sessNew');await p.click('#sessNew');await p.waitForTimeout(1200);ok('new session sounds',await p.evaluate(()=>pads.length==8&&pads.every(q=>q.pg>.3&&Math.hypot(q.x-q.hx,q.y-q.hy)<1e-4)));
