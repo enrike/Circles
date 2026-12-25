@@ -498,11 +498,13 @@ From the sheet of a designer friend of the owner: flat solid colour, compact sha
 - The pulse of Sample was the weakest one (owner): thin bars on the four sides, as long as the raw level of the file, often low. Now its four bars go out up and down, as thick as inside the pad,
   as far as the pulses of the others, and the level is taken against the peak of its region. They leave the sides free for the number.
 
-## Trial: cards that can be moved (branch `card-order`, 25 Dec 2026; not decided)
+## Cards that can be moved, and all of them fold (owner, 25 Dec 2026; branch `card-order`)
 The owner's idea: the user puts the cards of the panel in the order they like.
 - Dragged by a small bar at the top, in the centre, the same in every card (owner). First it was the whole title line: some cards showed a hand and others, whose title also opens them, a finger,
   and it began too far inside. The bar can be caught from the gap above the card. A blue line shows where it falls, the panel scrolls at its ends, Esc cancels. The title line does only what it did.
 - The app remembers the order, not the sessions. "reset to default" brings the original one back.
 - **For later versions**: each card has a fixed name, and only an order other than the one of the app is saved. A new card goes after the one it follows in the app, a name that no longer exists is left out:
   no change of the cards can break a saved order.
-- Against the guide as it is now (SAMPLING, SESSIONS, SETTINGS always the last ones): it would become the order they start with. To propose only if the owner keeps this.
+- Against the guide as it is now (SAMPLING, SESSIONS, SETTINGS always the last ones): it would become the order they start with. To propose to the guide session when the owner says so.
+- **Every card folds** (owner), not only SAMPLING, SESSIONS and SETTINGS: who orders the panel also wants to close what they do not use, and all the cards look the same. The first time they are as before: SAMPLING and SESSIONS closed, the rest open.
+  Closed, the title line still tells what matters: PAD its number, colour and source; SOUND SOURCE and PAD CONTROL the pads they act on; MOTION the speed, or Frozen; PLATE its Amount, or Off. "reset to default" opens the ones that are open the first time, and closes none.

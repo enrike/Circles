@@ -11,9 +11,8 @@ Work branch: **`card-order`** (it contains `pad-look`). Not merged; the owner ha
 - **`pad-look`: a designer's icons in the pads.** The owner likes them. Selection stays the blue frame (decided). Pad outline is an option in SETTINGS, Off (decided). The pulse of Sample was made stronger, not yet confirmed.
   If accepted for good: README and screenshots, and the test `kq` (Klang), which fails because it asks for the rules of the old four-sided figure.
 - **`card-order`: the cards of the panel can be moved**, by a small bar at the top. The owner: "está guay".
-- **Open question to the owner**: should every card fold now? Proposed: yes, the ones that do not fold today open at first; closed, the title line tells what matters (PAD: number, colour, source; SOUND SOURCE and
-  PAD CONTROL: their badge; MOTION: Frozen or the speed; PLATE: Amount or Off); "reset to default" opens them. Not programmed.
-- After that, if the owner says so: one proposal to the guide session, cards that move and fold (the guide now fixes the order of the last three and folds only those). In JUCE: one layout function per card.
+- **Every card folds now** (owner), in the same branch; closed, they still tell what matters. Not yet confirmed by the owner in use.
+- Next, if the owner says so: one proposal to the guide session, cards that move and fold (the guide now fixes the order of the last three and folds only those). In JUCE: one layout function per card.
 - The guide's main is at f60a586; what is new since 3cbcb46 is "Select a pad" in Region, which came from here.
 
 ## Branches
@@ -30,7 +29,7 @@ Work branch: **`card-order`** (it contains `pad-look`). Not merged; the owner ha
 - Circle: pan (x), pitch (y), volume (how close another circle is). Square: where the sound goes into the plate; it comes out at the circle. Handle: the circle's direction and speed.
   A circle can also be dragged by its centre while it travels (C + drag when a square covers it).
 - Sources per pad: Sample, Lines, Spectral, Breath, Pluck, Klang (from FishTank; heard and approved by the owner, 24 Dec 2026). Panel: PAD (Vol., Mute, Lock, Solo), SOUND SOURCE with the controls of each source,
-  PAD CONTROL, MOTION, PLATE, SAMPLING, SESSIONS, SETTINGS (these three fold).
+  PAD CONTROL, MOTION, PLATE, SAMPLING, SESSIONS, SETTINGS (these three fold; in `card-order`, all).
 - Four presets in the Session menu (Calm, Rhythm, Melody, Extreme), also in `presets/`. Heard and approved by the owner (24 Dec 2026).
 - The plate: the sound goes in at the square and comes out at the circle. The owner notices the squares, and with Solo understands what each place does.
 - The levels of the six sources against each other: right, by ear (owner, 25 Dec 2026).

@@ -80,9 +80,9 @@
   .card.moved { opacity:.45 }
   #cardLine { position:absolute; left:8px; right:8px; height:2px; background:var(--blue); border-radius:1px; pointer-events:none; display:none }
   .fold { all:unset; display:flex; align-items:center; gap:5px; cursor:pointer }
-  .fold svg { width:8px; height:8px; fill:currentColor; flex:none }
+  .fold svg { width:8px; height:8px; fill:currentColor; flex:none } .foldhead > .fold { color:var(--muted) }
   .fold[aria-expanded=true] svg { transform:rotate(90deg) }
-  .foldhead:hover .fold { color:var(--text) }
+  .foldhead:hover .fold, .foldhead:hover .ptitle { color:var(--text) }
   .fold:focus-visible { outline:2px solid var(--blue); outline-offset:2px }
   .foldbody { display:flex; flex-direction:column; gap:5px }
   .folds.folded { gap:0 }
@@ -212,14 +212,14 @@
   </div>
   <aside id="panel">
     <!-- ======================== PAD (as Lauki's) ======================== -->
-    <div class="card" id="padCard" data-card="pad">
-      <div class="head" style="gap:4px">
-        <span id="padCols" title="Colour of the selected pads on the field"></span>
-        <span class="ptitle" id="padTitle">PAD #-</span>
+    <div class="card folds" id="padCard" data-fold="pad" data-card="pad">
+      <div class="head foldhead" style="gap:4px" title="Click to open or close this card">
+        <button class="fold" aria-controls="padBody"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 .8 6 4 2 7.2z"/></svg><span id="padCols" title="Colour of the selected pads on the field"></span>
+        <span class="ptitle" id="padTitle">PAD #-</span></button>
         <span id="padTags" style="display:flex;gap:4px"></span><span class="spacer"></span>
         <span class="badge" id="padSource" style="flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis"></span>
       </div>
-      <div class="needpad">
+      <div class="needpad foldbody" id="padBody">
         <div class="row"><label>Vol.</label>
           <input type="range" id="padVol" min="-60" max="6" step="any" title="Pad volume, -60 to +6 dB (double-click: -1.4 dB). Its circle scales it. With more than one pad: the loudest one, and the others keep their difference with it.">
           <span class="val" id="padVolVal"></span></div>
@@ -232,8 +232,9 @@
       </div>
     </div>
     <!-- ======================== SOUND SOURCE (SonicPen's, per pad) ======================== -->
-    <div class="card" id="srcCard" data-card="src">
-      <div class="head"><h3>SOUND SOURCE</h3><span class="spacer"></span><span class="badge" id="srcFor" title="The pads this card changes: the selected ones, or all of them when none is selected"></span></div>
+    <div class="card folds" id="srcCard" data-fold="src" data-card="src">
+      <div class="head foldhead" title="Click to open or close this card"><h3><button class="fold" aria-controls="srcBody"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 .8 6 4 2 7.2z"/></svg>SOUND SOURCE</button></h3><span class="spacer"></span><span class="badge" id="srcFor" title="The pads this card changes: the selected ones, or all of them when none is selected"></span></div>
+      <div class="foldbody" id="srcBody">
       <div class="seg choice" id="srcSeg" role="group" aria-label="Sound source"></div>
       <!-- a sample's own controls; the ones of synthesis are built in srcRows -->
       <div class="row menus sampleOnly"><label>Sample</label>
@@ -257,10 +258,12 @@
       <div class="row sampleOnly"><label class="wide" title="Play the region backwards. Also in the right-click menu">Reverse</label><div class="seg" id="revSeg" style="--on:#7c3aed"></div></div>
       <div class="row sampleOnly"><label class="wide" title="5 ms equal-power crossfade at the loop point (max 10% of the region)">Loop crossfade</label><div class="seg" id="xfadeSeg" style="--on:var(--dark)"></div></div>
       <div id="srcRows" style="display:contents"></div>
+      </div>
     </div>
     <!-- ======================== PAD CONTROL ======================== -->
-    <div class="card" id="ctlCard" data-card="ctl">
-      <div class="head"><h3>PAD CONTROL</h3><span class="spacer"></span><span class="badge" id="ctlFor" title="The pads that Kill, Reset Positions and Scramble act on: the selected ones, or all of them when none is selected. Clone needs selected pads"></span></div>
+    <div class="card folds" id="ctlCard" data-fold="ctl" data-card="ctl">
+      <div class="head foldhead" title="Click to open or close this card"><h3><button class="fold" aria-controls="ctlBody"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 .8 6 4 2 7.2z"/></svg>PAD CONTROL</button></h3><span class="spacer"></span><span class="badge" id="ctlFor" title="The pads that Kill, Reset Positions and Scramble act on: the selected ones, or all of them when none is selected. Clone needs selected pads"></span></div>
+      <div class="foldbody" id="ctlBody">
       <div class="grid2">
         <button class="btn dark" id="newBtn" title="Add a pad near the centre, its circle still, with the last sound source or sample chosen">New Pad</button>
         <button class="btn" id="cloneBtn" title="Copy the selected pads next to them. Also in the right-click menu">Clone</button>
@@ -272,19 +275,24 @@
         <button class="btn" id="scrPads" style="flex:1;padding:0" title="Random places all over the field for the squares: where the sound goes into the plate. The circles stay. Acts on the selected pads, or on all of them; locked pads stay">Pads</button>
         <button class="btn" id="scrCircles" style="flex:1;padding:0" title="Random places all over the field for the circles: pitch, pan and volume. The squares stay. Acts on the selected pads, or on all of them; locked pads stay">Circles</button>
         <button class="btn" id="scrBoth" style="flex:1;padding:0" title="Squares and circles, each to its own random place. Acts on the selected pads, or on all of them; locked pads stay">Both</button></div>
+      </div>
     </div>
     <!-- ======================== MOTION ======================== -->
-    <div class="card" data-card="motion">
-      <h3>MOTION</h3>
+    <div class="card folds" data-fold="motion" data-card="motion">
+      <div class="head foldhead" title="Click to open or close this card"><h3><button class="fold" aria-controls="motionBody"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 .8 6 4 2 7.2z"/></svg>MOTION</button></h3><span class="spacer"></span><span class="badge foldtag" id="motionTag"></span></div>
+      <div class="foldbody" id="motionBody">
       <div id="motionSliders" style="display:contents"></div>
       <div class="row"><label class="wide">Edges (Space)</label><div class="seg" id="edgeSeg"></div></div>
       <div class="row"><label class="wide">Freeze (F)</label><div class="seg" id="freezeSeg" style="--on:var(--blue)"></div></div>
+      </div>
     </div>
     <!-- ======================== PLATE ======================== -->
-    <div class="card" data-card="plate">
-      <h3>PLATE</h3>
+    <div class="card folds" data-fold="plate" data-card="plate">
+      <div class="head foldhead" title="Click to open or close this card"><h3><button class="fold" aria-controls="plateBody"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 .8 6 4 2 7.2z"/></svg>PLATE</button></h3><span class="spacer"></span><span class="badge foldtag" id="plateTag"></span></div>
+      <div class="foldbody" id="plateBody">
       <div id="plateSliders" style="display:contents"></div>
       <div class="row"><label class="wide" title="The sand on the field, that gathers where the plate stands still. It changes nothing in the sound">Sand</label><div class="seg" id="sandSeg" style="--on:var(--dark)"></div></div>
+      </div>
     </div>
     <!-- ======================== SAMPLING (as Lauki's) ======================== -->
     <div class="card folds" id="smpCard" data-fold="smp" data-card="smp">
@@ -362,7 +370,7 @@
       <div class="sep"></div>
       <div class="row" style="justify-content:flex-end">
         <button class="btn danger small" id="sessReset" style="width:104px"
-                title="Back to the default settings and pad layout and the order of the cards (keeps the samples, the pad sounds and the session list)">reset to default</button>
+                title="Back to the default settings and pad layout and the cards as they were (keeps the samples, the pad sounds and the session list)">reset to default</button>
       </div>
       </div>
     </div>
@@ -487,7 +495,8 @@
   <h4>SESSIONS, SETTINGS, TOP BAR</h4>
   <ul>
     <li>SAMPLING, SESSIONS and SETTINGS open and close with a click on their title, and stay as you leave them. Closed, SESSIONS shows the name of the
-        session and SETTINGS the Grid, unless it is off. <b>reset to default</b>, in SETTINGS, brings back the settings, the layout of the pads and the order of the cards.
+        session and SETTINGS the Grid, unless it is off. <b>reset to default</b>, in SETTINGS, brings back the settings, the layout of the pads and the cards of the panel.
+        A click on the title of a card opens or closes it; closed, it still tells what matters.
         Drag a card by the small bar at its top to move it (<kbd>Esc</kbd> cancels): the app remembers the order.</li>
     <li>Sessions save the settings, every pad and the names of their samples as JSON. Missing samples are listed and link by themselves
         when you load a file with that name.</li>
@@ -1439,10 +1448,11 @@ const noteName = m => NOTE_NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1
 const $ = id => document.getElementById(id);
 
 // ---------------------------------------------------------------- state
+const OPEN = { pad: true, src: true, ctl: true, motion: true, plate: true, smp: false, sess: false, set: true };      // every card folds; the first time, these are open
 const st = {
   settings: { ...DEFAULTS }, image: null, vol: 0.8, bounce: false, freeze: false, solo: false, guides: true, panel: true, anim: true, outline: false, sand: true,
   sessions: [], session: -1,
-  open: { smp: false, sess: false, set: true },     // the cards that fold; kept in the browser, not in the sessions
+  open: { ...OPEN },     // the cards that are open; kept in the browser, not in the sessions
 };
 let pads = [];                     // [{id, slot, sampleId, pending, hx, hy, x, y, sx, sy, volDb, reverse, muted, locked, t0, t1, loopXfade, ...}]
 let library = [];                  // [{id, name, data (mono), sr, peaks}]
@@ -2590,11 +2600,17 @@ function paintSliders () {                // Chrome has no style for the part of
 }
 document.addEventListener('input', e => { if (e.target.type === 'range') paintSliders(); });
 // Cards that fold: a click on the title line opens or closes them.
+function foldTags () {                     // what MOTION and PLATE tell when they are closed (the other cards: their own badges)
+  const S = st.settings;
+  $('motionTag').textContent = st.freeze ? 'Frozen' : S.speed > 0 ? S.speed.toFixed(2) + '×' : 'Speed 0'; $('motionTag').classList.toggle('info', st.freeze);
+  $('plateTag').textContent = S.plate > 0 ? Math.round(S.plate * 100) + '%' : 'Off'; $('plateTag').title = 'Amount';
+}
 function foldCards () {
   document.querySelectorAll('[data-fold]').forEach(c => {
     const on = st.open[c.dataset.fold];
     c.classList.toggle('folded', !on); c.querySelector('.fold').setAttribute('aria-expanded', on);
   });
+  foldTags(); needDraw = true; if (st.open.src) refreshPanel();         // the wave of Region has no size while its card is closed
 }
 document.querySelectorAll('[data-fold]').forEach(c => { c.querySelector('.foldhead').onclick = () => { st.open[c.dataset.fold] = !st.open[c.dataset.fold]; foldCards(); dirty = true; }; });
 // The cards of the panel are dragged by the small bar at the top. The app remembers the order (not the sessions), and only when it is not the one of the app: who never
@@ -2651,6 +2667,7 @@ function refresh () {
   controls.forEach(f => f());
   $('vol').value = st.vol;
   $('sessDel').disabled = st.session < 0;
+  foldTags();
   const ses = st.sessions[st.session], grid = st.settings.grid;      // what the closed cards tell: the session and the grid
   $('sessTag').textContent = ses ? ses.name.replace(/\.json$/i, '') : st.sessions.length ? 'None selected' : 'No sessions'; $('sessTag').title = ses ? ses.name : '';
   $('setTag').textContent = grid === 2 ? SCALES[st.settings.scale][1] : PITCH_GRIDS[grid][1]; $('setTag').style.display = grid ? '' : 'none';
@@ -3342,7 +3359,8 @@ confirmButton($('sessNew'), () => {             // Lauki: empty pads and default
   st.session = -1; refreshSessionMenu(); pushAll(); localProximity(); toast('New session: every pad plays Lines'); dirty = true;
 });
 confirmButton($('sessReset'), () => {           // parameters, settings and pad layout back; sounds and samples stay
-  orderCards(null); dirty = true;
+  orderCards(null); for (const k in OPEN) if (OPEN[k]) st.open[k] = true;          // it opens cards, and closes none
+  foldCards(); dirty = true;
   setImage(null);
   st.settings = { ...DEFAULTS }; st.bounce = false; st.freeze = false; st.solo = false;
   pads.forEach((p, k) => { const [hx, hy] = clusterPos(k, view.aspect); padField(p, { hx, hy, x: hx, y: hy, sx: 1, sy: 1, ...startHandle(hx, hy, view.aspect), volDb: DEFAULT_VOL_DB, reverse: false, loopXfade: false, muted: false }); p.locked = false; });
