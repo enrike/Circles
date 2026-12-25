@@ -1390,7 +1390,8 @@ const VERSION = '0.2.0';
 const MAX_PADS = 32, UNITS_H = 600, BOX = 24, SNAP = 9;
 const CIRCLE_K = 0.6;                    // HANDLE_K of the engine
 const HANDLE_R0 = 20, HANDLE_MAX = 80;   // units: the handle's ring (speed 0) and its longest reach past it
-const COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#be123c', '#0891b2', '#65a30d', '#db2777'];
+const COLORS = ['#2167e8', '#00b984', '#ff991c', '#8a48e4', '#f02b62', '#00b7d4', '#8bc900', '#e8309a'];
+const PAD_INK = '#20262e', INKS = ['#fff', PAD_INK, PAD_INK, '#fff', '#fff', PAD_INK, PAD_INK, '#fff'];      // what is drawn inside a pad: what reads best on its colour
 const DEFAULTS = { speed:1, reach:200, pitchMin:-12, pitchMax:12, grid:GRID_OFF, scale:DEFAULT_SCALE,
                    background:'#ffffff', plate:0.5, plateSize:0.5, plateRing:0.5, plateDamp:0.5 };
 const MAX_SAMPLE_SECONDS = 30 * 60, MAX_SAMPLE_BYTES = 2e9;   // as Slicer: longer files are refused
@@ -1404,17 +1405,17 @@ const SOUND_SRC = [
   ['pluck',    'Pluck',    'A string, plucked while the circles meet.'],
   ['klang',    'Klang',    'A bell or a piece of metal, struck when the circles meet.'],
 ];
-// One icon per source: on the pad, in its circle and on the buttons of SOUND SOURCE. Strokes in a 16 x 12 box around 0, 0.
+// One icon per source: on the pad, in its circle and on the buttons of SOUND SOURCE. Strokes in a 18 x 16 box around 0, 0; the pads draw them again, changed by their control.
 const SRC_ICONS = [
-  'M-6 -2V2M-3 -4V4M0 -5.5V5.5M3 -3V3M6 -1.5V1.5',                          // Sample: a waveform in bars
-  'M-7 0C-5 -7 -2.5 -7 0 0S5 7 7 0',                                        // Lines: a sine
-  'M-3 -4.8H3M-7 -1.6H7M-5 1.6H5M-2 4.8H2',                                 // Spectral: rows of frequency
-  'M-6.5 .5h.01M-4 -3.5h.01M-3.5 4h.01M-1 -.5h.01M1.5 -4.8h.01M1.5 3.5h.01M4 -1.5h.01M6.8 -4h.01M6 2.5h.01',   // Breath: grains of noise
-  'M-7 0L-5.2 -5.5L-2.6 4.5L-.2 -3L2 2L4 -1L5.5 .4H7',                      // Pluck: a vibration that dies away
-  'M-5.7 -3.6L-4.5 4.8L5.7 6.9L3.3 -6.6Z',                                    // Klang: the figure of FishTank
+  'M-7.4 -4.2V4.2M-2.6 -7.2V7.2M2.4 -8V8M7.4 -5.5V5.5',                       // Sample: a waveform in bars
+  'M-8 0C-5.5 -8.5 -3 -8.5 0 0S5.5 8.5 8 0',                                // Lines: a sine
+  'M-6.2 -5.8H6.2M-9.3 0H9.3M-4.2 5.8H4.2',                                 // Spectral: rows of frequency
+  'M-3.8 -6.7h.01M5 -4.6h.01M-7.9 0h.01M0 0h.01M7.7 2.4h.01M-1.7 6.7h.01',   // Breath: grains of noise
+  'M-7.9 .5H-3.8L-1.9 -7.2L1.4 6L4.1 -1.7L5.8 2.9L8.9 .2',                  // Pluck: a vibration that dies away
+  'M-6.7 -4.8L3.4 -7.4L7.9 -.5L3.4 7.7L-5 6.2Z',                              // Klang: a piece of metal
 ];
-const iconWidth = src => src === 3 ? 2.1 : 1.5;
-const srcIcon = src => `<svg viewBox="-8 -7 16 14" width="19" height="16" fill="none" stroke="currentColor" stroke-width="${iconWidth(src)}" stroke-linecap="round" stroke-linejoin="round"><path d="${SRC_ICONS[src]}"/></svg>`;
+const iconWidth = src => src === 3 ? 3.6 : 2.2;
+const srcIcon = src => `<svg viewBox="-11 -9.5 22 19" width="21" height="18" fill="none" stroke="currentColor" stroke-width="${iconWidth(src)}" stroke-linecap="round" stroke-linejoin="round"><path d="${SRC_ICONS[src]}"/></svg>`;
 const BANDS = [['cont', 'Continuous'], ['scale', 'Scale notes'], ['harm', 'Harmonic series']];
 const SYNTH = {                        // key: [min, max, default], per pad
   note: [24, 84, 57], tone: [0, 1, .15], glide: [0, 1, .35], bands: [0, 2, 0], shimmer: [0, 1, .2], ringTime: [0, 1, .55], bright: [0, 1, .55], rate: [0, 12, 2],
@@ -1451,7 +1452,8 @@ const isStruck = p => p.src >= 4;           // Pluck and Klang: they sound by bl
 const hasSound = p => p.src > 0 || !!p.sampleId;
 const synthOf = p => Object.fromEntries(Object.keys(SYNTH).map(k => [k, p[k]]));
 const soundName = p => p.src ? SOUND_SRC[p.src][1] : getSample(p.sampleId) ? getSample(p.sampleId).name : p.pending || '';
-const colorOf = p => COLORS[(p.id - 1) % COLORS.length];
+const colorOf = p => COLORS[(p.id - 1) % COLORS.length], inkOf = p => INKS[(p.id - 1) % INKS.length];
+let padOutline = false;                   // TRIAL: with or without the thin outline (key O)
 
 // ---------------------------------------------------------------- built-in sounds (loopable)
 function builtInSounds () {
@@ -2058,14 +2060,10 @@ function stepPulses (dt) {
     }
   }
 }
-// The outline of a pad tells its sound: Lines, a sine above and below (Tone: deeper); Spectral, smooth, or steps for the notes of a scale or
-// the harmonics; Breath, dots (Shimmer: more scattered); Pluck, a pick (Brightness: sharper); Klang, FishTank's
-// quadrilateral (Partials: it turns; Harmonic: its skew); Sample, a square with the wave of its region. Around 0, 0; made again only when something of it changes.
+// The shape of a pad tells its sound, and one control deforms it. Sample: a square with the wave of its region in four bars. Lines, a round shape with a sine: more uneven and
+// deeper with Tone. Spectral, a barrel with rows: more unequal with Shimmer. Breath, a shape with lobes and grains: deeper and more scattered with Shimmer. Pluck, a rhombus: sharper with
+// Brightness. Klang, an irregular pentagon, another one in each pad: Partials turns it. Around 0, 0; made again only when something of it changes.
 const chance = i => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
-function edgePoint (t, out) {              // of the square: t 0..1 around it, pushed out
-  const h = BOX / 2, k = t * 4, side = Math.floor(k) % 4, a = ((k - Math.floor(k)) * 2 - 1) * h;
-  return side === 0 ? [a, -h - out] : side === 1 ? [h + out, a] : side === 2 ? [-a, h + out] : [-h - out, -a];
-}
 function edgeOf (pts, c, s) {               // how far the outline is from 0, 0 in the direction c, s
   let e = 0;
   pts.forEach(([ax, ay], i) => {
@@ -2080,16 +2078,14 @@ function rounded (path, pts, r) {
   pts.forEach((q, i) => { const m = pts[(i + 1) % n]; path.arcTo(q[0], q[1], (q[0] + m[0]) / 2, (q[1] + m[1]) / 2, r); });
   path.closePath();
 }
-// Klang: the figures of FishTank, made as there: one quadrilateral, its vertices from the Director original, with a random flip, skew and angle.
-// Skew within the part of FishTank's range (+-0.35) that has no right angle and no equal sides. Partials turns the figure.
-const FISH = [[-19, -12], [-15, 16], [19, 23], [11, -22]];
-function klangFigure (p) {
-  const flip = chance(p.id + 40) > 0.5 ? -1 : 1, skew = flip * (-0.1 + 0.14 * chance(p.id + 80));
-  const angle = (chance(p.id) + p.partials / 24) * 2 * Math.PI, c = Math.cos(angle), s = Math.sin(angle), k = 0.62;
-  return FISH.map(([x, y]) => { const u = k * (flip * (x + 1) + skew * (y - 1)), v = k * (y - 1); return [c * u - s * v, s * u + c * v]; });
+const PENTAGON = [[-13, -7.2], [5.3, -13], [13.2, -.5], [7.7, 13], [-9.8, 9.6]], CORE = [[-6.7, -4.8], [3.4, -7.4], [7.9, -.5], [3.4, 7.7], [-5, 6.2]];
+function klangFigure (p) {                 // [outline, inside]
+  const flip = chance(p.id + 40) > 0.5 ? -1 : 1, skew = flip * (-0.06 + 0.12 * chance(p.id + 80));
+  const angle = (chance(p.id) + p.partials / 24) * 2 * Math.PI, c = Math.cos(angle), s = Math.sin(angle);
+  return [PENTAGON, CORE].map(f => f.map(([x, y]) => { const u = flip * x + skew * y; return [c * u - s * y, s * u + c * y]; }));
 }
+const GRAINS = [[-3.8, -6.7, 1.9], [5, -4.6, 1.6], [-7.6, 0, 1.6], [0, 0, 1.8], [7.4, 2.4, 1.4], [-1.7, 6.7, 1.8]];     // Breath: x, y, radius
 // One shape per source, and one control that deforms it: Tone, Shimmer (Spectral and Breath), Brightness, Partials; a Sample shows its wave. The rest is read in the panel.
-const SPIKES = [0.7, -0.9, 0.45, -0.55, 1, -0.75, 0.3];        // Spectral: how far Shimmer sends each line of its sides out (+) or in (-)
 const padShapes = new WeakMap();
 function padShape (p) {
   const sample = p.src ? null : getSample(p.sampleId);
@@ -2097,47 +2093,48 @@ function padShape (p) {
             : p.src === 3 ? 'n' + p.shimmer : p.src === 4 ? 'p' + p.bright : 'k' + p.partials;
   let q = padShapes.get(p);
   if (q && q.key === key) return q;
-  const h = BOX / 2, path = new Path2D(); let marks = null, frame = 3, pts = null, reach = 18;
+  const h = BOX / 2, path = new Path2D(), ink = new Path2D(), grains = new Path2D(); let pts = [[-h, -h], [h, -h], [h, h], [-h, h]], inkWidth = 2.2;
+  const blob = (r, f) => { pts = Array.from({ length: 72 }, (_, i) => { const a = i / 72 * 2 * Math.PI, k = r * (1 + f(a)); return [k * Math.cos(a), k * Math.sin(a)]; }); pts.forEach(q => path.lineTo(q[0], q[1])); path.closePath(); };
   if (key === 'empty' || p.src === 0) {
-    path.rect(-h, -h, BOX, BOX);
-    if (sample) {                            // the wave as in Region, never mirrored: with Reverse the playhead goes back, and a mark says it
-      marks = new Path2D(); const pk = sample.peaks, N = 11, bars = []; let top = 1e-4;
+    rounded(path, pts, 2.2);
+    if (sample) {                            // the wave of its region in four bars, never mirrored: with Reverse the playhead goes back, and a mark beside the pad says it
+      const pk = sample.peaks, N = 4, bars = []; let top = 1e-4;
       for (let i = 0; i < N; i++) {
         const a = Math.floor((p.t0 + (p.t1 - p.t0) * i / N) * pk.length), e = Math.max(a + 1, Math.floor((p.t0 + (p.t1 - p.t0) * (i + 1) / N) * pk.length));
-        let m = 0; for (let j = a; j < e && j < pk.length; j++) m = Math.max(m, pk[j]);
+        let m = 0; for (let j = a; j < e && j < pk.length; j++) m += pk[j] / (e - a);
         bars.push(m); top = Math.max(top, m);
       }
-      bars.forEach((m, i) => { const a = Math.max(0.5, m / top * 4.8); marks.rect(-h + 1.4 + i * 2, 5.4 - a, 1.2, 2 * a); });
-      if (p.reverse) { marks.moveTo(-h + 2, -h + 4.5); marks.lineTo(-h + 5, -h + 2); marks.lineTo(-h + 5, -h + 7); marks.closePath(); }
+      bars.forEach((m, i) => { const a = Math.max(0.6, m / top * 7.6), x = -7.4 + i * 4.93; ink.moveTo(x, -a); ink.lineTo(x, a); });
     }
   } else if (p.src === 1) {
-    const edge = f => (1 + 1.2 * p.tone) * Math.sin(f * 2 * Math.PI), n = 48;      // one sine, the same above and below
-    for (let i = 0; i <= n; i++) path.lineTo(-h + BOX * i / n, -h - edge(i / n));
-    for (let i = n; i >= 0; i--) path.lineTo(-h + BOX * i / n, h - edge(i / n));
-    path.closePath(); frame = 5;
+    const u = 0.008 + 0.075 * p.tone, a = 2.4 + 6.6 * p.tone;
+    blob(12.8, t => u * Math.cos(2 * t + 0.9) + 0.7 * u * Math.cos(3 * t - 1));
+    ink.moveTo(-7.6, 0); for (let i = 1; i <= 32; i++) ink.lineTo(-7.6 + 15.2 * i / 32, -a * 0.8 * Math.sin(i / 32 * 2 * Math.PI));
   } else if (p.src === 2) {
-    rounded(path, [[1 - h, -h], [h - 1, -h], [h - 1, h], [1 - h, h]], 3);
-    marks = new Path2D(); frame = 6;                             // lines of frequency out of both sides, as uneven as Shimmer; its pulse leaves by the other two
-    SPIKES.forEach((k, i) => {
-      const w = Math.max(0.5, 1.4 + p.shimmer * (1.6 + 2.6 * k)), y = -h + 2.4 + i * 3.2;
-      marks.rect(h - 1, y - 0.65, w, 1.3); marks.rect(1 - h - w, y - 0.65, w, 1.3);
-    });
+    const w = 11.6 + 2.6 * p.shimmer, v = p.shimmer;
+    rounded(path, pts = [[-9.8, -h], [9.8, -h], [w, -5], [w, 5], [9.8, h], [-9.8, h], [-w, 5], [-w, -5]], 3);
+    [[-5.8, 7 - 1.6 * v], [0, 7 + 3.6 * v], [5.8, 7 - 5.4 * v]].forEach(([y, l]) => { ink.moveTo(-l, y); ink.lineTo(l, y); });
   } else if (p.src === 3) {
-    rounded(path, [[1 - h, 1 - h], [h - 1, 1 - h], [h - 1, h - 1], [1 - h, h - 1]], 5);
-    marks = new Path2D(); frame = 5;
-    for (let i = 0; i < 44; i++) { const [a, b] = edgePoint(i / 44, p.shimmer * (4.5 * chance(i) - 1.2) - 0.6); marks.moveTo(a + 0.85, b); marks.arc(a, b, 0.85, 0, 2 * Math.PI); }
+    blob(12.4, t => (0.015 + 0.15 * p.shimmer) * Math.cos(6 * (t + Math.PI / 2)));
+    GRAINS.forEach(([x, y, r], i) => {                               // from an even ring to scattered
+      const k = 2 * p.shimmer, b = i === 3 ? 0 : 6.6, t = [0, 1, 4, 0, 2, 3][i] * 2 * Math.PI / 5 - 2.1, X = b * Math.cos(t), Y = b * Math.sin(t), gx = X + (x - X) * k * 0.75, gy = Y + (y - Y) * k * 0.75, z = 1.7 + (r - 1.7) * k;
+      grains.moveTo(gx + z, gy); grains.arc(gx, gy, z, 0, 2 * Math.PI);
+    });
   } else if (p.src === 4) {
-    const d = h * 1.38; rounded(path, [[0, -d], [d, 0], [0, d], [-d, 0]], 9 * (1 - p.bright) + 0.01); frame = 7;
+    const c = 0.8 + 9 * (1 - p.bright), v = h * 1.25, d = v + c * 0.414, t = c * 0.707;      // as wide with round corners as with sharp ones
+    rounded(path, [[0, -d], [d, 0], [0, d], [-d, 0]], c);
+    pts = [[0, -v], [t, t - d], [d - t, -t], [v, 0], [d - t, t], [t, d - t], [0, v], [-t, d - t], [t - d, t], [-v, 0], [t - d, -t], [-t, t - d]];
+    ink.moveTo(-7.9, .5); [[-3.8, .5], [-1.9, -7.2], [1.4, 6], [4.1, -1.7], [5.8, 2.9], [8.6, .2]].forEach(q => ink.lineTo(q[0], q[1])); inkWidth = 2;
   } else {
-    pts = klangFigure(p);
-    for (const [a, b] of pts) path.lineTo(a, b);
-    path.closePath(); reach = Math.max(...pts.map(q => Math.hypot(q[0], q[1]))); frame = Math.ceil(Math.max(...pts.flat().map(Math.abs)) - h) + 3;
+    const [out, core] = klangFigure(p); rounded(path, pts = out, 1.6);
+    core.forEach(q => ink.lineTo(q[0], q[1])); ink.closePath(); inkWidth = 2;
   }
-  padShapes.set(p, q = { key, path, marks, frame, pts, reach });
+  const reach = Math.max(...pts.map(q => Math.hypot(q[0], q[1]))), frame = Math.max(3, Math.ceil(Math.max(...pts.flat().map(Math.abs)) - h) + 3);
+  padShapes.set(p, q = { key, path, ink, inkWidth, grains, pts, reach, right: Math.max(...pts.map(q => q[0])), left: -Math.min(...pts.map(q => q[0])), frame });
   return q;
 }
 function drawPulse (p, x, y) {
-  const h = BOX / 2, big = pulseSize(p, p.pg), loud = 0.15 + 0.85 * big, T = 2 * Math.PI;
+  const h = BOX / 2, shape = padShape(p), big = pulseSize(p, p.pg), loud = 0.15 + 0.85 * big, T = 2 * Math.PI;
   ctx.strokeStyle = ctx.fillStyle = colorOf(p); ctx.lineCap = 'round'; ctx.lineWidth = 1;
   if (p.src === 0) {                         // Sample: bars around the square, a small level meter
     ctx.globalAlpha = loud * 0.9; ctx.lineWidth = 1; ctx.beginPath();
@@ -2154,13 +2151,13 @@ function drawPulse (p, x, y) {
     }
   } else if (p.src === 2) {                  // Spectral: rows that leave upwards and downwards
     for (let i = 0; i < 4; i++) {
-      const q = (p.beat + i / 4) % 1, d = h + 3 + 24 * q * big, w = h * (1 - 0.75 * q);
+      const q = (p.beat + i / 4) % 1, d = h + 3 + 24 * q * big, w = 9.8 * (1 - 0.75 * q);
       ctx.globalAlpha = loud * (1 - q); ctx.beginPath();
       ctx.moveTo(x - w, y - d); ctx.lineTo(x + w, y - d); ctx.moveTo(x - w, y + d); ctx.lineTo(x + w, y + d); ctx.stroke();
     }
   } else if (p.src === 3) {                  // Breath: grains blown away
     for (let i = 0; i < 26; i++) {
-      const q = (p.beat + i * 0.75488) % 1, a = i * 2.39996 + 0.5 * q, d = h + 1 + 26 * q * big * (0.7 + 0.3 * Math.sin(i * 7.3));
+      const q = (p.beat + i * 0.75488) % 1, a = i * 2.39996 + 0.5 * q, d = edgeOf(shape.pts, Math.cos(a), Math.sin(a)) + 1.5 + 25 * q * big * (0.7 + 0.3 * Math.sin(i * 7.3));       // from the edge of its lobes
       ctx.globalAlpha = loud * (1 - q); ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, (0.8 + big) * (1 - 0.4 * q), 0, T); ctx.fill();
     }
   }
@@ -2201,7 +2198,7 @@ function draw () {
     if (hasSound(p)) { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fill(); }
     if (p.turn > 0.5) { ctx.fillStyle = colorOf(p); ctx.globalAlpha = (2 * p.turn - 1) * (0.3 + 0.7 * p.turnBy); ctx.fill(); }
     ctx.globalAlpha = unheard(p) ? .4 : 1; ctx.stroke();
-    if (hasSound(p)) drawIcon(p.src, cx, cy, unheard(p) ? '#94a3b8' : colorOf(p), 0.62);
+    if (hasSound(p)) drawIcon(p.src, cx, cy, unheard(p) ? '#94a3b8' : colorOf(p), 0.5);
     ctx.globalAlpha = 1;
     if (p.selected) {                                  // the same mark as its square, round
       const m = (hasSound(p) ? 7 : 4.5) + 3;
@@ -2220,43 +2217,45 @@ function draw () {
     if (p.ring > 0) {
       const k = 1 - p.ring, hit = isStruck(p) ? p.hit : 1, s = b * (1 + (isStruck(p) ? 1.5 * hit : 0.75) * k);     // Pluck: as hard as it was plucked
       ctx.strokeStyle = col; ctx.globalAlpha = p.ring * (0.15 + 0.65 * hit); ctx.lineWidth = 1;
+      ctx.lineJoin = 'round';
       if (p.src === 5) for (const q of [k, k - 0.3]) { if (q > 0) { const z = 1.15 + 1.6 * hit * q; ctx.save(); ctx.translate(x, y); ctx.scale(z, z); ctx.lineWidth = 1 / z; ctx.stroke(shape.path); ctx.restore(); } }
       else { ctx.save(); ctx.translate(x, y); ctx.scale(s / b, s / b); ctx.lineWidth *= b / s; ctx.stroke(shape.path); ctx.restore(); }
       ctx.globalAlpha = 1; ctx.lineWidth = 1;
     }
     ctx.save(); ctx.translate(cx, cy); ctx.lineJoin = 'round';
     ctx.fillStyle = '#fff'; ctx.fill(shape.path);
-    if (hasSound(p)) {
-      ctx.fillStyle = col;
-      ctx.globalAlpha = unheard(p) ? 0.15 : 0.65; ctx.fill(shape.path);
-      ctx.globalAlpha = 1;
+    if (hasSound(p)) {                               // flat colour, and its sound drawn inside
+      ctx.globalAlpha = unheard(p) ? 0.35 : 1; ctx.fillStyle = col; ctx.fill(shape.path);
       if (p.flash > 0) { ctx.fillStyle = '#fff'; ctx.globalAlpha = p.flash * 0.7 * (isStruck(p) ? p.hit : 1); ctx.fill(shape.path); ctx.globalAlpha = 1; }
-      if (!p.src) { ctx.fillStyle = unheard(p) ? '#94a3b8' : '#0f172a'; ctx.fill(shape.marks); }
-      if (st.anim && playing && !p.src) {                              // red playhead: it moves also while the pad is silent
-        ctx.fillStyle = '#ef4444'; ctx.fillRect(Math.round(p.phase * (b - 1)) - b / 2, -b / 2, 1.5, b);
+      ctx.lineCap = 'round'; ctx.lineWidth = shape.inkWidth; ctx.strokeStyle = ctx.fillStyle = unheard(p) ? PAD_INK : inkOf(p); ctx.stroke(shape.ink); ctx.fill(shape.grains);
+      ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+      if (st.anim && playing && !p.src) {                              // playhead: it moves also while the pad is silent
+        ctx.fillStyle = inkOf(p) === '#fff' ? PAD_INK : '#fff'; ctx.fillRect(Math.round(p.phase * (b - 1)) - b / 2, -b / 2, 1.5, b);
       }
-    }
-    // border: green while it sounds, dashed when it has no sample
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = sounding ? '#059669' : unheard(p) ? '#94a3b8' : '#1f242d';
-    if (!hasSound(p)) { ctx.setLineDash([3, 2]); ctx.strokeStyle = '#94a3b8'; }
-    if (p.src === 2 || p.src === 3) { ctx.fillStyle = ctx.strokeStyle; ctx.fill(shape.marks); }
-    if (p.src !== 3) ctx.stroke(shape.path);
+      if (padOutline) { ctx.strokeStyle = PAD_INK; ctx.lineWidth = 1; ctx.globalAlpha = unheard(p) ? 0.4 : 1; ctx.stroke(shape.path); ctx.globalAlpha = 1; }
+      if (sounding && !st.anim) { const z = 1 + 3 / shape.reach; ctx.scale(z, z); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.stroke(shape.path); }        // no pulses: a still ring tells that it sounds
+    } else { ctx.setLineDash([3, 2]); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.stroke(shape.path); }
     ctx.restore(); ctx.setLineDash([]); ctx.lineWidth = 1;
     if (p.selected) {                                  // selection mark (guide §3): blue 1 px frame + white inner line
       const f = shape.frame;                           // 3 px out, more where the shape goes past the square
       ctx.strokeStyle = '#2563eb'; ctx.strokeRect(x0 - f, y0 - f, b + 2 * f, b + 2 * f);
       ctx.strokeStyle = '#fff'; ctx.strokeRect(x0 - f + 1, y0 - f + 1, b + 2 * f - 2, b + 2 * f - 2);
     }
-    ctx.fillStyle = unheard(p) || !hasSound(p) ? '#94a3b8' : '#0f172a';
-    // the number, and under it the icon of its sound source
-    ctx.font = 'bold ' + (hasSound(p) ? 9 : 10) + 'px ' + mono;
-    ctx.fillText(String(padNum(p)), x + .5, p.src === 5 ? y + .5 : hasSound(p) ? y - 5.5 : y + 1);
-    if (p.src && p.src !== 5) drawIcon(p.src, x + .5, y + 5, unheard(p) ? '#94a3b8' : '#0f172a');      // a Sample shows its wave, and a Klang pad is its own figure
-    if (p.locked) { ctx.fillStyle = '#64748b'; if (isStruck(p)) ctx.fillRect(cx + 7, cy - 5, 4, 4); else ctx.fillRect(x0 + b - 6, y0 + 2, 4, 4); }       // lock mark
-    if (p.muted) { ctx.strokeStyle = '#94a3b8'; const m = isStruck(p) ? 7 : 9; ctx.beginPath(); ctx.moveTo(cx - m, cy + m); ctx.lineTo(cx + m, cy - m); ctx.stroke(); }
+    // beside the pad: its number, and under it a lock and an arrow (Reverse). On the right; on the left when the handle or the end of the field is there
+    const orbit = isStruck(p) ? shape.reach + 4 : 0, away = 5 + (p.selected ? shape.frame - 2 : 0), side = Math.cos(p.ha) > 0.7 || x > W - 40 ? -1 : 1;
+    const nx = cx + side * (Math.max(orbit ? orbit + 1 : 0, side > 0 ? shape.right : shape.left) + away), marks = p.locked || (!p.src && p.reverse), dark = fieldDark();
+    const num = String(padNum(p)), ny = marks ? cy - 5 : cy + .5;
+    ctx.font = '11px ' + mono; ctx.textAlign = side > 0 ? 'left' : 'right'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = st.settings.background; ctx.globalAlpha = 0.7; ctx.lineWidth = 3; ctx.strokeText(num, nx, ny); ctx.lineWidth = 1;
+    ctx.fillStyle = dark ? '#fff' : PAD_INK; ctx.globalAlpha = unheard(p) || !hasSound(p) ? 0.55 : 1; ctx.fillText(num, nx, ny); ctx.globalAlpha = 1; ctx.textAlign = 'center';
+    if (marks) {
+      let mx = nx + side * 3.5;
+      if (p.locked) { ctx.strokeStyle = ctx.fillStyle = dark ? '#fff' : PAD_INK; ctx.lineWidth = 1.2; ctx.fillRect(mx - 3.5, cy + 4, 7, 5.5); ctx.beginPath(); ctx.arc(mx, cy + 4, 2.1, Math.PI, 0); ctx.stroke(); ctx.lineWidth = 1; mx += side * 9; }
+      if (!p.src && p.reverse) { ctx.fillStyle = dark ? '#fff' : PAD_INK; ctx.beginPath(); ctx.moveTo(mx - 3, cy + 6.5); ctx.lineTo(mx + 2.5, cy + 3.5); ctx.lineTo(mx + 2.5, cy + 9.5); ctx.fill(); }
+    }
+    if (p.muted) { ctx.strokeStyle = dark ? '#fff' : PAD_INK; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(cx - 13, cy + 13); ctx.lineTo(cx + 13, cy - 13); ctx.stroke(); ctx.lineWidth = 1; }
     if (st.anim && playing && isStruck(p) && !unheard(p) && p.phase >= 0) {      // Repeat: a dot goes round once per blow, at the top when it strikes
-      const a = p.phase * 2 * Math.PI - Math.PI / 2, ro = p.src === 5 ? shape.reach + 4 : 20, ox = cx + Math.cos(a) * ro, oy = cy + Math.sin(a) * ro;
+      const a = p.phase * 2 * Math.PI - Math.PI / 2, ro = orbit, ox = cx + Math.cos(a) * ro, oy = cy + Math.sin(a) * ro;
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ox, oy, 3, 0, 2 * Math.PI); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(ox, oy, 2.1, 0, 2 * Math.PI); ctx.fill();
     }
   }
@@ -2265,7 +2264,7 @@ function draw () {
   const held = st.freeze || st.settings.speed <= 0;
   for (const p of pads) {
     const x = p.hx * W, y = p.hy * H, c = Math.cos(p.ha), s = Math.sin(p.ha), L = (HANDLE_R0 + p.hm) * u, hx = x + c * L, hy = y + s * L;
-    const e = p.src === 4 ? 17 / (Math.abs(c) + Math.abs(s)) : p.src === 5 ? edgeOf(padShape(p).pts, c, s) : BOX / 2 / Math.max(Math.abs(c), Math.abs(s));           // where the stalk leaves the pad
+    const e = edgeOf(padShape(p).pts, c, s);           // where the stalk leaves the pad
     const active = gesture && gesture.handle === p, zero = p.hm <= 0, moves = !zero && !held, r = active ? 6.5 : moves ? 5.5 : 4.5;
     if (!zero) {
       const line = () => { ctx.beginPath(); ctx.moveTo(x + c * e, y + s * e); ctx.lineTo(hx, hy); ctx.stroke(); };
@@ -3317,6 +3316,7 @@ window.addEventListener('keydown', e => {
   else if (k === 'c' || k === 'C') circleKey = true;
   else if (k === 'f' || k === 'F') setFreeze(!st.freeze);
   else if (k === 'g' || k === 'G') setGuides(!st.guides);
+  else if (k === 'o' || k === 'O') { padOutline = !padOutline; needDraw = true; toast('Trial: pads ' + (padOutline ? 'with a thin outline' : 'without outline') + ' (O)'); }
   else if (k === 'r' || k === 'R') { if (!e.repeat) toggleSampling(); }
   else if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); killPads(targets()); }
 });

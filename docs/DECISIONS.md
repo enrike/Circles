@@ -485,3 +485,12 @@ The owner: why do some controls change the shape of a pad and others not, and wh
   has dots; Spectral is frequencies and has lines: each like its icon. Its pulse, rows that leave above and below, is thinner, moves, and never leaves by the sides, so the two are not confused, not even in a green pad (the lines of the sides are green while it sounds, as every border).
 - Klang: only Partials turns the figure of FishTank.
 - To choose a drawing: a sheet with all the cases together, at real size too.
+
+## Trial: a designer's icons in the pads (branch `pad-look`, 25 Dec 2026; not decided)
+From the sheet of a designer friend of the owner: flat solid colour, compact shapes, the number beside the pad, a new palette, and what is drawn inside in white or dark, whichever reads best on the colour.
+- The rule of one control per source stays: Lines Tone, Spectral and Breath Shimmer, Pluck Brightness, Klang Partials; a Sample shows its wave, in four bars.
+- Recalculated on the new outlines: pulses, rings, the dot of Repeat, selection frame, where the handle leaves the pad. The number goes to the left when the handle or the end of the field is on the right.
+- No green border: the pulses tell that a pad sounds, and a still ring of its colour with Pad animation Off.
+- Not as in the sheet: the selection stays a blue frame (guide §3), and the circles keep their icon in the centre and their dashed line.
+- Outline: the owner likes none, or 1 px. Key O switches it, only for the trial.
+- To do if accepted: help, README, screenshots, tests, and remove the key O.
