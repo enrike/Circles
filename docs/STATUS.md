@@ -21,6 +21,7 @@ Guide: 447abaf (the guide commit this app is up to date with).
 - Sources per pad: Sample, Lines, Spectral, Breath, Pluck, Klang (from FishTank; heard and approved by the owner, 24 Dec 2026). Panel: PAD (Vol., Mute, Lock, Solo), SOUND SOURCE with the controls of each source,
   PAD CONTROL, MOTION, PLATE, SAMPLING, SESSIONS, SETTINGS (these three fold).
 - Four presets in the Session menu (Calm, Rhythm, Melody, Extreme), also in `presets/`. Heard and approved by the owner (24 Dec 2026).
+- The plate (`plate-volume`, not merged): the sound goes in at the square and comes out at the circle. The owner notices the squares, and with Solo understands what each place does.
 - Circles can be thrown, and the fast ones are easier to catch (`plate-volume`). Approved by the owner (25 Dec 2026).
 - Pluck and Klang: a thin ring where the circle was, while they still sound. Approved by the owner (24 Dec 2026).
 - Background image behind the field (SETTINGS, Image): in the guide. Approved by the owner (24 Dec 2026).
@@ -33,19 +34,11 @@ Guide: 447abaf (the guide commit this app is up to date with).
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-1. **The four presets, to be heard again**: they were approved with the plate as it was. The plate itself (`plate-volume`, not merged): the owner notices the squares now, with several pads and the
-   default values (25 Dec 2026). The sound of a pad goes in at its square and comes out at its circle (DECISIONS, "In at the square, out at the circle"). Volume and pan are right as measured; the
-   owner has not said so yet.
-   **The owner on the presets** (25 Dec 2026): hard to understand; between some places of the squares hardly any difference, between others a lot; and hard to judge, because at least two pads always
-   sound. Measured: moving one square changes the whole preset 0.5 dB (Calm), 1.0 (Rhythm), 0.8 (Melody); at Amount 100 %, 1.9 to 2.5. Their Amounts are low (30 to 40 %; Extreme 85 %).
-   One pad alone (Lines, Amount 100 %), two places a tenth of the field apart: from under 2 dB to over 11. So the plate is uneven, and the ear cannot guess what a place will do.
-   With Solo (DECISIONS, "Solo"), tried by the owner, what each place does is understood; proposed to the guide session. Next, **not agreed**: more Amount in the presets, or the place setting Size and Ring, which changes evenly.
-   Levels against `main`: Extreme 8 dB quieter, Rhythm 2, the others the same.
-2. By ear: the levels of the sources, the default Reach (200) and Pluck's default Repeat (120 BPM).
-3. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
+1. By ear: the levels of the sources, the default Reach (200) and Pluck's default Repeat (120 BPM).
+2. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
-- First close, **one question at a time**: the plate (above) and the points by ear. Write each answer in DECISIONS.
+- First close, **one question at a time**: the points by ear (above). The plate and the presets are closed (25 Dec 2026). Write each answer in DECISIONS.
 - Then freeze `web/` as the reference (write the commit here) and prepare the prompt for a **new session** that does the port: guide §12 and `templates/` first, then DECISIONS
   ("Port notes"); on a branch, `web/` stays. Order: skeleton from the templates; engine, compared by measurements with the web's (same state, same output within a tolerance);
   interface with the common parts; sessions and the four presets; background image; MIDI last. Small builds that can be tried soon.

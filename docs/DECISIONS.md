@@ -382,3 +382,9 @@ A circle let go while the hand moves goes on in that direction, the faster the h
 - UI only: to the engine they are muted (`unheard`, `syncSolo`). What rings in their plate dies by itself.
 - Not saved; a session, a preset, `new session` and `reset to default` turn it off, or only their first pad would be heard. No key. No other app has a Solo: proposed to the guide session.
 - Tried by the owner (25 Dec 2026): with it, what the place of a square does is understood.
+
+## The presets stay as they are with the new plate (25 Dec 2026)
+In a preset the owner hardly heard some places of the squares, and others a lot. Measured: moving one square changes the whole 0.5 dB (Calm), 1.0 (Rhythm), 0.8 (Melody), because their Amounts are 30 to
+40 %; at 70 %, 1.6 to 1.9. One pad alone (Lines, Amount 100 %), two places a tenth of the field apart: from under 2 dB to over 11, so the plate is uneven. Offered: Amount 70 % in the three. Owner: leave them.
+- Known, and left too: against the plate they were made with, Extreme is 8 dB quieter (the plate no longer makes it louder) and Rhythm 2; the others the same. So Extreme is no longer the loudest.
+- In reserve, not agreed: the place of the square setting Size and Ring of its copy of the plate, which would change evenly.
