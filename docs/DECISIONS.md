@@ -342,3 +342,7 @@ together changed 16 dB from bottom to top (a note on a mode, or between two), an
   is: a noise with the envelope of the pad, darker than white, that wakes the modes of that place (`RUB`, 45 % of what the plate gives). Timbre between places: 7 dB instead of 2.
 - CPU of one core: 8 pads 8 % (4 before), 32 pads 33 % (14 before), four modes per pass. In C++ this loop vectorises well.
 - Low notes still seem quieter on small speakers, with or without the plate: they cannot give 55 Hz.
+
+## The anchor, set aside (25 Dec 2026)
+The idea: the circle orbits its square instead of crossing the whole field, so dragging the square moves its zone of pitch and pan. Owner: forget it for now, the plate
+and how it works are enough. With the plate, the same drag would also change two things at once. Not in the port.

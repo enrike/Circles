@@ -39,12 +39,10 @@ Guide: 917a28b (the guide commit this app is up to date with).
    owner does hear. To solve then: the sand (one picture for plates of several sizes) and the cost of tuning each copy.
    Afterwards he has to hear the four presets again: they were approved with the plate as it was.
 2. By ear: the levels of the sources, the default Reach (200) and Pluck's default Repeat (120 BPM).
-3. The anchor, on hold: the circle orbits its square instead of crossing the whole field, so dragging the square moves its zone of pitch and
-   pan. With the plate, the same drag would change two things at once.
-4. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
+3. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
-- First close, **one question at a time**: the plate (above), the anchor (in or out), and the points by ear. Write each answer in DECISIONS.
+- First close, **one question at a time**: the plate (above) and the points by ear. Write each answer in DECISIONS.
 - Then freeze `web/` as the reference (write the commit here) and prepare the prompt for a **new session** that does the port: guide §12 and `templates/` first, then DECISIONS
   ("Port notes"); on a branch, `web/` stays. Order: skeleton from the templates; engine, compared by measurements with the web's (same state, same output within a tolerance);
   interface with the common parts; sessions and the four presets; background image; MIDI last. Small builds that can be tried soon.
@@ -53,6 +51,7 @@ Guide: 917a28b (the guide commit this app is up to date with).
 - The guide session is `session_01UHj6KeN8Fkw14wf1H3qfT4` (guide §1). A new session of Circles sends it its id first of all.
 
 ## Offered, not asked for
+- The anchor, set aside by the owner (25 Dec 2026): the circle orbits its square instead of crossing the whole field. Do not bring it up again; see DECISIONS.
 - Klang pads that swap timbre when their circles meet, as FishTank's figures do.
 - A few loose grains all over the field, so that the colour map of the plate always shows whole.
 
