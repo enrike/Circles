@@ -469,3 +469,4 @@ stay at -5 dBFS and the limiter (-1 dBFS) never acts; 8 pads of Lines or synced 
 - What did change is Extreme: with the new plate its part over 2 kHz is -10 dB of the whole, with the plate of `main` -18 (the old one made the lows boom, 7 dB louder). Heard blind at the same loudness, the owner:
   the new one is more metallic, with more resonances; the old one darker; not clearly harsher.
 - **To compare two versions: the same passage, the same loudness, switching while it plays, without saying which is which.**
+- Extreme stays as it is (owner, 25 Dec 2026): the owner found the old plate "sweeter", so a sweeter Extreme was made (lower notes, less brightness, 4 dB less over 2 kHz) and heard blind against it, same loudness: the owner chose the one of now.

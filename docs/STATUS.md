@@ -42,7 +42,7 @@ Guide: 447abaf (the guide commit this app is up to date with).
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-1. Extreme with the new plate is brighter and more metallic than when it was approved (heard by the owner, 25 Dec 2026): leave it or darken it.
+Nothing by ear. The name of the app: the owner is thinking about it (Clinamen, Prise); do not rename until told.
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
 - First close, **one question at a time**: the points by ear (above). The plate and the presets are closed (25 Dec 2026). Write each answer in DECISIONS.
