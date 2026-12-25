@@ -320,4 +320,8 @@ scales snap as before, and in Pelog the line, the label and the sound agree. Wit
 ## Errors in red (Dec 2026)
 As in the guide (§3): a message about something that could not be done or found is red and stays 5 s, and a normal one does not cover it for 2.4 s.
 Here: audio or input that does not start, files and images that cannot be read, missing samples of a session, files that are not sessions of Circles, and
-no room in the browser for an image. "Nothing recorded", locked pads and the like stay grey. Normal messages keep the 3.2 s they had.
+no room in the browser for an image. "Nothing recorded", locked pads and the like stay grey.
+
+## Messages, swatch and guides as in the guide (Dec 2026)
+Found on reading the whole guide against the page. Messages: bottom right of the field, 2.4 s, bold (`Toast.h`); they were at the top in the middle, 3.2 s.
+The swatch of Background: 28 px. The guides go white on a dark field, by the colour and the image together (`fieldDark`): on a black field they could hardly be seen.
