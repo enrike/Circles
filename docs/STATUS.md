@@ -24,7 +24,7 @@ Guide: 447abaf (the guide commit this app is up to date with).
 - The plate (`plate-volume`, not merged): the sound goes in at the square and comes out at the circle. The owner notices the squares, and with Solo understands what each place does.
 - The levels of the six sources against each other: right, by ear (owner, 25 Dec 2026).
 - Size mixes a small plate and a large one, and does not retune them: as gradual as the other controls. Tried and approved by the owner (25 Dec 2026).
-- A ring when a circle changes note (Grid Scale or Harmonic): built, to be seen by the owner.
+- The note of a circle changes when it touches its line (Grid Scale or Harmonic; chosen by the owner, 25 Dec 2026), with a ring. Built, to be seen and heard by the owner.
 - Damp in PLATE, metal .. wood (`plate-volume`). Approved by the owner (25 Dec 2026).
 - Circles can be thrown, and the fast ones are easier to catch (`plate-volume`). Approved by the owner (25 Dec 2026).
 - Pluck and Klang: a thin ring where the circle was, while they still sound. Approved by the owner (24 Dec 2026).

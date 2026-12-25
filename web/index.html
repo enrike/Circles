@@ -479,8 +479,8 @@
         session and SETTINGS the Grid, unless it is off. <b>reset to default</b>, in SETTINGS, brings back the settings and the layout of the pads.</li>
     <li>Sessions save the settings, every pad and the names of their samples as JSON. Missing samples are listed and link by themselves
         when you load a file with that name.</li>
-    <li><b>Pitch Range</b> and <b>Grid</b> (Off / Cents / Scale / Harmonic, as in Lauki): what the pitch of every circle is
-        rounded to as it moves; Off = it glides. <b>Scale</b> has sixteen scales; the notes of <b>Pelog</b> are those of the gamelan, between our semitones.
+    <li><b>Pitch Range</b> and <b>Grid</b> (Off / Cents / Scale / Harmonic, as in Lauki): the notes a circle
+        takes as it moves; Off = it glides. In Scale and Harmonic it takes each note when it touches its line, with a ring, and keeps it until it touches another. <b>Scale</b> has sixteen scales; the notes of <b>Pelog</b> are those of the gamelan, between our semitones.
         <b>Background</b> (its colour), <b>Guides</b> (<kbd>G</kbd>) and
         <b>Pad animation</b> (pulses, playhead and the ring of a circle that changes note; off saves CPU).</li>
     <li><b>Image</b>: a picture of yours behind the field: a score, a graphic score, a map or a photo to play over. PNG, JPG or WebP, from the button or dropped on the window. <b>Amount</b> mixes it with the background
@@ -585,6 +585,32 @@ function quantisePitch (grid, scale, st, lo, hi, centsStep) {
   if (grid === GRID_HARMONIC) return snapToHarmonic(st, lo, hi);
   return st;
 }
+// The line of the grid (Scale or Harmonic) next to st: the highest one not above it (dir -1) or the lowest one not below it (dir 1). NaN if there is none.
+function gridLine (grid, scale, st, lo, hi, dir) {
+  let best = NaN;
+  if (grid === GRID_HARMONIC) {
+    const n = harmonicCount(lo, hi), f = Math.pow(2, (st - lo) / 12), h = dir < 0 ? Math.floor(f + 1e-9) : Math.ceil(f - 1e-9);
+    return h >= 1 && h <= n ? harmonicSemitones(lo, h) : NaN;
+  }
+  const N = SCALES[clampScale(scale)][2];
+  for (let oct = Math.floor(lo / 12), last = Math.floor(hi / 12 + 1e-9); oct <= last; oct++)
+    for (let k = 0; k < N.length; k++) {
+      const c = oct * 12 + N[k];
+      if (c >= lo - 1e-9 && c <= hi + 1e-9 && (c - st) * dir >= -1e-9 && !((c - best) * dir >= 0)) best = c;
+    }
+  return best;
+}
+// The pitch of a circle that travels: in Scale and Harmonic it takes a note when it touches its line, and keeps it (held) until it touches another one, so
+// what is seen and what is heard agree. Without a note yet, or after a jump (more than half the field, as when it wraps), the nearest one.
+function travelPitch (grid, scale, st, lo, hi, centsStep, held) {
+  const near = quantisePitch(grid, scale, st, lo, hi, centsStep);
+  if ((grid !== GRID_SCALE && grid !== GRID_HARMONIC) || held !== held || held === undefined) return near;
+  const down = gridLine(grid, scale, st, lo, hi, -1), up = gridLine(grid, scale, st, lo, hi, 1);
+  if (Math.abs(held - down) < 1e-4) return down;                     // 1e-4: the UI has it as a float
+  if (Math.abs(held - up) < 1e-4) return up;
+  const next = held < st ? down : up;                                // it has gone past its neighbours: the last line it crossed
+  return Math.abs(held - st) > (hi - lo) / 2 || next !== next ? near : next;
+}
 
 // The stage as a vibrating plate, for the engine (what each place excites) and the UI (the figures).
 // Modes of a square plate with free edges: cos(m pi x) cos(n pi y) +- cos(n pi x) cos(m pi y), pitch as m^2 + n^2.
@@ -619,7 +645,7 @@ function plateShapes (x, y, out, o) {
 const MAX_PADS = 32;
 const UNITS_H = 600;      // field height in units (the original's stage height)
 const HANDLE_K = 0.6;     // circle speed in units per second per unit of handle length (Speed 1x)
-const SNAP = 8;           // floats per pad in the snapshot: x, y, d, gain, phase, starts, sx, sy
+const SNAP = 9;           // floats per pad in the snapshot: x, y, d, gain, phase, starts, sx, sy, line
 
 // Sound sources: a sample, or SonicPen's four synthesis voices (its SonicEngine: same tables, strings and curves).
 const SRC_SAMPLE = 0, SRC_LINES = 1, SRC_SPECTRAL = 2, SRC_BREATH = 3, SRC_PLUCK = 4, SRC_KLANG = 5;      // from Pluck on: struck, and then they ring by themselves
@@ -999,7 +1025,7 @@ class Engine {
     for (let i = 0; i < MAX_PADS; i++)
       this.pads.push({ active:false, hx:.5, hy:.5, ha:0, hm:0, x:.5, y:.5, sx:1, sy:1, d:0, prox:0, pg:0, born:1, dying:false, next:null, hold:null, held:0, tx:0, ty:0,
                        sample:0, t0:0, t1:1, reverse:false, loopXfade:false, muted:false, vol:0.85, pos:-1, env:0, starts:0, gl:0, gr:0,
-                       src:0, note:57, tone:.15, glide:.35, bands:0, shimmer:.2, ringTime:.55, bright:.55, rate:2, partials:8, harmonic:0, decay:.5, attack:0, blows:0, sync:0, detune:0, dr:0, drTo:0, drWait:0, level:0 });
+                       src:0, note:57, tone:.15, glide:.35, bands:0, shimmer:.2, ringTime:.55, bright:.55, rate:2, partials:8, harmonic:0, decay:.5, attack:0, blows:0, sync:0, detune:0, dr:0, drTo:0, drWait:0, line:NaN, level:0 });
     this.gain = 0;                        // master start/stop fade (30 ms)
     this.fadeStep = 1 / (0.03 * sr);
     this.envStep = 1 / (0.008 * sr);      // 8 ms fade-in when a pad's sound (re)starts
@@ -1031,6 +1057,7 @@ class Engine {
     Object.assign(pd, f);
     if ((f.ha !== undefined || f.hm !== undefined) && f.sx === undefined) { pd.sx = 1; pd.sy = 1; }   // a new heading
     if ((f.sample !== undefined && f.sample !== oldSample) || (f.active && !wasActive)) this.restart(pd);
+    if (f.active && !wasActive) pd.line = NaN;                       // its first note, the nearest
     if (f.active && !wasActive) pd.born = this.playing ? 0 : 1;      // added while it plays: its circle grows from nothing
     if (pd.src !== oldSrc || pd.active !== wasActive) { this.synth.free(i); pd.env = 0; }
     if (f.reverse !== undefined) pd.env = Math.min(pd.env, 0.0);   // declick the turn
@@ -1084,6 +1111,8 @@ class Engine {
       h.x = x; h.y = y;
     }
     // Proximity in units of the field height: the circle's size is the pad's volume.
+    const p = this.p, lo = p.pitchMin, hi = Math.max(p.pitchMax, lo + 1);
+    for (const h of this.pads) h.line = h.active ? travelPitch(p.grid, p.scale, lo + (1 - h.y) * (hi - lo), lo, hi, p.centsStep, h.line) : h.dying ? h.line : NaN;
     const W = UNITS_H * this.aspect, H = UNITS_H, reach = Math.max(1, this.p.reach);
     for (const h of this.pads) if (h.born < 1) h.born = Math.min(1, h.born + dt / BIRTH);
     const grown = b => b * b * (3 - 2 * b);
@@ -1096,11 +1125,9 @@ class Engine {
       h.prox = h.muted ? 0 : h.d / reach;          // no circle, no sound
     }
   }
-  // The pitch of a pad in semitones: the height of its circle, rounded by the grid, and then its Detune, some cents that no grid takes back.
+  // The pitch of a pad in semitones: the height of its circle on the grid (`line`, taken in move), and then its Detune, some cents that no grid takes back.
   // dr, -1..1, is drawn at every blow or loop; the sources without them wander.
-  pitch (pd, lo, hi) {
-    const p = this.p; return quantisePitch(p.grid, p.scale, lo + (1 - pd.y) * (hi - lo), lo, hi, p.centsStep) + pd.dr * pd.detune / 100;
-  }
+  pitch (pd) { return pd.line + pd.dr * pd.detune / 100; }
   wander (pd, n) {                           // a new target every 0.3 to 1.2 s, reached slowly
     if ((pd.drWait -= n) <= 0) { pd.drTo = this.synth.rnd(); pd.drWait = (0.75 + 0.45 * this.synth.rnd()) * this.sr; }
     pd.dr += (pd.drTo - pd.dr) * (1 - Math.exp(-n / (0.15 * this.sr)));
@@ -1112,7 +1139,7 @@ class Engine {
     const on = this.playing && pd.active, prox = on ? pd.prox : 0, target = !struck ? prox : on && !pd.muted ? 1 : 0;
     if (target === 0 && pd.pg < 1e-5) { pd.pg = pd.level = 0; if (struck) y.free(k); return; }
     if (pd.detune > 0 && !struck) this.wander(pd, n);
-    let st = this.pitch(pd, lo, hi); const off = pd.dr * pd.detune / 100;        // from the circle, as with samples
+    let st = this.pitch(pd); const off = pd.dr * pd.detune / 100;        // from the circle, as with samples
     const th = Math.max(0, Math.min(1, pd.x)) * Math.PI / 2, tl = Math.cos(th) * pd.vol * 0.5, tr = Math.sin(th) * pd.vol * 0.5;
     if (pd.pg === 0) { pd.gl = tl; pd.gr = tr; }
     const L = this.plateOn ? this.padL : OL, R = this.plateOn ? this.padR : OR; if (this.plateOn) { L.fill(0); R.fill(0); }      // through the plate, each pad on its own
@@ -1125,7 +1152,7 @@ class Engine {
       if (struck) {
         const klang = pd.src === SRC_KLANG;
         if (y.trigger(k, klang ? pd.blows : pd.rate, prox, m, pd.sync ? this.clock + o : -1)) {
-          if (pd.detune > 0) { pd.dr = y.rnd(); st = this.pitch(pd, lo, hi); }
+          if (pd.detune > 0) { pd.dr = y.rnd(); st = this.pitch(pd); }
           if (klang) y.strike(k, pd, st, prox); else y.pluck(k, pd, st, prox);
           if (klang && pd.detune > 0) y.tune(k, pd, st);
           pd.starts++;
@@ -1165,8 +1192,8 @@ class Engine {
       const X = pd.loopXfade ? Math.min(Math.floor(0.005 * s.sr), Math.floor(span * 0.1)) : 0;
       if (pd.pos < a || pd.pos >= b) { pd.pos = pd.reverse ? b - 1 : a; pd.env = 0; }   // never outside its region
       // pitch from the circle's height (the grid, then Detune), pan from its x
-      let inc = Math.pow(2, this.pitch(pd, lo, hi) / 12) * s.sr / this.sr;
-      const again = () => { pd.dr = this.synth.rnd(); inc = Math.pow(2, this.pitch(pd, lo, hi) / 12) * s.sr / this.sr; };      // Detune: every loop, another pitch
+      let inc = Math.pow(2, this.pitch(pd) / 12) * s.sr / this.sr;
+      const again = () => { pd.dr = this.synth.rnd(); inc = Math.pow(2, this.pitch(pd) / 12) * s.sr / this.sr; };      // Detune: every loop, another pitch
       if (target === 0 && pd.pg < 1e-5) {                 // silent: only the playhead goes on, at the same speed
         pd.pg = 0;
         if (this.playing && pd.active) {
@@ -1334,6 +1361,7 @@ class CirclesProcessor extends AudioWorkletProcessor {
       for (let i = 0; i < MAX_PADS; i++) {
         const h = e.pads[i], o = i * SNAP;
         if (h.next) { const f = h.next; s[o] = f.x; s[o + 1] = f.y; s[o + 6] = f.sx; s[o + 7] = f.sy; s[o + 2] = s[o + 3] = s[o + 4] = 0; }
+        s[o + 8] = h.active ? h.line : NaN;
         if (!h.active) continue;
         s[o] = h.x; s[o + 1] = h.y; s[o + 2] = h.d; s[o + 3] = h.src === SRC_SAMPLE ? h.pg : h.level; s[o + 4] = h.src >= SRC_PLUCK ? e.beat(i) : e.phase(h); s[o + 5] = h.starts; s[o + 6] = h.sx; s[o + 7] = h.sy;
       }
@@ -1353,7 +1381,7 @@ registerProcessor('circles-engine', CirclesProcessor);
 <script>
 'use strict';
 const VERSION = '0.2.0';
-const MAX_PADS = 32, UNITS_H = 600, BOX = 24, SNAP = 8;
+const MAX_PADS = 32, UNITS_H = 600, BOX = 24, SNAP = 9;
 const CIRCLE_K = 0.6;                    // HANDLE_K of the engine
 const HANDLE_R0 = 20, HANDLE_MAX = 80;   // units: the handle's ring (speed 0) and its longest reach past it
 const COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#be123c', '#0891b2', '#65a30d', '#db2777'];
@@ -1645,9 +1673,9 @@ function onEngine (m) {
         if (p === sel && p.phase !== a[o + 4]) regionDirty = true;
         p.x = a[o]; p.y = a[o + 1]; p.d = a[o + 2]; p.pg = a[o + 3]; p.phase = a[o + 4]; needDraw = true;
       }
-      const blow = a[o + 5] !== p.starts;
-      if (blow) { if (p.starts && hasSound(p)) { p.flash = 1; p.ring = 1; p.hit = isStruck(p) ? pulseSize(p, a[o + 2] / st.settings.reach) : 1; } p.starts = a[o + 5]; needDraw = true; }
-      showNote(p, blow);
+      p.line = a[o + 8];
+      if (a[o + 5] !== p.starts) { if (p.starts && hasSound(p)) { p.flash = 1; p.ring = 1; p.hit = isStruck(p) ? pulseSize(p, a[o + 2] / st.settings.reach) : 1; } p.starts = a[o + 5]; needDraw = true; }
+      showNote(p);
       p.sx = a[o + 6]; p.sy = a[o + 7];
     }
     if (m.plate) sand.hear(m.plate); else sand.on = false;
@@ -1750,7 +1778,7 @@ function formatPan (pan) {
 // The circle sets the pitch (its y, rounded by the grid) and the pan (its x); the square only holds the handle.
 function soundingSemitones (p) {
   const lo = st.settings.pitchMin, hi = Math.max(st.settings.pitchMax, lo + 1);
-  return quantisePitch(st.settings.grid, st.settings.scale, lo + (1 - p.y) * (hi - lo), lo, hi, pitchStepCents());
+  return travelPitch(st.settings.grid, st.settings.scale, lo + (1 - p.y) * (hi - lo), lo, hi, pitchStepCents(), p.line);
 }
 const padNote = p => { if (!p.src) return ''; const m = p.note + soundingSemitones(p), n = Math.round(m), c = Math.round((m - n) * 100); return noteName(n) + (c ? (c > 0 ? ' +' : ' ') + c + ' ct' : '') + ' · '; };
 const padPan = p => Math.max(-1, Math.min(1, p.x * 2 - 1));
@@ -1997,14 +2025,16 @@ const isSounding = p => playing && hasSound(p) && !unheard(p) && p.pg > 0.002;
 // How loud a pad is, 0..1: its circle times its Vol. (the default Vol. = 1). Sets the size and the opacity of its pulse;
 // the root keeps the quiet ones visible.
 const pulseSize = (p, level) => Math.pow(Math.min(1, level * dbToGain(p.volDb) / dbToGain(DEFAULT_VOL_DB)), 0.7);
-// A circle that reaches another note of the Grid shows it: its centre fills for a moment and a ring opens from it, as strong as the pad sounds. Not with
-// Grid Off (the pitch slides) nor Cents (steps too small and too many). Pluck and Klang take the note at their next blow, and show it then.
-function showNote (p, blow) {
-  const grid = st.settings.grid, steps = grid === GRID_SCALE || grid === GRID_HARMONIC;
-  if (isStruck(p) && !blow && steps && playing) return;
-  const note = steps && playing ? soundingSemitones(p) : null, was = p.shown; p.shown = note;
-  if (note === null || was == null || Math.abs(note - was) < 1e-6 || !st.anim || !isSounding(p)) return;
-  p.turn = 1; p.turnBy = pulseSize(p, p.pg); needDraw = true;
+// A circle that touches the line of another note of the Grid shows it: its centre fills for a moment and a ring opens from it, as strong as the pad sounds.
+// Only on the line, not when the note changes for another reason (another scale, a jump). Not with Grid Off (the pitch slides) nor Cents (steps too small
+// and too many). Pluck and Klang show it on the line too, and play the note at their next blow.
+function showNote (p) {
+  const S = st.settings, steps = playing && p.line === p.line && (S.grid === GRID_SCALE || S.grid === GRID_HARMONIC), note = steps ? soundingSemitones(p) : null, was = p.shown;
+  p.shown = note;
+  if (note === null || was == null || Math.abs(note - was) < 1e-4 || !st.anim || unheard(p) || !hasSound(p)) return;
+  const lo = S.pitchMin, range = Math.max(S.pitchMax, lo + 1) - lo, level = isStruck(p) ? p.d / S.reach : p.pg;
+  if (level < 0.002 || Math.abs(lo + (1 - p.y) * range - note) > 0.02 * range) return;
+  p.turn = 1; p.turnBy = pulseSize(p, level); p.turnX = p.x; p.turnY = 1 - (note - lo) / range; needDraw = true;
 }
 function stepPulses (dt) {
   if (!st.anim) return;
@@ -2155,9 +2185,9 @@ function draw () {
     ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(cx, cy); ctx.stroke(); ctx.setLineDash([]);
     ctx.globalAlpha = 1;
     if (gesture && gesture.circle && gesture.held.some(h => h.p === p)) { ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, 13, 0, 2 * Math.PI); ctx.stroke(); ctx.lineWidth = 1; }     // held by hand
-    if (p.turn > 0) {                                  // another note: a ring opens from the centre, 1 -> 3.5 times (420 ms, as the pads' ring)
+    if (p.turn > 0) {                                  // another note: a ring opens where it touched the line, and stays there, 1 -> 3.5 times (420 ms, as the pads' ring)
       ctx.globalAlpha = Math.sqrt(p.turn) * (0.25 + 0.75 * p.turnBy);
-      ctx.beginPath(); ctx.arc(cx, cy, 7 * (1 + (1 + 1.5 * p.turnBy) * (1 - p.turn)), 0, 2 * Math.PI);
+      ctx.beginPath(); ctx.arc(p.turnX * W, p.turnY * H, 7 * (1 + (1 + 1.5 * p.turnBy) * (1 - p.turn)), 0, 2 * Math.PI);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = colorOf(p); ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1; ctx.globalAlpha = 1;      // white under it: it lies on a circle of its own colour
     }
     ctx.beginPath(); ctx.arc(cx, cy, hasSound(p) ? 7 : 4.5, 0, 2 * Math.PI);

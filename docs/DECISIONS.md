@@ -431,5 +431,13 @@ are narrow, so notes went in and out of them. **To judge a control: 5 px, still 
 With the Grid on, nothing showed when a circle reached another note. Now its centre fills with the colour of the pad and a ring opens from it (420 ms, as the ring of the pads), larger and stronger the louder the
 pad sounds. The size of the circle is not touched: it is the volume.
 - Only with Scale and Harmonic. Off slides, and the steps of Cents are too small and too many. Not when muted, left out by Solo or silent. Pad animation turns it off.
-- Pluck and Klang take a note at their blow, so the ring comes with the first blow on the new note.
-- Drawn by the UI from the engine's snapshot (`showNote`); the engine does not change. Not in Lauki, Slicer nor SpinDrum: to be proposed for the guide if the owner likes it.
+- It opens on the line of the note (see below) and stays there while the circle goes on, also for Pluck and Klang, which play it at their next blow; at first it waited for the blow, and pulsed in the middle of nowhere.
+- Drawn by the UI from the engine's snapshot (`showNote`). Not in Lauki, Slicer nor SpinDrum: to be proposed for the guide if the owner likes it.
+
+## The note changes on its line (25 Dec 2026, chosen by the owner)
+The owner saw the rings "in the middle of nowhere, or on dashed lines". They were right in time: the pitch was the nearest note, so it changed half way between two lines (Pentatonic 0 -> 2 at 1, 4 -> 7 at 5.5).
+Now a circle takes a note when it touches its line (the solid ones) and keeps it until it touches another (`travelPitch`, `gridLine`), as if the lines were strings: what is seen and what is heard agree.
+- Between two lines it plays the last one it touched, so the note depends on where it comes from. It turns back: the same note until the line below. Without a note yet (a new pad), or after a jump of more than
+  half the field (Wrap), the nearest one. Several lines in one step: the last.
+- Scale and Harmonic only; Off and Cents as before. The engine keeps it (`line`, once per block in `move`) and sends it in the snapshot (`SNAP` = 9), so that the UI shows the note that plays.
+- **Different from Lauki**, which has the same Grid with the nearest note: its pads do not travel. The presets play the same notes, each a little later than before.
