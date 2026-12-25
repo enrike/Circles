@@ -407,3 +407,11 @@ crimson. Muted pads, and the ones that Solo leaves out, stay at 15 %, so they st
 40 resonances at once, over 3.2 octaves. The slider now goes from 101 to 33 Hz (`PLATE_SIZES`, 0.35 .. 0.85 of the stored value): a tenth 1.9 dB, end to end 5.5 (it was 7.1); Lines and Breath, about half.
 - The four presets fit in it exactly, so they sound the same. The stored value and the engine do not change; a session saved outside the range opens at the nearest end.
 - Not taken: a third (87 .. 42 Hz; a tenth 1.5 dB), which would change Rhythm, Melody and Extreme.
+
+## Size, gentler: the low modes move, the high ones hardly (25 Dec 2026, chosen by the owner)
+Halving the range was not it: "it is not the range, it is how much it changes, like a wet/dry all the way to wet". All 40 resonances moved together, so after a small move none was where it had been and it was
+another plate. Now each mode moves by the power `1 / sqrt(q)` of what the lowest one moves (`PLATE_HOME`, `tune`; q = its pitch over the lowest): the body changes and the top stays. Six mixed pads, Amount 100 %:
+a tenth of Size 1.9 -> 1.0 dB (the squares moved a tenth, 2.0; Ring, 0.5), end to end 5.5 -> 2.8. The level stays within 0.5 dB.
+- With Size in the middle nothing changes. The presets change their timbre and not their level (0.3 dB at most): Melody 0.8 dB, Rhythm 1.2, Calm 1.4, Extreme 3.6. The owner knew it when choosing.
+- Tried: moving only one mode in two (a tenth 1.3), in three (0.6, but the ends sound the same) or in four (0.8).
+- The range stays at 101 .. 33 Hz.

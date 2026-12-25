@@ -830,6 +830,7 @@ class Synth {
 const RUB = 0.1;                                                     // the rub against the sound of the pad: more, and the note (and the Grid) is lost in noise
 const EVEN_HELD = 0.15, EVEN_STRUCK = 0.35, EVEN_UP = 0.06, EVEN_MAX = 4;      // seconds over which the two volumes are compared (a held note that meets a resonance: sooner); at most +12 dB
 const EAR_LEVEL = 0.6;                                               // mean weight of a mode in what a circle hears
+const PLATE_HOME = 220 * Math.pow(2, -1.6);      // Hz, the lowest mode with Size in the middle. Size moves that mode all the way and the higher ones less and less: moving them all alike, it hid every other control
 class Plate {
   constructor (sr) {
     const M = PLATE_MODES, F = () => new Float32Array(M), P = () => new Float32Array(MAX_PADS), A = () => new Float32Array(MAX_PADS * M), B = () => new Float32Array(MAX_BLOCK);
@@ -856,7 +857,7 @@ class Plate {
     const T = 0.08 * Math.pow(100, ring);                            // seconds to fall 60 dB: 0.08 .. 8; the high modes, sooner
     const D = 2 * damp - 1, dies = D * (D < 0 ? 0.4 : 1), dark = D * (D < 0 ? 0.7 : 0.9);      // Damp, as powers of the pitch of each mode: the high ones ring longer and louder (metal) .. shorter and softer (wood); the lowest one stays
     for (let m = 0; m < PLATE_MODES; m++) {
-      const q = PLATE[m][3], f = this.base * q, w = 2 * Math.PI * f / this.sr;
+      const q = PLATE[m][3], f = PLATE_HOME * Math.pow(this.base / PLATE_HOME, 1 / Math.sqrt(q)) * q, w = 2 * Math.PI * f / this.sr;
       const k = f < this.sr * 0.42 ? Math.pow(0.001, 1 / (T / ((1 + 0.12 * Math.sqrt(q)) * Math.pow(q, dies)) * this.sr)) : 0;
       this.c[m] = k * Math.cos(w); this.s[m] = k * Math.sin(w);
       this.g[m] = k ? PLATE_LEVEL * Math.pow(1 - k, 0.6) * Math.pow(q, -dark) : 0;        // between even tones (1) and even strikes (0) whatever the ring
