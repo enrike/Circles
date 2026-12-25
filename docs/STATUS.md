@@ -6,7 +6,6 @@ The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it
 Guide: dad4524 (the guide commit this app is up to date with).
 
 ## Branches
-- `error-toasts`: from the guide: messages (place, time, errors in red), guides in white on a dark field, swatch 28 px; not merged yet.
 - `tests`: the test scripts (`tests/`, see its README), not in `main`.
 - `session-presets`: the four presets, merged on 24 Dec 2026; it can be deleted.
 - `main`: the main branch (owner, 24 Dec 2026), as in the other apps. Changes reach it by pull request from `plate`, when the owner says so.
@@ -24,6 +23,7 @@ Guide: dad4524 (the guide commit this app is up to date with).
 - Pluck and Klang: a thin ring where the circle was, while they still sound. Approved by the owner (24 Dec 2026).
 - Background image behind the field (SETTINGS, Image): in the guide. Approved by the owner (24 Dec 2026).
 - Sliders pixel by pixel and seven more scales (Pelog with its real tuning), from the guide.
+- Messages as in the guide (bottom right, 2.4 s; errors in red, 5 s) and guides in white on a dark field.
 - Per pad: Detune (random pitch), a shape that tells its sound, its colour in the PAD card. PLATE has a Sand switch. Detune heard and approved by the owner (24 Dec 2026).
 
 - PAD and SOUND SOURCE act on the selected pads, or on all (badge ALL PADS in amber) when none is selected; Vol. of several pads keeps the mix.
