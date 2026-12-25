@@ -17,3 +17,4 @@ A copy of the working scripts (25 Dec 2026), kept so that they are not lost. The
   `gridmsg.js <page>` the grid reaches the engine (Play, Stop, presets, reload).
 - `tw.js` throwing and catching circles. By hand: `psq.js <1-4>` how much a preset changes when its squares move; `uneven.js <source> <amount>` one pad, neighbouring places.
 - `so.js` Solo.
+- `dm.js [an older page]` Damp; with a page from before it, that the middle is the same.
