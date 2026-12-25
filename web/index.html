@@ -221,6 +221,7 @@
         <div class="row"><label class="wide" title="Silence the pad (its circle keeps moving). Also in the right-click menu">Mute</label><div class="seg" id="muteSeg" style="--on:#475569"></div></div>
         <div class="row"><label class="wide" title="The pad and its circle cannot be moved by hand. Also in the right-click menu">Lock</label><div class="seg" id="lockSeg" style="--on:var(--rose)"></div></div>
         </div>
+        <div class="row"><label class="wide" title="Only the selected pads are heard; the other circles go on moving and still set their volume. Not saved in the sessions">Solo</label><div class="seg" id="soloSeg" style="--on:var(--blue)"></div></div>
       </div>
     </div>
     <!-- ======================== SOUND SOURCE (SonicPen's, per pad) ======================== -->
@@ -388,6 +389,8 @@
         Changes in the PAD and SOUND SOURCE cards apply to every selected pad; selected pads move together.</li>
     <li><b>Vol.</b> −60 to +6 dB, then scaled by its circle. <b>Mute</b> silences the pad while its circle goes on.
         <b>Lock</b>: neither the square nor its circle can be moved by hand (the circle still travels).</li>
+    <li><b>Solo</b>: only the selected pads are heard; select another and you hear that one. The other circles go on moving and still set its volume, so it sounds as it
+        does among the rest: to find out what each pad does, or where its square sounds best. With none selected, all are heard. Loading a session turns it off.</li>
     <li>The PAD card changes the selected pads; with none selected, all of them: as in SOUND SOURCE, its label lights up in amber: ALL PADS. With more than
         one pad, Vol. shows the loudest and moves them all together, keeping the differences (double-click: all to −1.4 dB), and a switch with neither
         side lit means that some are on and some off.</li>
@@ -1385,7 +1388,7 @@ const $ = id => document.getElementById(id);
 
 // ---------------------------------------------------------------- state
 const st = {
-  settings: { ...DEFAULTS }, image: null, vol: 0.8, bounce: false, freeze: false, guides: true, panel: true, anim: true, sand: true,
+  settings: { ...DEFAULTS }, image: null, vol: 0.8, bounce: false, freeze: false, solo: false, guides: true, panel: true, anim: true, sand: true,
   sessions: [], session: -1,
   open: { smp: false, sess: false, set: true },     // the cards that fold; kept in the browser, not in the sessions
 };
@@ -1496,10 +1499,17 @@ function createPad (props) {
 }
 function pushPad (p, all) {
   const f = all ? { active: true, held: 0, hx: p.hx, hy: p.hy, ha: p.ha, hm: p.hm, x: p.x, y: p.y, sx: p.sx, sy: p.sy, sample: p.sampleId, t0: p.t0, t1: p.t1,
-                    reverse: p.reverse, loopXfade: p.loopXfade, muted: p.muted, vol: dbToGain(p.volDb), src: p.src, ...synthOf(p) } : {};
+                    reverse: p.reverse, loopXfade: p.loopXfade, muted: p.off = unheard(p), vol: dbToGain(p.volDb), src: p.src, ...synthOf(p) } : {};
   post({ type: 'pad', i: p.slot, f });
 }
-function padField (p, f) { Object.assign(p, f); post({ type: 'pad', i: p.slot, f: engineFields(f) }); dirty = true; }
+function padField (p, f) {
+  Object.assign(p, f); const o = engineFields(f); if ('muted' in o) o.muted = p.off = unheard(p);
+  post({ type: 'pad', i: p.slot, f: o }); dirty = true;
+}
+// Solo: only the selected pads are heard, whichever they are now. The engine knows nothing of it, the others are muted there (off: what it was told);
+// their circles go on and still count for the volume of the ones that are heard. Their own Mute does not change, and Solo is not saved.
+function unheard (p) { return p.muted || (st.solo && !p.selected && pads.some(q => q.selected)); }
+function syncSolo () { for (const p of pads) if (unheard(p) !== p.off) post({ type: 'pad', i: p.slot, f: { muted: p.off = unheard(p) } }); }
 function engineFields (f) {
   const o = {};
   for (const k in f) {
@@ -1975,7 +1985,7 @@ function drawIcon (src, x, y, colour, size = 1) {
 }
 // While a pad sounds, something leaves its square: each source its own way, as strong as the pad sounds.
 // Pluck and Klang have no entry here: they ring at every blow (p.ring), a square and two circles. p.beat: 0..1, advanced by stepPulses.
-const isSounding = p => playing && hasSound(p) && !p.muted && p.pg > 0.002;
+const isSounding = p => playing && hasSound(p) && !unheard(p) && p.pg > 0.002;
 // How loud a pad is, 0..1: its circle times its Vol. (the default Vol. = 1). Sets the size and the opacity of its pulse;
 // the root keeps the quiet ones visible.
 const pulseSize = (p, level) => Math.pow(Math.min(1, level * dbToGain(p.volDb) / dbToGain(DEFAULT_VOL_DB)), 0.7);
@@ -2111,7 +2121,7 @@ function draw () {
   // circles: their size is the pad's volume
   for (const p of pads) {
     const r = Math.max(1, p.d / 2) * u;
-    const audible = !p.muted && hasSound(p);
+    const audible = !unheard(p) && hasSound(p);
     ctx.fillStyle = audible ? colorOf(p) : 'rgba(148,163,184,.5)';
     ctx.globalAlpha = audible ? 0.18 + 0.32 * Math.min(1, p.pg * (playing ? 1 : 0) + (playing ? 0 : 0.6)) : 0.25;
     ctx.beginPath(); ctx.arc(p.x * W, p.y * H, r, 0, 2 * Math.PI); ctx.fill();
@@ -2130,8 +2140,8 @@ function draw () {
     if (gesture && gesture.circle && gesture.held.some(h => h.p === p)) { ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, 13, 0, 2 * Math.PI); ctx.stroke(); ctx.lineWidth = 1; }     // held by hand
     ctx.beginPath(); ctx.arc(cx, cy, hasSound(p) ? 7 : 4.5, 0, 2 * Math.PI);
     if (hasSound(p)) { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fill(); }
-    ctx.globalAlpha = p.muted ? .4 : 1; ctx.stroke();
-    if (hasSound(p)) drawIcon(p.src, cx, cy, p.muted ? '#94a3b8' : colorOf(p), 0.62);
+    ctx.globalAlpha = unheard(p) ? .4 : 1; ctx.stroke();
+    if (hasSound(p)) drawIcon(p.src, cx, cy, unheard(p) ? '#94a3b8' : colorOf(p), 0.62);
     ctx.globalAlpha = 1;
     if (p.selected) {                                  // the same mark as its square, round
       const m = (hasSound(p) ? 7 : 4.5) + 3;
@@ -2158,17 +2168,17 @@ function draw () {
     ctx.fillStyle = '#fff'; ctx.fill(shape.path);
     if (hasSound(p)) {
       ctx.fillStyle = col;
-      ctx.globalAlpha = p.muted ? 0.15 : 0.35; ctx.fill(shape.path);
+      ctx.globalAlpha = unheard(p) ? 0.15 : 0.35; ctx.fill(shape.path);
       ctx.globalAlpha = 1;
       if (p.flash > 0) { ctx.fillStyle = '#fff'; ctx.globalAlpha = p.flash * 0.7 * (isStruck(p) ? p.hit : 1); ctx.fill(shape.path); ctx.globalAlpha = 1; }
-      if (!p.src) { ctx.fillStyle = p.muted ? '#94a3b8' : '#0f172a'; ctx.fill(shape.marks); }
+      if (!p.src) { ctx.fillStyle = unheard(p) ? '#94a3b8' : '#0f172a'; ctx.fill(shape.marks); }
       if (st.anim && playing && !p.src) {                              // red playhead: it moves also while the pad is silent
         ctx.fillStyle = '#ef4444'; ctx.fillRect(Math.round(p.phase * (b - 1)) - b / 2, -b / 2, 1.5, b);
       }
     }
     // border: green while it sounds, dashed when it has no sample
     ctx.lineWidth = 1;
-    ctx.strokeStyle = sounding ? '#059669' : p.muted ? '#94a3b8' : '#1f242d';
+    ctx.strokeStyle = sounding ? '#059669' : unheard(p) ? '#94a3b8' : '#1f242d';
     if (!hasSound(p)) { ctx.setLineDash([3, 2]); ctx.strokeStyle = '#94a3b8'; }
     if (p.src === 3) { ctx.fillStyle = ctx.strokeStyle; ctx.fill(shape.marks); } else ctx.stroke(shape.path);
     ctx.restore(); ctx.setLineDash([]); ctx.lineWidth = 1;
@@ -2177,14 +2187,14 @@ function draw () {
       ctx.strokeStyle = '#2563eb'; ctx.strokeRect(x0 - f, y0 - f, b + 2 * f, b + 2 * f);
       ctx.strokeStyle = '#fff'; ctx.strokeRect(x0 - f + 1, y0 - f + 1, b + 2 * f - 2, b + 2 * f - 2);
     }
-    ctx.fillStyle = p.muted || !hasSound(p) ? '#94a3b8' : '#0f172a';
+    ctx.fillStyle = unheard(p) || !hasSound(p) ? '#94a3b8' : '#0f172a';
     // the number, and under it the icon of its sound source
     ctx.font = 'bold ' + (hasSound(p) ? 9 : 10) + 'px ' + mono;
     ctx.fillText(String(padNum(p)), x + .5, p.src === 5 ? y + .5 : hasSound(p) ? y - 5.5 : y + 1);
-    if (p.src && p.src !== 5) drawIcon(p.src, x + .5, y + 5, p.muted ? '#94a3b8' : '#0f172a');      // a Sample shows its wave, and a Klang pad is its own figure
+    if (p.src && p.src !== 5) drawIcon(p.src, x + .5, y + 5, unheard(p) ? '#94a3b8' : '#0f172a');      // a Sample shows its wave, and a Klang pad is its own figure
     if (p.locked) { ctx.fillStyle = '#64748b'; if (isStruck(p)) ctx.fillRect(cx + 7, cy - 5, 4, 4); else ctx.fillRect(x0 + b - 6, y0 + 2, 4, 4); }       // lock mark
     if (p.muted) { ctx.strokeStyle = '#94a3b8'; const m = isStruck(p) ? 7 : 9; ctx.beginPath(); ctx.moveTo(cx - m, cy + m); ctx.lineTo(cx + m, cy - m); ctx.stroke(); }
-    if (st.anim && playing && isStruck(p) && !p.muted && p.phase >= 0) {      // Repeat: a dot goes round once per blow, at the top when it strikes
+    if (st.anim && playing && isStruck(p) && !unheard(p) && p.phase >= 0) {      // Repeat: a dot goes round once per blow, at the top when it strikes
       const a = p.phase * 2 * Math.PI - Math.PI / 2, ro = p.src === 5 ? shape.reach + 4 : 20, ox = cx + Math.cos(a) * ro, oy = cy + Math.sin(a) * ro;
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ox, oy, 3, 0, 2 * Math.PI); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(ox, oy, 2.1, 0, 2 * Math.PI); ctx.fill();
     }
@@ -2537,7 +2547,7 @@ function refresh () {
 const primary = () => { const p = getPad(primaryId); return p && p.selected ? p : selectedPads()[0] || null; };
 const targets = () => selectedPads();
 function refreshPanel () {
-  needDraw = true;
+  needDraw = true; syncSolo();
   const p = primary(), sel = targets(), list = sourcePads(), many = list.length > 1;
   $('padCard').classList.toggle('disabled', !list.length);
   $('padCard').classList.toggle('all', many && list.length === pads.length);
@@ -2553,6 +2563,7 @@ function refreshPanel () {
   if (one && playing && one.sampleId && !one.muted && !one.src) tags.push(['LOOPING', 'ok']);
   if (one && one.reverse && !one.src) tags.push(['REVERSE', 'info']);
   if (one && one.muted) tags.push(['MUTED', 'warn']);
+  else if (one && st.solo && one.selected) tags.push(['SOLO', 'info']);
   if (one && one.locked) tags.push(['LOCKED', '']);
   $('padTags').innerHTML = tags.map(([t, c]) => `<span class="badge ${c}">${t}</span>`).join('');
   // sample menu: the primary pad's sample; none selected: the one every pad has, or none, so that any choice applies
@@ -2917,6 +2928,10 @@ controls.push(() => { $('bgSwatch').firstChild.style.background = st.settings.ba
 function setGuides (v) { st.guides = v; refresh(); dirty = true; toast(v ? 'Pitch grid, ruler and labels shown' : 'Pitch grid, ruler and labels hidden'); }
 $('guidesBtn').onclick = () => setGuides(!st.guides);
 controls.push(() => { $('guidesBtn').textContent = st.guides ? 'Hide Guides (G)' : 'Show Guides (G)'; $('guidesBtn').classList.toggle('active', !st.guides); });
+seg($('soloSeg'), [['OFF', false], ['ON', true]], () => st.solo, v => {
+  if (v && !st.solo) toast(pads.some(p => p.selected) ? 'Solo: only the selected pads are heard' : 'Solo: select a pad to hear it alone');
+  st.solo = v; refreshPanel();
+});
 seg($('sandSeg'), [['OFF', false], ['ON', true]], () => st.sand, v => { st.sand = v; dirty = needDraw = true; });
 seg($('animSeg'), [['OFF', false], ['ON', true]], () => st.anim, v => { st.anim = v; dirty = true; });
 
@@ -3127,7 +3142,7 @@ function applySession (d, quiet, preset) {
   const keeps = !('samples' in d);                          // a preset carries no samples nor image: the user's stay
   if (!keeps || d.image) setImage(d.image || null);
   if (typeof d.vol === 'number') st.vol = d.vol;
-  st.bounce = !!d.bounce; st.freeze = !!d.freeze;
+  st.bounce = !!d.bounce; st.freeze = !!d.freeze; st.solo = false;
   const missing = new Set();
   if (Array.isArray(d.pads)) {
     pads.forEach(p => post({ type: 'pad', i: p.slot, f: { active: false } }));
@@ -3193,7 +3208,7 @@ async function importSessions (files) {
 }
 confirmButton($('sessNew'), () => {             // Lauki: empty pads and default settings; the library stays
   setImage(null);
-  st.settings = { ...DEFAULTS }; st.bounce = false; st.freeze = false;
+  st.settings = { ...DEFAULTS }; st.bounce = false; st.freeze = false; st.solo = false;
   pads.forEach(p => post({ type: 'pad', i: p.slot, f: { active: false } })); pads = []; nextPadId = 1;
   for (let k = 0; k < 8; k++) { const [hx, hy] = clusterPos(k, view.aspect); createPad({ hx, hy, x: hx, y: hy, ...startHandle(hx, hy, view.aspect), src: 1, note: START_NOTES[k] }); }
   lastSound = { src: 1, ...SYNTH_DEFAULTS };
@@ -3202,7 +3217,7 @@ confirmButton($('sessNew'), () => {             // Lauki: empty pads and default
 });
 confirmButton($('sessReset'), () => {           // parameters, settings and pad layout back; sounds and samples stay
   setImage(null);
-  st.settings = { ...DEFAULTS }; st.bounce = false; st.freeze = false;
+  st.settings = { ...DEFAULTS }; st.bounce = false; st.freeze = false; st.solo = false;
   pads.forEach((p, k) => { const [hx, hy] = clusterPos(k, view.aspect); padField(p, { hx, hy, x: hx, y: hy, sx: 1, sy: 1, ...startHandle(hx, hy, view.aspect), volDb: DEFAULT_VOL_DB, reverse: false, loopXfade: false, muted: false }); p.locked = false; });
   refresh(); pushAll(); if (!ac) localProximity(); toast('Settings and pad layout back to default');
 });

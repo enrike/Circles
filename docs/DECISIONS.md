@@ -374,3 +374,10 @@ A circle let go while the hand moves goes on in that direction, the faster the h
 - Selected circles are thrown together, all the same way. Lock, Freeze, Bounce and Speed as always. A drag cut from outside (Esc, Help, the window losing focus) throws nothing.
 - UI only: the engine only gets the new handle.
 - **Catching**: the area to take a circle was 16 px around its centre. It grows with its speed, 0.3 s of its way more, up to 40 px. Squares and handles still come first.
+
+## Solo (25 Dec 2026, asked for by the owner)
+"At least two always sound": with one circle alone there is no volume, so a pad could not be judged by itself. A switch Solo in the PAD card, on a line of its own: only the selected pads are heard.
+- It follows the selection: a click on another square or circle, and that one is heard. With none selected, all. Not a state of each pad: that would be a second Mute to look after.
+- The other circles go on and count for the volume, so the pad sounds as it does among the rest. Mute wins over Solo and does not change. The pads that are not heard are drawn in grey, without the stroke of Mute.
+- UI only: to the engine they are muted (`unheard`, `syncSolo`). What rings in their plate dies by itself.
+- Not saved; a session, a preset, `new session` and `reset to default` turn it off, or only their first pad would be heard. No key. No other app has a Solo: to be proposed for the guide.

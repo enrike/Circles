@@ -18,7 +18,7 @@ Guide: 447abaf (the guide commit this app is up to date with).
 ## What it is now (branch `plate`)
 - Circle: pan (x), pitch (y), volume (how close another circle is). Square: where the sound goes into the plate; it comes out at the circle. Handle: the circle's direction and speed.
   A circle can also be dragged by its centre while it travels (C + drag when a square covers it).
-- Sources per pad: Sample, Lines, Spectral, Breath, Pluck, Klang (from FishTank; heard and approved by the owner, 24 Dec 2026). Panel: PAD (Vol., Mute, Lock), SOUND SOURCE with the controls of each source,
+- Sources per pad: Sample, Lines, Spectral, Breath, Pluck, Klang (from FishTank; heard and approved by the owner, 24 Dec 2026). Panel: PAD (Vol., Mute, Lock, Solo), SOUND SOURCE with the controls of each source,
   PAD CONTROL, MOTION, PLATE, SAMPLING, SESSIONS, SETTINGS (these three fold).
 - Four presets in the Session menu (Calm, Rhythm, Melody, Extreme), also in `presets/`. Heard and approved by the owner (24 Dec 2026).
 - Circles can be thrown, and the fast ones are easier to catch (`plate-volume`). Approved by the owner (25 Dec 2026).
@@ -39,7 +39,7 @@ Guide: 447abaf (the guide commit this app is up to date with).
    **The owner on the presets** (25 Dec 2026): hard to understand; between some places of the squares hardly any difference, between others a lot; and hard to judge, because at least two pads always
    sound. Measured: moving one square changes the whole preset 0.5 dB (Calm), 1.0 (Rhythm), 0.8 (Melody); at Amount 100 %, 1.9 to 2.5. Their Amounts are low (30 to 40 %; Extreme 85 %).
    One pad alone (Lines, Amount 100 %), two places a tenth of the field apart: from under 2 dB to over 11. So the plate is uneven, and the ear cannot guess what a place will do.
-   Offered, **not agreed**: Solo (hear one pad, the other circles still set its volume); then more Amount in the presets, or the place setting Size and Ring, which changes evenly.
+   Solo is built for this (DECISIONS, "Solo"), to be tried by the owner. Then, **not agreed**: more Amount in the presets, or the place setting Size and Ring, which changes evenly.
    Levels against `main`: Extreme 8 dB quieter, Rhythm 2, the others the same.
 2. By ear: the levels of the sources, the default Reach (200) and Pluck's default Repeat (120 BPM).
 3. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.

@@ -32,6 +32,7 @@ listen. Nothing else is needed, not even a connection. It is tested in Chromium;
 - **Rhythm and chaos.** Pluck and Klang can repeat at a tempo of their own, in BPM, and *Sync* makes the pads that have it on count together. *Detune*
   moves the pitch of any pad at random, up to a semitone, also away from the notes of a scale.
 - **One pad, several or all.** The cards of the panel act on the selected pads, or on all of them when none is selected; their label says which.
+  *Solo* lets you hear only the selected pads while the other circles go on.
 - **Pitch Grid.** Off, Cents, Scale or Harmonic, as in Slicer and Lauki: what the pitch of every circle is rounded to as it moves.
 - **Background image.** Put a picture of yours behind the field and play over it: a score, a graphic score, a map, a photo... Load it in SETTINGS or drop it on
   the window; *Amount* mixes it with the background colour. It is only to be seen: it does not change the sound.
