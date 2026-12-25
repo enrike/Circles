@@ -2170,7 +2170,7 @@ function draw () {
     ctx.fillStyle = '#fff'; ctx.fill(shape.path);
     if (hasSound(p)) {
       ctx.fillStyle = col;
-      ctx.globalAlpha = unheard(p) ? 0.15 : 0.35; ctx.fill(shape.path);
+      ctx.globalAlpha = unheard(p) ? 0.15 : 0.65; ctx.fill(shape.path);
       ctx.globalAlpha = 1;
       if (p.flash > 0) { ctx.fillStyle = '#fff'; ctx.globalAlpha = p.flash * 0.7 * (isStruck(p) ? p.hit : 1); ctx.fill(shape.path); ctx.globalAlpha = 1; }
       if (!p.src) { ctx.fillStyle = unheard(p) ? '#94a3b8' : '#0f172a'; ctx.fill(shape.marks); }
