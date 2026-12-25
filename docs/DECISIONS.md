@@ -389,3 +389,11 @@ In a preset the owner hardly heard some places of the squares, and others a lot.
 40 %; at 70 %, 1.6 to 1.9. One pad alone (Lines, Amount 100 %), two places a tenth of the field apart: from under 2 dB to over 11, so the plate is uneven. Offered: Amount 70 % in the three. Owner: leave them.
 - Known, and left too: against the plate they were made with, Extreme is 8 dB quieter (the plate no longer makes it louder) and Rhythm 2; the others the same. So Extreme is no longer the loudest.
 - In reserve, not agreed: the place of the square setting Size and Ring of its copy of the plate, which would change evenly.
+
+## Damp: what the plate is made of (25 Dec 2026, asked for by the owner to hear it)
+The owner wondered whether the plate needs something more, "like decay". Ring already is the decay; what was fixed is how much sooner the high resonances die than the low ones. A slider Damp after Ring:
+metal to the left, wood to the right. In the middle (default) it is exactly the plate there was, so sessions without the key `plateDamp`, and the presets, sound as before (checked: no difference at all).
+- Two powers of the pitch of each mode (`tune`): how soon it dies (`dies`, -0.4 .. 1) and how loud it is driven (`dark`, -0.7 .. 0.9). The lowest mode does not change. The highest one rings 2 s, 0.45 or 0.01
+  with Ring in the middle.
+- Tried first, only the time: from end to end it changed 0.6 to 1.4 dB with six pads, because the plate drives short modes harder to keep them even. With the loudness too: Lines 3.1 dB at Amount 50 %, 4.0 at
+  100 %; Breath 2.2 and 4.0; Pluck 4.8 and 11; mixed 2.0 and 3.8. The level changes at most 1.6 dB (Pluck), 0.5 in the held ones.

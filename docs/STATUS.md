@@ -37,8 +37,7 @@ Guide: 447abaf (the guide commit this app is up to date with).
 ## Waiting for the owner
 1. By ear: the default Reach (200) and Pluck's default Repeat (120 BPM).
 2. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
-3. Offered, no answer yet: **Damp** in PLATE, how much sooner the high resonances die than the low ones (metal .. wood). Now it is fixed (`1 + 0.12 * sqrt(q)` in `tune`). The owner
-   was wondering whether the plate needs something more, "like decay": Ring already is the decay.
+3. **Damp** in PLATE, metal .. wood (DECISIONS, "Damp"): built on `plate-volume`, to be heard by the owner.
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
 - First close, **one question at a time**: the points by ear (above). The plate and the presets are closed (25 Dec 2026). Write each answer in DECISIONS.
