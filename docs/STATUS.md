@@ -3,9 +3,10 @@
 Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `docs/DECISIONS.md` (the why of everything), then this.
 The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it to others: keep them up to date. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
 
-Guide: 3ed4656 (the guide commit this app is up to date with).
+Guide: 83406f6 (the guide commit this app is up to date with).
 
 ## Branches
+- `tests`: the test scripts (`tests/`, see its README), not in `main`.
 - `session-presets`: the four presets, merged on 24 Dec 2026; it can be deleted.
 - `main`: the main branch (owner, 24 Dec 2026), as in the other apps. Changes reach it by pull request from `plate`, when the owner says so.
 - `plate`: where work goes on.
@@ -18,9 +19,10 @@ Guide: 3ed4656 (the guide commit this app is up to date with).
   A circle can also be dragged by its centre while it travels (C + drag when a square covers it).
 - Sources per pad: Sample, Lines, Spectral, Breath, Pluck, Klang (from FishTank; heard and approved by the owner, 24 Dec 2026). Panel: PAD (Vol., Mute, Lock), SOUND SOURCE with the controls of each source,
   PAD CONTROL, MOTION, PLATE, SAMPLING, SESSIONS, SETTINGS (these three fold).
-- Four presets in the Session menu (Calm, Rhythm, Melody, Extreme), also in `presets/`.
-- Pluck and Klang: a thin ring where the circle was, while they still sound.
-- Background image behind the field (SETTINGS, Image): in the guide, and the other apps were told (24 Dec 2026).
+- Four presets in the Session menu (Calm, Rhythm, Melody, Extreme), also in `presets/`. Heard and approved by the owner (24 Dec 2026).
+- Pluck and Klang: a thin ring where the circle was, while they still sound. Approved by the owner (24 Dec 2026).
+- Background image behind the field (SETTINGS, Image): in the guide. Approved by the owner (24 Dec 2026).
+- Sliders pixel by pixel and seven more scales (Pelog with its real tuning), from the guide.
 - Per pad: Detune (random pitch), a shape that tells its sound, its colour in the PAD card. PLATE has a Sand switch. Detune heard and approved by the owner (24 Dec 2026).
 
 - PAD and SOUND SOURCE act on the selected pads, or on all (badge ALL PADS in amber) when none is selected; Vol. of several pads keeps the mix.
