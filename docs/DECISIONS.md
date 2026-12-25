@@ -467,6 +467,7 @@ It is what Sync is for (checked: with it on, the pad comes back on the common be
 ## No pad is selected when a session opens (25 Dec 2026, asked by the owner)
 Nor when the app opens, after a preset or after New session: before, pad 1 was. The PAD and SOUND SOURCE cards then act on every pad (amber ALL PADS) until one is chosen, and Region waits for one.
 - **Different from Lauki**, which opens with a pad selected: there the panel needs one; here "none" already means "all".
+- Region needs a selected pad, and with none it was only grey: the owner thought it was broken. Now it says **"Select a pad"** in place of the waveform (25 Dec 2026).
 
 ## The output limiter, by ear (25 Dec 2026)
 The owner: it does not pump; "perhaps a bit harsher, hard to know, since the change of volume changes how it is perceived". Measured: with Melody and Extreme at full Vol., Reach 400 and Amount 70 % or more, the peaks

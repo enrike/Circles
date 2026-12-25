@@ -160,7 +160,7 @@
   .grid2 .btn { width:100%; padding:0 4px }
   /* PAD, SOUND SOURCE and PAD CONTROL when they change every pad: it must be seen before touching anything */
   #padCard.all #padSource, #srcCard.all #srcFor, #ctlCard.all #ctlFor { color:#fff; background:var(--amber); border-color:var(--amber); font-size:11px; padding:0 9px }
-  .card.disabled .needpad { opacity:.45; pointer-events:none }
+  .card.disabled .needpad { pointer-events:none } .card.disabled .needpad .row, .card.disabled .needpad .scale3 { opacity:.45 }
   #menu, #menu .sub { position:absolute; display:none; z-index:5; background:#fff; border:1px solid var(--border); border-radius:4px;
           box-shadow:0 6px 20px rgba(15,23,42,.15); padding:4px 0; font-size:12px; color:var(--dark); white-space:nowrap }
   #menu { min-width:170px }
@@ -418,7 +418,7 @@
         It changes the selected pads; with none selected (click on the empty field), it changes all of them (only Region needs a selected pad):
         its label lights up in amber: ALL PADS.</li>
     <li><b>Sample</b>: choose one in the menu, or <b>Load Sample(s)</b> to add your own; <b>delete</b> takes the one shown out of the library, <b>delete all</b> empties it.
-        <b>Region</b> is the part that loops: drag its handles or the band; a click outside the band brings the nearest edge there;
+        <b>Region</b> is the part that loops, of the selected pad (with none selected it says so: each pad has its own): drag its handles or the band; a click outside the band brings the nearest edge there;
         <b>Full</b> or a double-click resets it. <b>Reverse</b> plays it backwards.
         <b>Loop crossfade</b> smooths the point where it repeats (5 ms).</li>
     <li>You can also drop audio files on the window. On a pad, the first file goes to that pad (or to the selection it is part of), whatever its source, and the pad
@@ -2775,6 +2775,11 @@ function drawRegion () {
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.fillStyle = '#f1f5f9'; g.fillRect(0, 0, W, H);
   const p = primary(), s = p && getSample(p.sampleId);
+  if (!p) {                                                // each pad has its own region: say what is missing
+    g.strokeStyle = '#cbd5e1'; g.lineWidth = 1; g.strokeRect(.5, .5, W - 1, H - 1);
+    g.fillStyle = '#475569'; g.font = '12px ' + getComputedStyle(document.body).fontFamily; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(pads.length ? 'Select a pad' : 'No pads', W / 2, H / 2 + .5); return;
+  }
   if (!s) { g.fillStyle = '#cbd5e1'; g.fillRect(0, Math.floor(H / 2), W, 1); }
   else {                                                   // 120 bars, violet -> pink -> orange
     const grad = g.createLinearGradient(0, 0, W, 0);
