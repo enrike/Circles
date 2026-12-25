@@ -1,0 +1,10 @@
+// 5 px of each slider of the plate, everything else still: per harmonic of the notes (not by bands)
+const {chromium}=require('playwright'),l=require('./lib.js'),W=process.argv[2]||'/home/user/circles/web/index.html';(async()=>{
+const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:950}});await p.goto('file://'+W);await p.waitForTimeout(300);
+const w=await p.evaluate(()=>[...document.querySelectorAll('#plateSliders input[type=range]')].map(r=>[r.offsetWidth-16,+r.min,+r.max]));await b.close();
+const E=l.make(l.load(W).src),keys=['plate','plateSize','plateRing','plateDamp'],step=w.map(([n,a,z])=>5*(z-a)/n);console.log('slider',w[0][0],'px; 5 px of Size =',(step[1]*3.2*12).toFixed(2),'semitones');
+const go=(set,notes,am)=>{const e=new E(48000);Object.assign(e.p,{plate:am,vol:.8,speed:0,grid:0,...set});notes.forEach((n,k)=>e.setPad(k,{active:true,src:1,note:n,hx:.27+.13*k,hy:.31+.1*k,x:.45+.04*k,y:.5,ha:0,hm:0,vol:.85}));e.playing=true;const L=new Float32Array(128),R=new Float32Array(128),o=[];for(let i=0;i<1100;i++){e.process(L,R,128);if(i>=350)for(let j=0;j<128;j++)o.push(L[j]+R[j])}
+const v=[];for(const n of notes)for(let h=1;h<9;h++){const f=440*2**((n-69)/12)*h,W=2*Math.PI*f/48000;let P=0;for(const d of[-2,-1,0,1,2]){let c=0,s=0;const D=W+d*2*Math.PI/48000*.7;for(let i=0;i<o.length;i++){const g=.5-.5*Math.cos(2*Math.PI*i/o.length);c+=g*o[i]*Math.cos(D*i);s+=g*o[i]*Math.sin(D*i)}P=Math.max(P,c*c+s*s)}v.push(P)}return v};
+const D=(A,B)=>{let w=0,d=0;const m=Math.max(...A,...B);A.forEach((a,i)=>{const k=Math.sqrt(Math.max(a,B[i]));w+=k;d+=k*Math.abs(10*Math.log10((a+m*1e-5)/(B[i]+m*1e-5)))});return d/w};
+for(const [n,notes] of[['1 pad',[57]],['3 pads',[45,57,64]]])for(const am of[.5,1]){const r=keys.map((k,q)=>{let s=0,mx=0;for(const c of[.42,.5,.58,.66]){const base={plate:am};const at=k==='plate'?Math.min(am,1-step[0]):c,x=D(go({...base,[k]:at},notes,am),go({...base,[k]:at+step[q]},notes,am));s+=x/4;mx=Math.max(mx,x)}return k.replace('plate','')+' '+s.toFixed(1)+' (max '+mx.toFixed(1)+')'});console.log(n,'Amount',am*100,'|',r.join(' | ').replace(/^ /,'Amount '))}
+})()
