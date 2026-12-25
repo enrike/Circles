@@ -46,7 +46,7 @@ Nothing by ear. The name of the app: the owner is thinking about it (Clinamen, P
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
 - The questions by ear are closed (25 Dec 2026).
-- **`web/` is frozen as the reference at 337ea3a** (its last change): the port is compared with it. A change to it from now on is told to the owner first, and its commit written here.
+- **`web/` is frozen as the reference at bbe9764** (its last change; before, 337ea3a, with other shapes for Spectral and Klang): the port is compared with it. A change to it from now on is told to the owner first, and its commit written here.
 - A **new session** does the port, on a branch, and `web/` stays: guide §12 and `templates/` first, then DECISIONS ("Port notes").
   Order: skeleton from the templates; engine, compared by measurements with the web's (same state, same output within a tolerance);
   interface with the common parts; sessions and the four presets; background image; MIDI last. Small builds that can be tried soon.
