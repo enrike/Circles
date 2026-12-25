@@ -148,9 +148,9 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
     strength, and the string rings on after they part. Mute, Stop and Kill silence it. 32 strings shared by all the pads.
 - **The shape of a pad tells its sound** (owner, Dec 2026, chosen on a sheet of drawings): `padShape`. Sample: square with the wave of its region in place of the
   icon, not mirrored with Reverse (the playhead goes back; a small arrow says it). Lines: a gentle sine above and below (1 to 2.2 px), straight sides, deeper with Tone
-  (tried and dropped, owner: 20 small teeth all around, untidy; one wave from sine to saw, odd); its pulse is the same outline opening. Spectral: smooth, or steps (Bands).
+  (tried and dropped, owner: 20 small teeth all around, untidy; one wave from sine to saw, odd); its pulse is the same outline opening. Spectral: smooth, or steps (Bands); since 25 Dec 2026, lines out of its sides (below).
   Breath: dots, scattered by Shimmer. Pluck: a pick, sharper with Brightness. Klang: the figures of FishTank, made as in its code (`klangFigure`):
-  one quadrilateral with a random flip, skew and angle per pad, always irregular, with no right angle (owner). Partials turns it, Harmonic moves its skew. Only
+  one quadrilateral with a random flip, skew and angle per pad, always irregular, with no right angle (owner). Partials turns it (Harmonic moved its skew until 25 Dec 2026; it was not noticed). Only
   the number inside, and the same figure as its icon, in place of a bell. Dropped: a side per partial; evened by Harmonic; stretched. Not size (volume is in the circle) nor colour (it ties square and circle). The border keeps the state, the selection
   frame stays a square and moves out where the shape does (3 to 7 px). The area to click is still the 24 px square. A dot goes round once per blow of
   Repeat, only while the pad is being struck and with Pad animation on. Shapes are cached paths, made again when a value changes.
@@ -236,6 +236,8 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - JS counts in doubles, except what is stored in a `Float32Array`: keep each one's type, so that the outputs can be compared.
 - To compare the two engines: `lib.js` (branch `tests`) runs the web's in Node. Same session, same blocks, same random seeds; what is random by design (Detune, Shimmer, Breath) by level and spectrum.
 - The limiter delays the output 3 ms: report it as latency.
+- The drawings of the pads may change after the port (owner, 25 Dec 2026): keep `padShape`, `SRC_ICONS` and `drawPulse` together in one file of their own, that takes the values of a pad and gives paths, with nothing of the
+  engine, the sessions or the mouse (the area to click is always the 24 px square). Then a new drawing touches only that file.
 - Positions are normalised 0..1; distances in units of the field height (600), so circles stay
   round and the original's numbers (200, 50, 56-px centre cross) still make sense (guide §3).
 - Motion and proximity are updated once per audio block (128 samples here); in C++ use 32-sample
@@ -473,3 +475,12 @@ stay at -5 dBFS and the limiter (-1 dBFS) never acts; 8 pads of Lines or synced 
   the new one is more metallic, with more resonances; the old one darker; not clearly harsher.
 - **To compare two versions: the same passage, the same loudness, switching while it plays, without saying which is which.**
 - Extreme stays as it is (owner, 25 Dec 2026): the owner found the old plate "sweeter", so a sweeter Extreme was made (lower notes, less brightness, 4 dB less over 2 kHz) and heard blind against it, same loudness: the owner chose the one of now.
+
+## One shape per source, one control that deforms it (owner, 25 Dec 2026)
+The owner: why do some controls change the shape of a pad and others not, and why has Spectral three shapes and Breath, with the same controls, one? There was no rule. Now there is:
+- The shape says which source it is, always the same one. **One control per source deforms it, little by little**: Lines Tone, Spectral and Breath Shimmer, Pluck Brightness, Klang Partials. A Sample shows its wave.
+  The rest is read in the panel: at 24 px, everything at once would say nothing.
+- Spectral: the owner did not like its two stepped shapes. Of four options on a sheet (wavy sides, bars, spikes, a soft irregular outline), **spikes**: lines out of both sides, more uneven with Shimmer. Breath is noise and
+  has dots; Spectral is frequencies and has lines: each like its icon. Its pulse, rows that leave above and below, is thinner, moves, and never leaves by the sides, so the two are not confused, not even in a green pad (the lines of the sides are green while it sounds, as every border).
+- Klang: only Partials turns the figure of FishTank.
+- To choose a drawing: a sheet with all the cases together, at real size too.

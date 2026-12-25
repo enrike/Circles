@@ -398,8 +398,8 @@
         The PAD card shows the colour of the selected pad, or of the two or three selected.
         A selected pad has a blue frame around its square and a blue ring around the centre of its circle.</li>
     <li>The shape of a pad tells its sound. <b>Sample</b>: a square with the wave of its region (a small arrow: Reverse). <b>Lines</b>: a wave above and below, deeper with Tone.
-        <b>Spectral</b>: smooth, or in steps with the notes of a scale or the harmonics (Bands). <b>Breath</b>: dots, more scattered with Shimmer. <b>Pluck</b>: a pick, sharper with
-        Brightness. <b>Klang</b>: the irregular four-sided figure of FishTank, a different one for each pad; Partials turns it and Harmonic skews it. In Pluck and Klang a dot goes round the pad while it is being struck, once per blow of Repeat, and is at the top when it strikes: pads with Sync and the same BPM turn together.</li>
+        <b>Spectral</b>: lines out of its sides, more uneven with Shimmer. <b>Breath</b>: dots, more scattered with Shimmer. <b>Pluck</b>: a pick, sharper with
+        Brightness. <b>Klang</b>: the irregular four-sided figure of FishTank, a different one for each pad; Partials turns it. The other controls do not change the shape. In Pluck and Klang a dot goes round the pad while it is being struck, once per blow of Repeat, and is at the top when it strikes: pads with Sync and the same BPM turn together.</li>
     <li>A sounding pad has a green border and pulses, bigger and stronger the louder it is: waves (Lines, faster the higher), rows (Spectral),
         grains (Breath), a ring at every pluck (Pluck), two at every blow (Klang), or bars that follow the level of its Sample, whose red playhead crosses the square once per loop, also while the pad is silent, and from right to left with Reverse.</li>
     <li>Right-click a pad for its menu: mute, copy its sound to another pad, lock, clone, delete, stop all sounds, freeze the circles; with a
@@ -2081,18 +2081,20 @@ function rounded (path, pts, r) {
   path.closePath();
 }
 // Klang: the figures of FishTank, made as there: one quadrilateral, its vertices from the Director original, with a random flip, skew and angle.
-// Skew within the part of FishTank's range (+-0.35) that has no right angle and no equal sides. Partials turns the figure, Harmonic moves its skew.
+// Skew within the part of FishTank's range (+-0.35) that has no right angle and no equal sides. Partials turns the figure.
 const FISH = [[-19, -12], [-15, 16], [19, 23], [11, -22]];
 function klangFigure (p) {
-  const flip = chance(p.id + 40) > 0.5 ? -1 : 1, m = (chance(p.id + 80) + p.harmonic) % 2, skew = flip * (-0.1 + 0.14 * (m > 1 ? 2 - m : m));
+  const flip = chance(p.id + 40) > 0.5 ? -1 : 1, skew = flip * (-0.1 + 0.14 * chance(p.id + 80));
   const angle = (chance(p.id) + p.partials / 24) * 2 * Math.PI, c = Math.cos(angle), s = Math.sin(angle), k = 0.62;
   return FISH.map(([x, y]) => { const u = k * (flip * (x + 1) + skew * (y - 1)), v = k * (y - 1); return [c * u - s * v, s * u + c * v]; });
 }
+// One shape per source, and one control that deforms it: Tone, Shimmer (Spectral and Breath), Brightness, Partials; a Sample shows its wave. The rest is read in the panel.
+const SPIKES = [0.7, -0.9, 0.45, -0.55, 1, -0.75, 0.3];        // Spectral: how far Shimmer sends each line of its sides out (+) or in (-)
 const padShapes = new WeakMap();
 function padShape (p) {
   const sample = p.src ? null : getSample(p.sampleId);
-  const key = !hasSound(p) ? 'empty' : p.src === 0 ? 's' + p.sampleId + ',' + p.t0 + ',' + p.t1 + ',' + p.reverse + ',' + sample.peaks.length : p.src === 1 ? 'l' + p.tone : p.src === 2 ? 'b' + p.bands
-            : p.src === 3 ? 'n' + p.shimmer : p.src === 4 ? 'p' + p.bright : 'k' + p.partials + ',' + p.harmonic;
+  const key = !hasSound(p) ? 'empty' : p.src === 0 ? 's' + p.sampleId + ',' + p.t0 + ',' + p.t1 + ',' + p.reverse + ',' + sample.peaks.length : p.src === 1 ? 'l' + p.tone : p.src === 2 ? 'b' + p.shimmer
+            : p.src === 3 ? 'n' + p.shimmer : p.src === 4 ? 'p' + p.bright : 'k' + p.partials;
   let q = padShapes.get(p);
   if (q && q.key === key) return q;
   const h = BOX / 2, path = new Path2D(); let marks = null, frame = 3, pts = null, reach = 18;
@@ -2114,13 +2116,12 @@ function padShape (p) {
     for (let i = n; i >= 0; i--) path.lineTo(-h + BOX * i / n, h - edge(i / n));
     path.closePath(); frame = 5;
   } else if (p.src === 2) {
-    const w = [null, [0.62, 1, 0.74, 1, 0.55, 0.86], [0.4, 0.52, 0.64, 0.76, 0.88, 1]][p.bands], s = BOX / 6;
-    if (!w) rounded(path, [[-h, -h], [h, -h], [h, h], [-h, h]], 6);
-    else {
-      w.forEach((k, i) => { path.lineTo(k * 14, -h + i * s); path.lineTo(k * 14, -h + (i + 1) * s); });
-      for (let i = 5; i >= 0; i--) { path.lineTo(-w[i] * 14, -h + (i + 1) * s); path.lineTo(-w[i] * 14, -h + i * s); }
-      path.closePath(); frame = 5;
-    }
+    rounded(path, [[1 - h, -h], [h - 1, -h], [h - 1, h], [1 - h, h]], 3);
+    marks = new Path2D(); frame = 6;                             // lines of frequency out of both sides, as uneven as Shimmer; its pulse leaves by the other two
+    SPIKES.forEach((k, i) => {
+      const w = Math.max(0.5, 1.4 + p.shimmer * (1.6 + 2.6 * k)), y = -h + 2.4 + i * 3.2;
+      marks.rect(h - 1, y - 0.65, w, 1.3); marks.rect(1 - h - w, y - 0.65, w, 1.3);
+    });
   } else if (p.src === 3) {
     rounded(path, [[1 - h, 1 - h], [h - 1, 1 - h], [h - 1, h - 1], [1 - h, h - 1]], 5);
     marks = new Path2D(); frame = 5;
@@ -2239,7 +2240,8 @@ function draw () {
     ctx.lineWidth = 1;
     ctx.strokeStyle = sounding ? '#059669' : unheard(p) ? '#94a3b8' : '#1f242d';
     if (!hasSound(p)) { ctx.setLineDash([3, 2]); ctx.strokeStyle = '#94a3b8'; }
-    if (p.src === 3) { ctx.fillStyle = ctx.strokeStyle; ctx.fill(shape.marks); } else ctx.stroke(shape.path);
+    if (p.src === 2 || p.src === 3) { ctx.fillStyle = ctx.strokeStyle; ctx.fill(shape.marks); }
+    if (p.src !== 3) ctx.stroke(shape.path);
     ctx.restore(); ctx.setLineDash([]); ctx.lineWidth = 1;
     if (p.selected) {                                  // selection mark (guide §3): blue 1 px frame + white inner line
       const f = shape.frame;                           // 3 px out, more where the shape goes past the square
