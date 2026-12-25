@@ -274,7 +274,8 @@
       <div class="row btns"><label style="width:50px">Scramble</label>
         <button class="btn" id="scrPads" style="flex:1;padding:0" title="Random places all over the field for the squares: where the sound goes into the plate. The circles stay. Acts on the selected pads, or on all of them; locked pads stay">Pads</button>
         <button class="btn" id="scrCircles" style="flex:1;padding:0" title="Random places all over the field for the circles: pitch, pan and volume. The squares stay. Acts on the selected pads, or on all of them; locked pads stay">Circles</button>
-        <button class="btn" id="scrBoth" style="flex:1;padding:0" title="Squares and circles, each to its own random place. Acts on the selected pads, or on all of them; locked pads stay">Both</button></div>
+        <button class="btn" id="scrBoth" style="flex:1;padding:0" title="Squares and circles, each to its own random place. Acts on the selected pads, or on all of them; locked pads stay">Both</button>
+        <button class="btn" id="scrVectors" style="flex:1;padding:0" title="A random direction and speed for every circle: it turns and stretches the handles. Nothing else moves. Acts on the selected pads, or on all of them; locked pads stay">Vectors</button></div>
       </div>
     </div>
     <!-- ======================== MOTION ======================== -->
@@ -427,7 +428,7 @@
         Reset Positions, Kill and Scramble act on the pads its label says: PAD #1, 3 PADS or, with none selected, ALL PADS. To remove all of them,
         Kill asks “Sure?” first; <kbd>Del</kbd> only removes selected pads. To stop the sound: Stop, above, or <kbd>Esc</kbd>.</li>
     <li><b>Scramble</b> sends the selected pads (or all) to random places of the whole field: <b>Pads</b> moves the squares (the answer of the plate),
-        <b>Circles</b> the circles (pitch, pan and volume), <b>Both</b> the two, each to its own place. Locked pads stay.</li>
+        <b>Circles</b> the circles (pitch, pan and volume), <b>Both</b> the two, each to its own place. Locked pads stay. <b>Vectors</b> gives every circle a random direction and speed, and moves nothing else.</li>
   </ul>
   <h4>SOUND SOURCE</h4>
   <ul>
@@ -2940,6 +2941,12 @@ function scramble (squares, circles) {
 $('scrPads').onclick = () => scramble(true, false);
 $('scrCircles').onclick = () => scramble(false, true);
 $('scrBoth').onclick = () => scramble(true, true);
+$('scrVectors').onclick = () => {          // from slow to three quarters of the longest handle: with all of it, the circles only flash by
+  const sel = targets(), list = (sel.length ? sel : pads).filter(p => !p.locked);
+  if (!list.length) { toast(pads.length ? 'All those pads are locked' : 'No pads'); return; }
+  list.forEach(p => padField(p, { ha: (Math.random() * 2 - 1) * Math.PI, hm: HANDLE_MAX * (0.08 + 0.67 * Math.random()), sx: 1, sy: 1 }));
+  toast('Vectors scrambled · ' + (sel.length ? padsText(list) : 'every pad') + (st.freeze ? ' (Freeze is on)' : st.settings.speed <= 0 ? ' (Speed is 0)' : ''));
+};
 $('resetPosBtn').onclick = () => {
   const sel = targets(), list = sel.length ? sel : pads;
   list.forEach(p => { if (p.locked) return; const [hx, hy] = clusterPos(pads.indexOf(p), view.aspect); padField(p, { hx, hy, x: hx, y: hy, sx: 1, sy: 1 }); });

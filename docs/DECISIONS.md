@@ -508,3 +508,11 @@ The owner's idea: the user puts the cards of the panel in the order they like.
 - Against the guide as it is now (SAMPLING, SESSIONS, SETTINGS always the last ones): it would become the order they start with. To propose to the guide session when the owner says so.
 - **Every card folds** (owner), not only SAMPLING, SESSIONS and SETTINGS: who orders the panel also wants to close what they do not use, and all the cards look the same. The first time they are as before: SAMPLING and SESSIONS closed, the rest open.
   Closed, the title line still tells what matters: PAD its number, colour and source; SOUND SOURCE and PAD CONTROL the pads they act on; MOTION the speed, or Frozen; PLATE its Amount, or Off. "reset to default" opens the ones that are open the first time, and closes none.
+
+## Scramble: Vectors (owner, 25 Dec 2026)
+A random direction and speed for each circle, for the selected pads or all of them; locked pads stay, as with the other three. Speeds from 8 to 75 % of the longest handle: over that, the circles only flash by.
+"Both" goes on meaning pads and circles: the places, not the movement.
+
+## Phones (looked at on 25 Dec 2026, emulated; nothing changed)
+A tablet on its side works by touch. A phone does not: the panel takes 300 px, in portrait it leaves 90 for the field, and the button that hides it is off the top bar, which a finger cannot scroll.
+Without the panel the field does fit. The least to do, if it is ever wanted: start without the panel in narrow windows and a short top bar with Play and the panel button.

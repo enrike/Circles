@@ -12,6 +12,8 @@ Work branch: **`card-order`** (it contains `pad-look`). Not merged; the owner ha
   If accepted for good: README and screenshots, and the test `kq` (Klang), which fails because it asks for the rules of the old four-sided figure.
 - **`card-order`: the cards of the panel can be moved**, by a small bar at the top. The owner: "está guay".
 - **Every card folds now** (owner), in the same branch; closed, they still tell what matters. Not yet confirmed by the owner in use.
+- Scramble has a fourth button, **Vectors** (asked by the owner), in the same branch. Phones looked at: see DECISIONS.
+- **First thing to decide (owner): the name.** Clinamen (no synth or plugin of that name in a quick search), Prise ("plug" in French) or Circles (there is a synth called Circle2). Not a trademark check.
 - Next, if the owner says so: one proposal to the guide session, cards that move and fold (the guide now fixes the order of the last three and folds only those). In JUCE: one layout function per card.
 - The guide's main is at f60a586; what is new since 3cbcb46 is "Select a pad" in Region, which came from here.
 
