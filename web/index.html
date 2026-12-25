@@ -2243,17 +2243,17 @@ function draw () {
       ctx.strokeStyle = '#2563eb'; ctx.strokeRect(x0 - f, y0 - f, b + 2 * f, b + 2 * f);
       ctx.strokeStyle = '#fff'; ctx.strokeRect(x0 - f + 1, y0 - f + 1, b + 2 * f - 2, b + 2 * f - 2);
     }
-    // beside the pad: its number, and under it a lock and an arrow (Reverse). On the right; on the left when the handle or the end of the field is there
-    const orbit = isStruck(p) ? shape.reach + 4 : 0, away = 5 + (p.selected ? shape.frame - 2 : 0), side = Math.cos(p.ha) > 0.7 || x > W - 40 ? -1 : 1;
+    // beside the pad: its number, and under it a lock and an arrow (Reverse). On the right, lower or higher when the handle goes out that way; on the left at the end of the field
+    const orbit = isStruck(p) ? shape.reach + 4 : 0, away = 5 + (p.selected ? shape.frame - 2 : 0), side = x > W - 40 ? -1 : 1, by = side * Math.cos(p.ha) > 0.5 ? (Math.sin(p.ha) > 0 ? -9 : 9) : 0;
     const nx = cx + side * (Math.max(orbit ? orbit + 1 : 0, side > 0 ? shape.right : shape.left) + away), marks = p.locked || (!p.src && p.reverse), dark = fieldDark();
-    const num = String(padNum(p)), ny = marks ? cy - 5 : cy + .5;
+    const num = String(padNum(p)), ly = cy + by, ny = marks ? ly - 5 : ly + .5;
     ctx.font = '11px ' + mono; ctx.textAlign = side > 0 ? 'left' : 'right'; ctx.lineJoin = 'round';
     ctx.strokeStyle = st.settings.background; ctx.globalAlpha = 0.7; ctx.lineWidth = 3; ctx.strokeText(num, nx, ny); ctx.lineWidth = 1;
     ctx.fillStyle = dark ? '#fff' : PAD_INK; ctx.globalAlpha = unheard(p) || !hasSound(p) ? 0.55 : 1; ctx.fillText(num, nx, ny); ctx.globalAlpha = 1; ctx.textAlign = 'center';
     if (marks) {
       let mx = nx + side * 3.5;
-      if (p.locked) { ctx.strokeStyle = ctx.fillStyle = dark ? '#fff' : PAD_INK; ctx.lineWidth = 1.2; ctx.fillRect(mx - 3.5, cy + 4, 7, 5.5); ctx.beginPath(); ctx.arc(mx, cy + 4, 2.1, Math.PI, 0); ctx.stroke(); ctx.lineWidth = 1; mx += side * 9; }
-      if (!p.src && p.reverse) { ctx.fillStyle = dark ? '#fff' : PAD_INK; ctx.beginPath(); ctx.moveTo(mx - 3, cy + 6.5); ctx.lineTo(mx + 2.5, cy + 3.5); ctx.lineTo(mx + 2.5, cy + 9.5); ctx.fill(); }
+      if (p.locked) { ctx.strokeStyle = ctx.fillStyle = dark ? '#fff' : PAD_INK; ctx.lineWidth = 1.2; ctx.fillRect(mx - 3.5, ly + 4, 7, 5.5); ctx.beginPath(); ctx.arc(mx, ly + 4, 2.1, Math.PI, 0); ctx.stroke(); ctx.lineWidth = 1; mx += side * 9; }
+      if (!p.src && p.reverse) { ctx.fillStyle = dark ? '#fff' : PAD_INK; ctx.beginPath(); ctx.moveTo(mx - 3, ly + 6.5); ctx.lineTo(mx + 2.5, ly + 3.5); ctx.lineTo(mx + 2.5, ly + 9.5); ctx.fill(); }
     }
     if (p.muted) { ctx.strokeStyle = dark ? '#fff' : PAD_INK; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(cx - 13, cy + 13); ctx.lineTo(cx + 13, cy - 13); ctx.stroke(); ctx.lineWidth = 1; }
     if (st.anim && playing && isStruck(p) && !unheard(p) && p.phase >= 0) {      // Repeat: a dot goes round once per blow, at the top when it strikes

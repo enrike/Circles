@@ -489,7 +489,8 @@ The owner: why do some controls change the shape of a pad and others not, and wh
 ## Trial: a designer's icons in the pads (branch `pad-look`, 25 Dec 2026; not decided)
 From the sheet of a designer friend of the owner: flat solid colour, compact shapes, the number beside the pad, a new palette, and what is drawn inside in white or dark, whichever reads best on the colour.
 - The rule of one control per source stays: Lines Tone, Spectral and Breath Shimmer, Pluck Brightness, Klang Partials; a Sample shows its wave, in four bars.
-- Recalculated on the new outlines: pulses, rings, the dot of Repeat, selection frame, where the handle leaves the pad. The number goes to the left when the handle or the end of the field is on the right.
+- Recalculated on the new outlines: pulses, rings, the dot of Repeat, selection frame, where the handle leaves the pad. The number is on the right, a little lower or higher when the handle goes out that way
+  (on the left it fell on the number of the next pad when they are close together); on the left only at the end of the field.
 - No green border: the pulses tell that a pad sounds, and a still ring of its colour with Pad animation Off.
 - Not as in the sheet: the selection stays a blue frame (guide §3), and the circles keep their icon in the centre and their dashed line.
 - Outline: none, or 1 px as an option (owner): Pad outline in SETTINGS, Off by default; the app remembers it, not the session, as Pad animation.
