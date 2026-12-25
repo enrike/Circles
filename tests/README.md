@@ -27,3 +27,4 @@ A copy of the working scripts (25 Dec 2026), kept so that they are not lost. The
 - `hd.js` The arrow of the handle points where its circle goes, also after a bounce.
 - `rc.js` The slider of Reach: its values are the same, only their place changes.
 - `nosel.js` No pad is selected when the app opens, nor after a session, a preset or New session.
+- `sq.js` One shape per source, and only one control changes it.
