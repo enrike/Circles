@@ -22,6 +22,7 @@ Guide: 447abaf (the guide commit this app is up to date with).
   PAD CONTROL, MOTION, PLATE, SAMPLING, SESSIONS, SETTINGS (these three fold).
 - Four presets in the Session menu (Calm, Rhythm, Melody, Extreme), also in `presets/`. Heard and approved by the owner (24 Dec 2026).
 - The plate (`plate-volume`, not merged): the sound goes in at the square and comes out at the circle. The owner notices the squares, and with Solo understands what each place does.
+- The levels of the six sources against each other: right, by ear (owner, 25 Dec 2026).
 - Circles can be thrown, and the fast ones are easier to catch (`plate-volume`). Approved by the owner (25 Dec 2026).
 - Pluck and Klang: a thin ring where the circle was, while they still sound. Approved by the owner (24 Dec 2026).
 - Background image behind the field (SETTINGS, Image): in the guide. Approved by the owner (24 Dec 2026).
@@ -34,8 +35,10 @@ Guide: 447abaf (the guide commit this app is up to date with).
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-1. By ear: the levels of the sources, the default Reach (200) and Pluck's default Repeat (120 BPM).
+1. By ear: the default Reach (200) and Pluck's default Repeat (120 BPM).
 2. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
+3. Offered, no answer yet: **Damp** in PLATE, how much sooner the high resonances die than the low ones (metal .. wood). Now it is fixed (`1 + 0.12 * sqrt(q)` in `tune`). The owner
+   was wondering whether the plate needs something more, "like decay": Ring already is the decay.
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
 - First close, **one question at a time**: the points by ear (above). The plate and the presets are closed (25 Dec 2026). Write each answer in DECISIONS.

@@ -191,7 +191,8 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - Loop crossfade is per pad and sits under Reverse with the other sample controls, not in SETTINGS (owner, Dec 2026; Lauki has one switch
   there for every pad, all of them samples). Off by default; copied and cloned with the sound. Sessions: `loopXfade` in each pad; older ones
   had it in `settings`, and it goes to all their pads.
-- Levels set so that Lines, Spectral and Breath have the RMS of the built-in samples (about -22 dB at full circle).
+- Levels set so that Lines, Spectral and Breath have the RMS of the built-in samples (about -22 dB at full circle). All six right by ear (owner, 25 Dec 2026), with
+  the plate at 50 %: Sample -20.6 dB, Lines -22.2, Spectral -22.7, Breath -22.9, Klang -23.7, Pluck -27.1 (the highest peaks, -10.8).
 - Sessions: per pad `source`, `note`, `tone`, `glide`, `bands`, `shimmer`, `ringTime`, `bright`, `rate`; without `source` it is a sample, so older
   sessions sound as before. A fresh start and "new session" give Lines (there are no empty pads then).
 
