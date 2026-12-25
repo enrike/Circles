@@ -13,3 +13,5 @@ A copy of the working scripts (25 Dec 2026), kept so that they are not lost. The
   (distance = volume, x = pan, height = pitch only). By hand: `pq.js <source>` one pad, timbre by place; `mv2.js <source>` a group of pads moved together; `vh.js <amount> <source>` level by height.
 - Two reference pages that the tests compare with, next to the scripts (from the repo's folder):
   `git show 90f0394:web/index.html > <scripts>/before.html` and `git show d2bfcf1:web/index.html > <scripts>/scales0.html`.
+- The plate, by hand: `drag2.js <source, -1 = all> <page> <amount> <size> <ring>` all the squares of 6 moving pads dragged together; `tuned.js <page>` how much of the sound is on its note;
+  `gridmsg.js <page>` the grid reaches the engine (Play, Stop, presets, reload).
