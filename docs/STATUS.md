@@ -6,7 +6,6 @@ The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it
 Guide: 83406f6 (the guide commit this app is up to date with).
 
 ## Branches
-- `guide-sync`: sliders pixel by pixel and seven more scales, from the guide; to be tried by the owner before the merge.
 - `tests`: the test scripts (`tests/`, see its README), not in `main`.
 - `session-presets`: the four presets, merged on 24 Dec 2026; it can be deleted.
 - `main`: the main branch (owner, 24 Dec 2026), as in the other apps. Changes reach it by pull request from `plate`, when the owner says so.
@@ -23,6 +22,7 @@ Guide: 83406f6 (the guide commit this app is up to date with).
 - Four presets in the Session menu (Calm, Rhythm, Melody, Extreme), also in `presets/`. Heard and approved by the owner (24 Dec 2026).
 - Pluck and Klang: a thin ring where the circle was, while they still sound. Approved by the owner (24 Dec 2026).
 - Background image behind the field (SETTINGS, Image): in the guide. Approved by the owner (24 Dec 2026).
+- Sliders pixel by pixel and seven more scales (Pelog with its real tuning), from the guide.
 - Per pad: Detune (random pitch), a shape that tells its sound, its colour in the PAD card. PLATE has a Sand switch. Detune heard and approved by the owner (24 Dec 2026).
 
 - PAD and SOUND SOURCE act on the selected pads, or on all (badge ALL PADS in amber) when none is selected; Vol. of several pads keeps the mix.
