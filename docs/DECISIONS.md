@@ -441,3 +441,5 @@ Now a circle takes a note when it touches its line (the solid ones) and keeps it
   half the field (Wrap), the nearest one. Several lines in one step: the last.
 - Scale and Harmonic only; Off and Cents as before. The engine keeps it (`line`, once per block in `move`) and sends it in the snapshot (`SNAP` = 9), so that the UI shows the note that plays.
 - **Different from Lauki**, which has the same Grid with the nearest note: its pads do not travel. The presets play the same notes, each a little later than before.
+- A bug of its first version, found by the owner: a pad added while it plays (New session, a preset) sounded for one block without a line, and that NaN silenced the whole app until reload. Now a pad takes its
+  line as soon as it comes in (`takeLine` in `setPad`), never NaN in the engine. **For the port: no NaN as "not yet" in anything that reaches the sound.**
