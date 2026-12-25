@@ -27,6 +27,7 @@ Guide: 0fac80c (the guide commit this app is up to date with).
 - The note of a circle changes when it touches its line (Grid Scale or Harmonic; chosen by the owner, 25 Dec 2026), with a ring. Seen, heard and approved by the owner (25 Dec 2026); the ring is proposed to the guide session.
 - The handle is an arrow in a small circle; it turns when the circle bounces. Approved by the owner (25 Dec 2026).
 - The slider of Reach is logarithmic: more room for 40 to 200, less for 300 to 600 (asked by the owner, 25 Dec 2026). The default stays at 200 (owner, same day).
+- One shape per source, and one control that deforms it; Spectral has lines at its sides. Seen and approved by the owner (25 Dec 2026).
 - Pluck's default Repeat, 120 BPM: right (owner, 25 Dec 2026).
 - The output limiter: it does not pump (owner, 25 Dec 2026). It is the only one now: the plate keeps its level by itself. In the presets it does not act at all; from about 16 pads at once it does.
 - Damp in PLATE, metal .. wood. Approved by the owner (25 Dec 2026).
