@@ -448,6 +448,7 @@
         faster (up to the longest handle), and the handle of its square turns to show it. Stop your hand first, and it goes on with the direction and speed it had. The circles of
         the selected pads move together, and are thrown together. If a square or a handle covers it (as when the pads have just started), hold <kbd>C</kbd> while you take it.</li>
     <li><b>Speed</b> of every circle; <b>Reach</b>: how close two circles must be to grow (the original: 200, with the field 600 high).
+        Low, the circles meet now and then, with silences between; over about 300, nearly all of them sound all the time.
         A circle with no other one near is silent.</li>
     <li>Circles leave on one side and come back on the other, or bounce on the edges (<kbd>Space</kbd>). <kbd>F</kbd> freezes them.</li>
   </ul>
@@ -481,7 +482,7 @@
     <li>Sessions save the settings, every pad and the names of their samples as JSON. Missing samples are listed and link by themselves
         when you load a file with that name.</li>
     <li><b>Pitch Range</b> and <b>Grid</b> (Off / Cents / Scale / Harmonic, as in Lauki): the notes a circle
-        takes as it moves; Off = it glides. In Scale and Harmonic it takes each note when it touches its line, with a ring, and keeps it until it touches another. <b>Scale</b> has sixteen scales; the notes of <b>Pelog</b> are those of the gamelan, between our semitones.
+        takes as it moves; Off = it glides. In Scale and Harmonic the solid lines are the notes and the dashed ones the other semitones: a circle takes each note when it touches its line, with a ring, and keeps it until it touches another. <b>Scale</b> has sixteen scales; the notes of <b>Pelog</b> are those of the gamelan, between our semitones.
         <b>Background</b> (its colour), <b>Guides</b> (<kbd>G</kbd>) and
         <b>Pad animation</b> (pulses, playhead and the ring of a circle that changes note; off saves CPU).</li>
     <li><b>Image</b>: a picture of yours behind the field: a score, a graphic score, a map or a photo to play over. PNG, JPG or WebP, from the button or dropped on the window. <b>Amount</b> mixes it with the background
@@ -489,6 +490,7 @@
         <b>×</b> removes it. It changes nothing in the sound. The sessions carry a small copy of it.</li>
     <li><b>Presets</b>: the Session menu comes with four, <b>1 Calm</b>, <b>2 Rhythm</b>, <b>3 Melody</b> and <b>4 Extreme</b>, to start from. They bring their pads and settings, and leave your
         samples and your background image as they are. Pick one again to go back to it; Save writes your version to a new file. <b>×</b> takes one off the list for good.</li>
+    <li>When a lot sounds at once, a limiter lowers the volume for a moment, so that it does not distort. If it is too much, lower Vol.</li>
     <li>Meters in dBFS with peak hold (click to reset); <b>Rec WAV</b> records the output to a 24-bit stereo WAV in the
         browser's downloads. The ixi logo opens www.ixi-audio.net.</li>
     <li>Messages come up at the bottom right of the field. A red one says that something could not be done or found.</li>
