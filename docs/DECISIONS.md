@@ -325,3 +325,8 @@ no room in the browser for an image. "Nothing recorded", locked pads and the lik
 ## Messages, swatch and guides as in the guide (Dec 2026)
 Found on reading the whole guide against the page. Messages: bottom right of the field, 2.4 s, bold (`Toast.h`); they were at the top in the middle, 3.2 s.
 The swatch of Background: 28 px. The guides go white on a dark field, by the colour and the image together (`fieldDark`): on a black field they could hardly be seen.
+
+## Thin lines of the background image (Dec 2026)
+As in the guide (§3): the picture is scaled by averaging all that each pixel covers (`resample`, as `BackImage.h`), when it is loaded and when it is fitted to the
+field. With the browser's own scaling the lines of a 4000 px score came out from 0.53 to 0.92 of ink; now 0.54 to 0.62. It takes about 60 ms, only when the
+picture, the size of the field or the fit change: `fitCache` keeps it, so Amount and Background move smoothly. Copies already inside sessions are as they were.

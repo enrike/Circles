@@ -3,7 +3,7 @@
 Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `docs/DECISIONS.md` (the why of everything), then this.
 The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it to others: keep them up to date. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
 
-Guide: dad4524 (the guide commit this app is up to date with).
+Guide: 226ea58 (the guide commit this app is up to date with).
 
 ## Branches
 - `tests`: the test scripts (`tests/`, see its README), not in `main`.
@@ -24,6 +24,7 @@ Guide: dad4524 (the guide commit this app is up to date with).
 - Background image behind the field (SETTINGS, Image): in the guide. Approved by the owner (24 Dec 2026).
 - Sliders pixel by pixel and seven more scales (Pelog with its real tuning), from the guide.
 - Messages as in the guide (bottom right, 2.4 s; errors in red, 5 s) and guides in white on a dark field.
+- Thin lines of the background image weigh the same all over, as in the guide.
 - Per pad: Detune (random pitch), a shape that tells its sound, its colour in the PAD card. PLATE has a Sand switch. Detune heard and approved by the owner (24 Dec 2026).
 
 - PAD and SOUND SOURCE act on the selected pads, or on all (badge ALL PADS in amber) when none is selected; Vol. of several pads keeps the mix.
