@@ -50,6 +50,9 @@ Guide: 447abaf (the guide commit this app is up to date with).
   inside (`BackImage::unpack`), and saves its own with the image linked. Not in the port, not decided: global detune, changes to `reset to default`.
 - The guide session is `session_01UHj6KeN8Fkw14wf1H3qfT4` (guide §1). A new session of Circles sends it its id first of all.
 
+## To think about (owner)
+- **Note, for chords** (25 Dec 2026): what can be done with the Note of the sound sources, since it lets the objects make chords. Only noted: nothing decided nor designed.
+
 ## Offered, not asked for
 - The anchor, set aside by the owner (25 Dec 2026): the circle orbits its square instead of crossing the whole field. Do not bring it up again; see DECISIONS.
 - Klang pads that swap timbre when their circles meet, as FishTank's figures do.
