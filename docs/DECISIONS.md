@@ -494,3 +494,5 @@ From the sheet of a designer friend of the owner: flat solid colour, compact sha
 - Not as in the sheet: the selection stays a blue frame (guide §3), and the circles keep their icon in the centre and their dashed line.
 - Outline: none, or 1 px as an option (owner): Pad outline in SETTINGS, Off by default; the app remembers it, not the session, as Pad animation.
 - To do if accepted: README, screenshots and the test of the figure of Klang.
+- The pulse of Sample was the weakest one (owner): thin bars on the four sides, as long as the raw level of the file, often low. Now its four bars go out up and down, as thick as inside the pad,
+  as far as the pulses of the others, and the level is taken against the peak of its region. They leave the sides free for the number.

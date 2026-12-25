@@ -2095,7 +2095,7 @@ function padShape (p) {
             : p.src === 3 ? 'n' + p.shimmer : p.src === 4 ? 'p' + p.bright : 'k' + p.partials;
   let q = padShapes.get(p);
   if (q && q.key === key) return q;
-  const h = BOX / 2, path = new Path2D(), ink = new Path2D(), grains = new Path2D(); let pts = [[-h, -h], [h, -h], [h, h], [-h, h]], inkWidth = 2.2;
+  const h = BOX / 2, path = new Path2D(), ink = new Path2D(), grains = new Path2D(); let pts = [[-h, -h], [h, -h], [h, h], [-h, h]], inkWidth = 2.2, peak = 1e-3;
   const blob = (r, f) => { pts = Array.from({ length: 72 }, (_, i) => { const a = i / 72 * 2 * Math.PI, k = r * (1 + f(a)); return [k * Math.cos(a), k * Math.sin(a)]; }); pts.forEach(q => path.lineTo(q[0], q[1])); path.closePath(); };
   if (key === 'empty' || p.src === 0) {
     rounded(path, pts, 2.2);
@@ -2103,7 +2103,7 @@ function padShape (p) {
       const pk = sample.peaks, N = 4, bars = []; let top = 1e-4;
       for (let i = 0; i < N; i++) {
         const a = Math.floor((p.t0 + (p.t1 - p.t0) * i / N) * pk.length), e = Math.max(a + 1, Math.floor((p.t0 + (p.t1 - p.t0) * (i + 1) / N) * pk.length));
-        let m = 0; for (let j = a; j < e && j < pk.length; j++) m += pk[j] / (e - a);
+        let m = 0; for (let j = a; j < e && j < pk.length; j++) { m += pk[j] / (e - a); peak = Math.max(peak, pk[j]); }
         bars.push(m); top = Math.max(top, m);
       }
       bars.forEach((m, i) => { const a = Math.max(0.6, m / top * 7.6), x = -7.4 + i * 4.93; ink.moveTo(x, -a); ink.lineTo(x, a); });
@@ -2132,18 +2132,18 @@ function padShape (p) {
     core.forEach(q => ink.lineTo(q[0], q[1])); ink.closePath(); inkWidth = 2;
   }
   const reach = Math.max(...pts.map(q => Math.hypot(q[0], q[1]))), frame = Math.max(3, Math.ceil(Math.max(...pts.flat().map(Math.abs)) - h) + 3);
-  padShapes.set(p, q = { key, path, ink, inkWidth, grains, pts, reach, right: Math.max(...pts.map(q => q[0])), left: -Math.min(...pts.map(q => q[0])), frame });
+  padShapes.set(p, q = { key, path, ink, inkWidth, grains, pts, peak, reach, right: Math.max(...pts.map(q => q[0])), left: -Math.min(...pts.map(q => q[0])), frame });
   return q;
 }
 function drawPulse (p, x, y) {
   const h = BOX / 2, shape = padShape(p), big = pulseSize(p, p.pg), loud = 0.15 + 0.85 * big, T = 2 * Math.PI;
   ctx.strokeStyle = ctx.fillStyle = colorOf(p); ctx.lineCap = 'round'; ctx.lineWidth = 1;
-  if (p.src === 0) {                         // Sample: bars around the square, a small level meter
-    ctx.globalAlpha = loud * 0.9; ctx.lineWidth = 1; ctx.beginPath();
-    [0.45, 0.8, 1, 0.65, 0.35].forEach((k, i) => {
-      const o = (i - 2) * 5, a = h + 3, b = a + 16 * k * p.lev * big;
-      ctx.moveTo(x + o, y - a); ctx.lineTo(x + o, y - b); ctx.moveTo(x - o, y + a); ctx.lineTo(x - o, y + b);
-      ctx.moveTo(x + a, y + o); ctx.lineTo(x + b, y + o); ctx.moveTo(x - a, y - o); ctx.lineTo(x - b, y - o);
+  if (p.src === 0) {                         // Sample: its four bars go out, up and down, with the level at the playhead (against the peak of its region)
+    const lev = Math.min(1, Math.sqrt(p.lev / shape.peak));
+    ctx.globalAlpha = loud; ctx.lineWidth = 2.2; ctx.beginPath();
+    [0.65, 1, 0.8, 0.5].forEach((k, i) => {
+      const o = x - 7.4 + i * 4.93, a = h + 4, b = a + 26 * k * lev * big;
+      ctx.moveTo(o, y - a); ctx.lineTo(o, y - b); ctx.moveTo(o, y + a); ctx.lineTo(o, y + b);
     });
     ctx.stroke();
   } else if (p.src === 1) {                  // Lines: its outline, opening
