@@ -187,7 +187,7 @@
       <span class="badge" id="engine" title="Audio engine">off</span>
       <canvas id="meter" title="Output level, dBFS (click to reset the peaks)"></canvas>
       <span style="font-size:11px;color:var(--muted)">Vol</span>
-      <input type="range" id="vol" min="0" max="1" step="0.01" style="width:70px">
+      <input type="range" id="vol" min="0" max="1" step="any" style="width:70px">
     </div>
     <button class="btn" id="rec" title="Record the stereo master output (24-bit WAV, circles_YYYY_MM_DD_HH_MM_SS.wav in the browser's downloads)">Rec WAV</button>
     <button class="btn" id="helpBtn" title="Help (H)">Help</button>
@@ -213,7 +213,7 @@
       </div>
       <div class="needpad">
         <div class="row"><label>Vol.</label>
-          <input type="range" id="padVol" min="-60" max="6" step="0.1" title="Pad volume, -60 to +6 dB (double-click: -1.4 dB). Its circle scales it. With more than one pad: the loudest one, and the others keep their difference with it.">
+          <input type="range" id="padVol" min="-60" max="6" step="any" title="Pad volume, -60 to +6 dB (double-click: -1.4 dB). Its circle scales it. With more than one pad: the loudest one, and the others keep their difference with it.">
           <span class="val" id="padVolVal"></span></div>
         <div class="sep"></div>
         <div class="grid2 pair">
@@ -285,10 +285,10 @@
       <div class="foldbody" id="smpBody">
       <div class="row menus"><label style="width:52px">Source</label><select id="recSource"></select></div>
       <div class="row"><label style="width:52px">Gain</label>
-        <input type="range" id="recGain" min="-24" max="24" step="0.1" title="Level of what is recorded, one setting per source (double-click: default). Circles output is recorded at +12 dB, because a pad plays its sample about 12 dB lower: so it comes back as loud as it was">
+        <input type="range" id="recGain" min="-24" max="24" step="any" title="Level of what is recorded, one setting per source (double-click: default). Circles output is recorded at +12 dB, because a pad plays its sample about 12 dB lower: so it comes back as loud as it was">
         <span class="val" id="recGainVal"></span></div>
       <div class="row"><label style="width:52px">Start at</label>
-        <input type="range" id="recThr" min="-61" max="0" step="1" title="Wait until the source reaches this level (all the way left: off, record at once)">
+        <input type="range" id="recThr" min="-61" max="0" step="any" title="Wait until the source reaches this level (all the way left: off, record at once)">
         <span class="val" id="recThrVal"></span></div>
       <div class="sep"></div>
       <div class="row"><label class="wide">Into selected</label><span class="badge" id="intoTag"></span><div class="seg" id="intoSeg" style="--on:var(--blue)"></div></div>
@@ -345,7 +345,7 @@
         <button class="btn small" id="imgBtn" style="flex:1;min-width:0;height:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></button>
         <button class="btn danger small" id="imgDel" style="width:22px;height:22px;padding:0" title="Remove the background image">×</button></div>
       <div class="row imgOnly"><label style="width:52px">Amount</label>
-        <input type="range" id="imgAmount" min="0" max="1" step="0.01" title="How much of the image shows over the background colour (double-click: 35%)"><span class="val" id="imgAmountVal"></span></div>
+        <input type="range" id="imgAmount" min="0" max="1" step="any" title="How much of the image shows over the background colour (double-click: 35%)"><span class="val" id="imgAmountVal"></span></div>
       <div class="row imgOnly"><label class="wide" title="Stretch: every pad stays on the same point of the image when the window changes. Crop: the image keeps its proportions and fills the field">Fit</label><div class="seg" id="imgFit"></div></div>
       <div class="sep"></div>
       <div class="row"><label class="wide" title="Playhead and pulses of the pads. Turn off to save CPU on slow computers">Pad animation</label><div class="seg" id="animSeg" style="--on:var(--dark)"></div></div>
@@ -2473,20 +2473,21 @@ const pctText = v => Math.round(v * 100) + '%';
 const bpmText = v => v > 0 ? Math.round(v * 60) + ' BPM' : 'once';
 const BPM_SLIDER = { max: 200, value: i => i > 0 ? Math.round(20 * Math.pow(36, (i - 1) / 199)) / 60 : 0,
                      place: v => v > 0 ? Math.max(1, Math.round(1 + 199 * Math.log(v * 3) / Math.log(36))) : 0 };
+// Sliders move pixel by pixel (guide §3): 'any' = no step. Only what has a natural one keeps it: notes, partials, whole BPM, the semitones of Pitch Range.
 const SRC_ROWS = [                     // key, label, sources that use it, step, text, tip, scale of the slider
   ['note',    'Note',       [1, 2, 3, 4, 5], 1,   v => noteName(v), 'What the pad plays at 0 st; the height of its circle goes up and down from there'],
-  ['detune',  'Detune',     [0, 1, 2, 3, 4, 5], 1, v => v ? '±' + v + ' ct' : 'off', 'Random microtonal detune, after the Grid: another one at every blow (Pluck, Klang) or loop (Sample); the others wander slowly'],
-  ['tone',    'Tone',       [1],    0.01, pctText, 'Tone, pure to reedy'],
-  ['glide',   'Glide',      [1],    0.01, pctText, 'How slowly the pitch follows the circle, or slides between the notes of the Grid'],
+  ['detune',  'Detune',     [0, 1, 2, 3, 4, 5], 'any', v => v ? '±' + Math.max(1, Math.round(v)) + ' ct' : 'off', 'Random microtonal detune, after the Grid: another one at every blow (Pluck, Klang) or loop (Sample); the others wander slowly'],
+  ['tone',    'Tone',       [1],    'any', pctText, 'Tone, pure to reedy'],
+  ['glide',   'Glide',      [1],    'any', pctText, 'How slowly the pitch follows the circle, or slides between the notes of the Grid'],
   ['bands',   'Bands',      [2, 3], 1,    null, 'Frequency grid: continuous, the notes of the Scale in SETTINGS, or the harmonic series of the lowest pitch of the range'],
-  ['shimmer', 'Shimmer',    [2, 3], 0.01, pctText, 'How much the bands breathe'],
-  ['ringTime', 'Ring time',  [4],    0.01, v => (0.25 + v * v * 7).toFixed(1) + ' s', 'How long a string rings'],
-  ['bright',  'Brightness', [4],    0.01, pctText, 'Pick brightness'],
+  ['shimmer', 'Shimmer',    [2, 3], 'any', pctText, 'How much the bands breathe'],
+  ['ringTime', 'Ring time',  [4],    'any', v => (0.25 + v * v * 7).toFixed(1) + ' s', 'How long a string rings'],
+  ['bright',  'Brightness', [4],    'any', pctText, 'Pick brightness'],
   ['rate',    'Repeat',     [4],    1,    bpmText, 'Plucks per minute (BPM) while the circles meet. All the way left: once per meeting, when they are closest', BPM_SLIDER],
   ['partials', 'Partials',  [5],    1,    v => String(v), 'How many partials the object has: few, a pure tone; many, bright metal'],
-  ['harmonic', 'Harmonic',  [5],    0.01, pctText, 'The partials, from a bell (0 %) to a harmonic series, like a string (100 %)'],
-  ['decay',   'Ring time',  [5],    0.01, v => (0.3 + v * v * 9.7).toFixed(1) + ' s', 'How long it rings; the high partials die first'],
-  ['attack',  'Attack',     [5],    0.01, v => { const t = 0.002 * Math.pow(750, v); return t < 0.1 ? Math.round(t * 1000) + ' ms' : t.toFixed(1) + ' s'; }, 'From a hard blow to a sound that swells'],
+  ['harmonic', 'Harmonic',  [5],    'any', pctText, 'The partials, from a bell (0 %) to a harmonic series, like a string (100 %)'],
+  ['decay',   'Ring time',  [5],    'any', v => (0.3 + v * v * 9.7).toFixed(1) + ' s', 'How long it rings; the high partials die first'],
+  ['attack',  'Attack',     [5],    'any', v => { const t = 0.002 * Math.pow(750, v); return t < 0.1 ? Math.round(t * 1000) + ' ms' : t.toFixed(1) + ' s'; }, 'From a hard blow to a sound that swells'],
   ['blows',   'Repeat',     [5],    1,    bpmText, 'Blows per minute (BPM) while the circles meet. All the way left: once per meeting, when they are closest', BPM_SLIDER],
 ];
 const srcRows = SRC_ROWS.map(([key, label, used, step, text, tip, scale]) => {
@@ -2657,11 +2658,11 @@ $('resetPosBtn').onclick = () => {
 };
 
 // ---------------------------------------------------------------- MOTION
-slider($('motionSliders'), 'speed', 'Speed', 0, 3, 0.05, v => v.toFixed(2) + '×', 'Speed of every circle (each handle sets its own)');
-slider($('motionSliders'), 'reach', 'Reach', 40, 600, 5, v => v.toFixed(0), 'How far every circle reaches, in units of the field (height = 600). Two circles closer than this grow and sound; the original: 200');
-slider($('plateSliders'), 'plate', 'Amount', 0, 1, 0.01, v => v > 0 ? Math.round(v * 100) + '%' : 'off', 'The field is a plate that resonates: every square makes it ring from its place. 100%: only the plate is heard');
-slider($('plateSliders'), 'plateSize', 'Size', 0, 1, 0.01, v => Math.round(220 * Math.pow(2, -3.2 * v)) + ' Hz', 'Size of the plate: small and high (left), large and low (right). The value is its lowest resonance');
-slider($('plateSliders'), 'plateRing', 'Ring', 0, 1, 0.01, v => { const t = 0.08 * Math.pow(100, v); return t.toFixed(t < 1 ? 2 : 1) + ' s'; }, 'How long the plate rings');
+slider($('motionSliders'), 'speed', 'Speed', 0, 3, 'any', v => v.toFixed(2) + '×', 'Speed of every circle (each handle sets its own)');
+slider($('motionSliders'), 'reach', 'Reach', 40, 600, 'any', v => v.toFixed(0), 'How far every circle reaches, in units of the field (height = 600). Two circles closer than this grow and sound; the original: 200');
+slider($('plateSliders'), 'plate', 'Amount', 0, 1, 'any', v => v > 0 ? Math.round(v * 100) + '%' : 'off', 'The field is a plate that resonates: every square makes it ring from its place. 100%: only the plate is heard');
+slider($('plateSliders'), 'plateSize', 'Size', 0, 1, 'any', v => Math.round(220 * Math.pow(2, -3.2 * v)) + ' Hz', 'Size of the plate: small and high (left), large and low (right). The value is its lowest resonance');
+slider($('plateSliders'), 'plateRing', 'Ring', 0, 1, 'any', v => { const t = 0.08 * Math.pow(100, v); return t.toFixed(t < 1 ? 2 : 1) + ' s'; }, 'How long the plate rings');
 seg($('edgeSeg'), [['Wrap', false], ['Bounce', true]], () => st.bounce, setBounce);
 seg($('freezeSeg'), [['OFF', false], ['ON', true]], () => st.freeze, setFreeze);
 function setBounce (v) { st.bounce = v; post({ type: 'set', key: 'bounce', value: v }); dirty = true; refresh(); }
@@ -2725,7 +2726,7 @@ function refreshSampler () {
   $('recSource').value = sampler.source; $('recSource').disabled = s !== 'idle';
   const db = sampler.gain[sampler.source];
   $('recGain').value = db; $('recGainVal').textContent = (db > 0 ? '+' : '') + db.toFixed(1) + ' dB';
-  $('recThr').value = sampler.thr; $('recThrVal').textContent = sampler.thr <= -61 ? 'off' : sampler.thr + ' dB';
+  $('recThr').value = sampler.thr; $('recThrVal').textContent = sampler.thr <= -61 ? 'off' : sampler.thr.toFixed(1) + ' dB';
   $('intoTag').textContent = sampler.into ? 'SELECTED PAD' : 'NEXT PAD CLICKED';
   $('intoTag').className = 'badge' + (sampler.into ? ' info' : '');
   drawRecMeter(); paintSliders();

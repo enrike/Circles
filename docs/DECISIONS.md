@@ -307,3 +307,7 @@ Owner's idea for every app, first here and now in the guide (§3), to play over 
 - Sessions carry a copy (`image`: name, id, amount, fit, data), up to 1600 px and 600 000 characters, JPEG or PNG when it is transparent: the file opens whole
   anywhere. In JUCE a path is possible, but a copy travels better. In the browser the images are kept apart from the state (about 5 MB for all).
 - `reset to default` and `new session` remove it, as they do with the background colour.
+
+## Sliders pixel by pixel (Dec 2026)
+As in the guide (§3): every pixel of a slider gives its own value (`step="any"`), and the number shown is rounded. They keep a step only where it is
+natural: Note, Partials, Pitch Range (semitones) and Repeat (whole BPM, so that pads with Sync keep the same tempo).
