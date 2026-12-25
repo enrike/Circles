@@ -1,5 +1,6 @@
-const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:950}}),er=[];p.on('console',m=>m.type()=='error'&&er.push(m.text()));p.on('pageerror',e=>er.push(''+e));const ok=(n,c,x='')=>console.log(c?'[ok]':'[FAIL]',n,x);
-await p.goto('file:///home/user/circles/web/index.html');await p.waitForTimeout(400);await p.click('#play');await p.waitForTimeout(800);
-const on=()=>p.evaluate(()=>pads.every(q=>q.pg>.2));await p.evaluate(()=>{pads.forEach(q=>q.selected=false);refreshPanel()});
-for(const s of [2,3,1]){await p.evaluate(s=>setSource(s),s);await p.waitForTimeout(400);ok('source '+s+' on all pads sounds',await on()&&await p.evaluate(s=>pads.every(q=>q.src===s),s))}
-ok('no errors',!er.length,er);await b.close()})()
+// changes while it plays never leave a NaN: pads killed and reborn, sources, notes, grids, ranges, at random
+const l=require('./lib.js'),E=l.make(l.load('/home/user/circles/web/index.html').src);let bad=0,quiet=0,z=5;const rnd=()=>(z=z*16807%2147483647)/2147483647;
+for(let t=0;t<12;t++){const e=new E(48000);e.samples.set(1,{data:l.sample,sr:48000});Object.assign(e.p,{plate:t%3?.6:0,vol:.8,reach:300,grid:t%4});e.playing=true;const L=new Float32Array(128),R=new Float32Array(128);const pad=k=>({active:true,sample:1,src:Math.floor(rnd()*6),note:40+Math.floor(rnd()*30),hx:rnd(),hy:rnd(),x:.3+.4*rnd(),y:.3+.4*rnd(),ha:rnd()*6,hm:60*rnd(),rate:4,blows:4,vol:.85,detune:rnd()<.3?50:0});for(let k=0;k<8;k++)e.setPad(k,pad(k));let mx=0;
+for(let b=0;b<2600;b++){if(b<2000&&b%9===0){const k=Math.floor(rnd()*8),w=rnd();if(w<.35){e.setPad(k,{active:false});e.setPad(k,pad(k))}else if(w<.6)e.setPad(k,{src:Math.floor(rnd()*6)});else if(w<.7)e.p.grid=Math.floor(rnd()*4);else if(w<.8){e.p.pitchMin=-5-Math.floor(rnd()*30);e.p.pitchMax=5+Math.floor(rnd()*30)}else if(w<.9)e.setPad(k,{active:false});else e.setPad(k,pad(k))}
+if(b===2000)for(let k=0;k<8;k++)e.setPad(k,{...pad(k),src:1,x:.5+.01*k,y:.5});e.process(L,R,128);for(const v of L){if(!Number.isFinite(v))bad++;if(b>2300)mx=Math.max(mx,Math.abs(v))}}if(mx<.01)quiet++}
+console.log(bad?'[FAIL]':'[ok]','no NaN with changes while it plays',bad);console.log(quiet?'[FAIL]':'[ok]','it still sounds after them',quiet);
