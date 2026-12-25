@@ -373,11 +373,11 @@
   </ul>
   <p>The square says <b>where the sound goes into the plate</b>: the field is a plate that resonates, and every place answers in its own way. The circle
      listens to it from where it is (see PLATE).
-     The <b>handle</b>, the dot on a stalk around the square, sends its circle travelling.</p>
+     The <b>handle</b>, the arrow on a stalk around the square, sends its circle travelling.</p>
   <h4>GET STARTED</h4>
   <ul>
     <li>Press <b>Play</b>, or click on the field the first time. The pads start with synthesised sounds and their circles still.</li>
-    <li>Drag a handle to set its circle moving: its direction is where the circle goes, and the farther the dot from the square, the faster. On the
+    <li>Drag a handle to set its circle moving: its direction is where the circle goes, and the farther the arrow from the square, the faster. On the
         square's edge the circle stays still, and the dot is grey, with a bar and no stalk; a grey broken stalk means that Freeze or Speed 0 holds it. Sideways it moves across the stereo field; up or down it changes pitch.</li>
     <li>Take a circle by its centre (the small icon) and drag it, also while it travels: pitch, pan and volume follow your hand. Let it go while your hand moves and you <b>throw</b> it.</li>
     <li>Drag a square around the field and hear the plate change. It is easiest to notice with a high <b>Amount</b> in PLATE.</li>
@@ -442,7 +442,8 @@
   </ul>
   <h4>MOTION</h4>
   <ul>
-    <li>Drag a square's handle around it to aim its circle; pull it out for speed, push it to the square's edge to stop it.</li>
+    <li>Drag a square's handle around it to aim its circle; pull it out for speed, push it to the square's edge to stop it.
+        Its arrow shows where the circle goes now: when the circle bounces, the arrow turns and the stalk stays.</li>
     <li><b>By hand</b>: drag a circle by its centre. While you hold it, it waits for you. Let it go while your hand moves and you <b>throw</b> it: it goes on that way, the faster your hand the
         faster (up to the longest handle), and the handle of its square turns to show it. Stop your hand first, and it goes on with the direction and speed it had. The circles of
         the selected pads move together, and are thrown together. If a square or a handle covers it (as when the pads have just started), hold <kbd>C</kbd> while you take it.</li>
@@ -2261,7 +2262,7 @@ function draw () {
   for (const p of pads) {
     const x = p.hx * W, y = p.hy * H, c = Math.cos(p.ha), s = Math.sin(p.ha), L = (HANDLE_R0 + p.hm) * u, hx = x + c * L, hy = y + s * L;
     const e = p.src === 4 ? 17 / (Math.abs(c) + Math.abs(s)) : p.src === 5 ? edgeOf(padShape(p).pts, c, s) : BOX / 2 / Math.max(Math.abs(c), Math.abs(s));           // where the stalk leaves the pad
-    const active = gesture && gesture.handle === p, zero = p.hm <= 0, moves = !zero && !held, r = active ? 6 : moves ? 5 : 4.5;
+    const active = gesture && gesture.handle === p, zero = p.hm <= 0, moves = !zero && !held, r = active ? 6.5 : moves ? 5.5 : 4.5;
     if (!zero) {
       const line = () => { ctx.beginPath(); ctx.moveTo(x + c * e, y + s * e); ctx.lineTo(hx, hy); ctx.stroke(); };
       ctx.strokeStyle = moves ? colorOf(p) : '#94a3b8'; ctx.lineWidth = 1;
@@ -2269,6 +2270,11 @@ function draw () {
     }
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, hy, r + 1.5, 0, 2 * Math.PI); ctx.fill();      // white rim: it reads over any circle
     ctx.fillStyle = moves ? colorOf(p) : '#e2e8f0'; ctx.beginPath(); ctx.arc(hx, hy, r, 0, 2 * Math.PI); ctx.fill();
+    if (moves) {                                       // where the circle goes now: after a bounce it turns, the stalk stays
+      const a = c * (p.sx || 1), b = s * (p.sy || 1), z = r / 5.5, F = 4.2 * z, B = 2.8 * z, S = 3.2 * z, N = 1.4 * z;
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(hx + a * F, hy + b * F); ctx.lineTo(hx - a * B - b * S, hy - b * B + a * S);
+      ctx.lineTo(hx - a * N, hy - b * N); ctx.lineTo(hx - a * B + b * S, hy - b * B - a * S); ctx.closePath(); ctx.fill();
+    }
     if (!moves) {
       ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.stroke();
       ctx.fillStyle = '#64748b'; ctx.fillRect(hx - 2.5, hy - .75, 5, 1.5);

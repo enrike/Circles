@@ -443,3 +443,8 @@ Now a circle takes a note when it touches its line (the solid ones) and keeps it
 - **Different from Lauki**, which has the same Grid with the nearest note: its pads do not travel. The presets play the same notes, each a little later than before.
 - A bug of its first version, found by the owner: a pad added while it plays (New session, a preset) sounded for one block without a line, and that NaN silenced the whole app until reload. Now a pad takes its
   line as soon as it comes in (`takeLine` in `setPad`), never NaN in the engine. **For the port: no NaN as "not yet" in anything that reaches the sound.**
+
+## The handle is an arrow in a circle (25 Dec 2026, asked by the owner)
+The dot at the end of the stalk did not say that the circle goes that way. Now it carries a white arrow, in the colour of the pad, 11 px across (13 while dragged; the dot was 10). Tried at 18 ("too big"), 13 ("even a
+bit smaller") and 11. The arrow points where the circle goes at that moment: in Bounce it turns with every bounce (`sx`, `sy`), and the stalk stays where it was put.
+- Not taken: a loose arrow without its circle (it does not look like something to grab); a white ring with a coloured arrow (the same as the centres of the circles). Still circles keep the grey dot with a bar.

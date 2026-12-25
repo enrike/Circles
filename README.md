@@ -21,7 +21,7 @@ listen. Nothing else is needed, not even a connection. It is tested in Chromium;
 
 - **Circles.** Left / right is the stereo pan, bottom / top the pitch (within the Pitch Range, −12…+12 semitones by default). A circle grows when
   another one comes within *Reach*, and its size is the volume of its pad: with no other circle near, it is silent.
-- **Handles.** The dot on a stalk around each square sends its circle travelling: its direction, and the farther it is pulled, the faster. A circle can
+- **Handles.** The arrow on a stalk around each square sends its circle travelling: its direction, and the farther it is pulled, the faster. A circle can
   also be taken by its centre and moved by hand, even while it travels, and thrown.
 - **The plate.** The field is a plate that resonates. The sound of a pad goes in where its square is and comes out where its circle is, and every place
   answers in its own way, so the timbre changes when a square is moved and as the circles travel. The sand on the field gathers where the plate stands still.
