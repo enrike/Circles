@@ -311,3 +311,8 @@ Owner's idea for every app, first here and now in the guide (§3), to play over 
 ## Sliders pixel by pixel (Dec 2026)
 As in the guide (§3): every pixel of a slider gives its own value (`step="any"`), and the number shown is rounded. They keep a step only where it is
 natural: Note, Partials, Pitch Range (semitones) and Repeat (whole BPM, so that pads with Sync keep the same tempo).
+
+## Seven more scales (Dec 2026)
+Phrygian, Spanish, Harmonic minor, Pelog, Iwato, Bhairav and Diminished, at the end of the list, as in the guide (§3) and its `PitchGrid.h`. Pelog has notes
+between semitones (1.2, 2.7, 6.7, 7.85), so the snap and the lines go through the notes of the scale (`forEachScaleNote`; `inScale` is gone). Checked: the old
+scales snap as before, and in Pelog the line, the label and the sound agree. With the Scale grid, a pitch that is not a multiple of 10 cents shows two decimals.
