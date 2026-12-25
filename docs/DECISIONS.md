@@ -380,4 +380,5 @@ A circle let go while the hand moves goes on in that direction, the faster the h
 - It follows the selection: a click on another square or circle, and that one is heard. With none selected, all. Not a state of each pad: that would be a second Mute to look after.
 - The other circles go on and count for the volume, so the pad sounds as it does among the rest. Mute wins over Solo and does not change. The pads that are not heard are drawn in grey, without the stroke of Mute.
 - UI only: to the engine they are muted (`unheard`, `syncSolo`). What rings in their plate dies by itself.
-- Not saved; a session, a preset, `new session` and `reset to default` turn it off, or only their first pad would be heard. No key. No other app has a Solo: to be proposed for the guide.
+- Not saved; a session, a preset, `new session` and `reset to default` turn it off, or only their first pad would be heard. No key. No other app has a Solo: proposed to the guide session.
+- Tried by the owner (25 Dec 2026): with it, what the place of a square does is understood.
