@@ -1345,6 +1345,7 @@ registerProcessor('circles-engine', CirclesProcessor);
 'use strict';
 const VERSION = '0.2.0';
 const MAX_PADS = 32, UNITS_H = 600, BOX = 24, SNAP = 8;
+const CIRCLE_K = 0.6;                    // HANDLE_K of the engine
 const HANDLE_R0 = 20, HANDLE_MAX = 80;   // units: the handle's ring (speed 0) and its longest reach past it
 const COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#be123c', '#0891b2', '#65a30d', '#db2777'];
 const DEFAULTS = { speed:1, reach:200, pitchMin:-12, pitchMax:12, grid:GRID_OFF, scale:DEFAULT_SCALE,
@@ -2279,8 +2280,11 @@ function aimHandle (p, x, y) {        // the dot follows the pointer around its 
 let circleKey = false;
 const circlePx = p => [p.x * view.w, p.y * view.h];
 function hitCircle (x, y) {
-  let best = null, d = 16;
-  for (const p of pads) { const [cx, cy] = circlePx(p), q = Math.hypot(x - cx, y - cy); if (q <= d) { best = p; d = q; } }
+  let best = null, d = 1e9;            // the nearest one within reach: 16 px, and up to 40 the faster it goes, to catch it on the way
+  for (const p of pads) {
+    const [cx, cy] = circlePx(p), q = Math.hypot(x - cx, y - cy), v = st.freeze ? 0 : p.hm * CIRCLE_K * st.settings.speed * view.h / UNITS_H;     // px per second
+    if (q <= 16 + Math.min(24, v * 0.3) && q < d) { best = p; d = q; }
+  }
   return best;
 }
 const EDGE = 0.9999;                   // 1 would come back on the other side

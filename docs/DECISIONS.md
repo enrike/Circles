@@ -15,7 +15,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
   top to bottom jumps from one end of the Pitch Range to the other; Bounce avoids it.
 - Selection mark (owner, Dec 2026): the square has the guide's frame (§3), and the centre of its circle the same mark, round: a 1 px blue ring 3 px out with a
   1 px white one inside. The circle of a selected pad is found at once, and it is drawn on top of the others.
-- A circle can be taken by hand, also while it travels (owner, Dec 2026; before, only its handle steered it): by its centre, 16 px around the icon (a travelling one is hard to catch), as the
+- A circle can be taken by hand, also while it travels (owner, Dec 2026; before, only its handle steered it): by its centre, 16 px around the icon (more when it travels: "Throwing a circle"), as the
   circles are big and cover each other. It waits under the pointer (Freeze or not), and when it is let go it goes on with its direction and speed.
   The engine glides to the pointer in ~15 ms (`held`, `tx`, `ty`), so the pitch has no steps. The circles of the selected pads move together; Lock stops it.
   Squares and handles are on top; with C down the circles are, to take one out from under its square, where they start. Not Alt: Linux desktops use Alt+drag.
@@ -373,3 +373,4 @@ A circle let go while the hand moves goes on in that direction, the faster the h
   be a blur: so it is scaled, and the range of the handle stays.
 - Selected circles are thrown together, all the same way. Lock, Freeze, Bounce and Speed as always. A drag cut from outside (Esc, Help, the window losing focus) throws nothing.
 - UI only: the engine only gets the new handle.
+- **Catching**: the area to take a circle was 16 px around its centre. It grows with its speed, 0.3 s of its way more, up to 40 px. Squares and handles still come first.
