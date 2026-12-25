@@ -236,6 +236,8 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - JS counts in doubles, except what is stored in a `Float32Array`: keep each one's type, so that the outputs can be compared.
 - To compare the two engines: `lib.js` (branch `tests`) runs the web's in Node. Same session, same blocks, same random seeds; what is random by design (Detune, Shimmer, Breath) by level and spectrum.
 - The limiter delays the output 3 ms: report it as latency.
+- The drawings of the pads may change after the port (owner, 25 Dec 2026): keep `padShape`, `SRC_ICONS` and `drawPulse` together in one file of their own, that takes the values of a pad and gives paths, with nothing of the
+  engine, the sessions or the mouse (the area to click is always the 24 px square). Then a new drawing touches only that file.
 - Positions are normalised 0..1; distances in units of the field height (600), so circles stay
   round and the original's numbers (200, 50, 56-px centre cross) still make sense (guide §3).
 - Motion and proximity are updated once per audio block (128 samples here); in C++ use 32-sample
