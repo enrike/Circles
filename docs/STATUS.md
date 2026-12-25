@@ -1,9 +1,9 @@
-# Circles — status (24 Dec 2026)
+# Circles — status (25 Dec 2026)
 
 Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `docs/DECISIONS.md` (the why of everything), then this.
 The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it to others: keep them up to date. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
 
-Guide: 226ea58 (the guide commit this app is up to date with).
+Guide: 917a28b (the guide commit this app is up to date with).
 
 ## Branches
 - `plate-volume`: the plate keeps the volume and the pan of the circle, and the square is heard as timbre; to be heard by the owner.
@@ -32,11 +32,25 @@ Guide: 226ea58 (the guide commit this app is up to date with).
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-1. The plate, corrected on `plate-volume`: hear it, and the four presets again (they were approved with the plate as it was).
+1. **The plate, in progress on `plate-volume` (not merged).** Volume and pan are right now (measured; the owner has not said so yet). **The square is still not heard**: with several
+   pads, their circles moving and all the squares dragged together, the owner notices no change at all, but does when moving Size, Ring or Amount. Checked: the places do reach the
+   engine; the sound changes 2.1 dB between places against 1.2 dB from the circles alone (one pad by itself: 7 dB), so it is lost among the rest.
+   Proposal, **not agreed yet**: as every pad has its own copy of the plate, let the place set that copy's Size (across) and Ring (up and down) around the values of the card, which the
+   owner does hear. To solve then: the sand (one picture for plates of several sizes) and the cost of tuning each copy.
+   Afterwards he has to hear the four presets again: they were approved with the plate as it was.
 2. By ear: the levels of the sources, the default Reach (200) and Pluck's default Repeat (120 BPM).
 3. The anchor, on hold: the circle orbits its square instead of crossing the whole field, so dragging the square moves its zone of pitch and
    pan. With the plate, the same drag would change two things at once.
 4. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
+
+## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
+- First close, **one question at a time**: the plate (above), the anchor (in or out), and the points by ear. Write each answer in DECISIONS.
+- Then freeze `web/` as the reference (write the commit here) and prepare the prompt for a **new session** that does the port: guide §12 and `templates/` first, then DECISIONS
+  ("Port notes"); on a branch, `web/` stays. Order: skeleton from the templates; engine, compared by measurements with the web's (same state, same output within a tolerance);
+  interface with the common parts; sessions and the four presets; background image; MIDI last. Small builds that can be tried soon.
+- Each sound source in its own file, with nothing of the rest of the app (they may go to other apps, not decided). The JUCE app opens the web's sessions, which carry the image
+  inside (`BackImage::unpack`), and saves its own with the image linked. Not in the port, not decided: global detune, changes to `reset to default`.
+- The guide session is `session_01UHj6KeN8Fkw14wf1H3qfT4` (guide §1). A new session of Circles sends it its id first of all.
 
 ## Offered, not asked for
 - Klang pads that swap timbre when their circles meet, as FishTank's figures do.
