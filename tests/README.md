@@ -29,3 +29,5 @@ A copy of the working scripts (25 Dec 2026), kept so that they are not lost. The
 - `nosel.js` No pad is selected when the app opens, nor after a session, a preset or New session.
 - `sq.js` One shape per source, and only one control changes it.
 - `rg.js` Region: with no pad selected it says so; with one, its handles work.
+
+`cards.js` (the cards of the panel can be moved) needs the branch `card-order`. `by-hand/`: scripts for captures, trials and listening, with paths of the container they were written in; not part of the suite.

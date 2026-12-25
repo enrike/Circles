@@ -1,0 +1,6 @@
+// after Esc the shortcuts go on working, whatever had the focus
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:950}}),er=[];p.on('pageerror',e=>er.push(''+e));await p.goto('file:///home/user/circles/web/index.html');await p.waitForTimeout(300);const f=()=>p.evaluate(()=>st.freeze);
+const t=async(n,go)=>{await go();await p.keyboard.press('Escape');await p.waitForTimeout(80);const a=await f();await p.keyboard.press('f');await p.waitForTimeout(80);const c=await f();console.log(a!==c?'[ok]':'[FAIL]',n,await p.evaluate(()=>document.activeElement.tagName+'#'+document.activeElement.id))};
+await t('from the field',()=>p.mouse.click(300,700));await t('after the help',()=>p.keyboard.press('h'));await t('after full screen',()=>p.keyboard.press('v'));await t('after a pad menu',()=>p.mouse.click(300,700,{button:'right'}));
+await t('after a slider',()=>p.click('#vol'));await t('after a menu',()=>p.focus('#sampleMenu').catch(()=>{}));await t('after a select in SETTINGS',()=>p.evaluate(()=>{st.open.set=true;foldCards();document.querySelector('#scaleMenu').focus()}));await t('after a button',()=>p.click('#play'));
+console.log(er.length?'[FAIL]':'[ok]','no errors');await b.close()})()

@@ -1,0 +1,31 @@
+import json,base64,re
+D='/tmp/claude-0/s/386725931008/scratchpad/lam/'
+o=json.load(open(D+'parts.json'));b=lambda f:'data:image/png;base64,'+base64.b64encode(open(f,'rb').read()).decode()
+big=lambda s,w,h:re.sub(r'width="\d+" height="\d+"','width="%d" height="%d"'%(w,h),s,count=1)
+R='/home/user/circles/docs/'
+ic=''.join(f'<div class="c"><div class="big">{big(s,110,96)}</div><div class="real">{s}</div><b>{n}</b><span>{t}</span></div>' for (n,s),t in zip(o['icons'],['onda grabada, en barras','un oscilador: un seno','filas de frecuencias','granos de ruido','una cuerda que se apaga','una pieza de metal']))
+sh=''.join(f'<div class="s"><div class="n"><b>{x["name"]}</b><span>{"Dibuja " if i==0 else "La cambia "}{x["par"]}</span></div>'+''.join(f'<div class="p"><img src="{g}"><i>{l}</i></div>' for g,l in zip(x['img'],x['labels']))+'</div>' for i,x in enumerate(o['shapes']))
+ST=[('still','Quieto','tirador gris con una barra'),('move','En movimiento','la flecha dice hacia dónde; la distancia, a qué velocidad'),('frozen','Congelado','tallo gris a trazos'),('sound','Sonando','borde verde y un pulso que sale'),('sel','Seleccionado','marco azul'),('mute','Mute','apagado y tachado'),('lock','Bloqueado','marca en la esquina'),('empty','Sin sonido','borde a trazos'),('circle','Círculo','su centro lleva el icono y el color de su pad'),('circlesel','Círculo seleccionado','anillo azul')]
+stt=''.join(f'<div class="t"><img src="{b(D+"s_"+k+".png")}"><b>{n}</b><span>{t}</span></div>' for k,n,t in ST)
+pal=''.join(f'<div class="k"><i style="background:{c}"></i><i style="background:{c};opacity:.65"></i><code>{c}</code></div>' for c in o['colors'])
+sys=''.join(f'<div class="k"><i style="background:{c};width:86px"></i><code>{c}</code><span>{t}</span></div>' for c,t in [('#059669','suena'),('#2563eb','seleccionado'),('#94a3b8','apagado'),('#0f172a','número e icono')])
+DT=[('b','Lines y Spectral sonando: cada fuente suelta su propio pulso'),('a','Los círculos se cruzan: cuanto más cerca, más grandes y más fuertes'),('i','Klang, Breath y Pluck entre círculos'),('f','Anillo: el círculo acaba de tocar la línea de otra nota'),('g','Anillo fino: el Pluck sigue sonando y se apaga'),('h','La arena se junta donde la placa está quieta'),('e','Preset Extreme: 18 pads a la vez'),('d','Tiradores con distinta dirección y velocidad'),('c','Klang y Breath, con sus líneas hasta su círculo')]
+dt=''.join(f'<figure><img src="{b(D+"d_"+k+".png")}"><figcaption>{t}</figcaption></figure>' for k,t in DT)
+h=f'''<!DOCTYPE html><html lang="es"><meta charset="utf-8"><title>Circles: lámina de diseño</title><style>
+*{{box-sizing:border-box;margin:0}}body{{width:1800px;padding:70px 80px 80px;font:18px/1.45 Inter,"Helvetica Neue",Arial,sans-serif;color:#0f172a;background:#fff}}
+header{{display:flex;align-items:center;gap:22px}}header h1{{font-size:54px;letter-spacing:-1px}}header img{{height:52px}}.intro{{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:22px;color:#334155}}.intro b{{color:#0f172a}}
+section{{margin-top:58px}}h2{{font-size:26px;border-top:2px solid #0f172a;padding-top:14px;margin-bottom:6px}}h2+p{{color:#475569;margin-bottom:24px;max-width:1150px}}span,figcaption{{color:#64748b;font-size:15.5px;line-height:1.35}}b{{font-weight:650}}
+.icons{{display:grid;grid-template-columns:repeat(6,1fr);gap:18px}}.c{{display:flex;flex-direction:column;align-items:center;text-align:center;background:#f8fafc;border-radius:10px;padding:26px 10px 20px}}.c svg{{overflow:visible}}.real{{height:30px;margin:10px 0 8px;color:#475569}}
+.shapes{{display:grid;grid-template-columns:repeat(2,1fr);gap:18px 40px}}.s{{display:grid;grid-template-columns:200px repeat(3,1fr);align-items:center;background:#f8fafc;border-radius:10px;padding:12px 20px}}.n{{display:flex;flex-direction:column}}.n b{{font-size:21px}}.p{{text-align:center}}.p img{{width:150px;height:150px;display:block;margin:auto}}.p i{{font-style:normal;color:#64748b;font-size:15px;display:block;height:22px}}
+.states{{display:grid;grid-template-columns:repeat(5,1fr);gap:26px 22px}}.t{{display:flex;flex-direction:column}}.t img{{width:100%;aspect-ratio:1.12;object-fit:cover;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:10px}}
+.pal{{display:flex;gap:22px;flex-wrap:wrap}}.k{{display:flex;flex-direction:column;gap:5px;width:181px}}.k i{{display:block;height:46px;border-radius:7px;width:100%!important}}code{{font-size:15px}}
+.det{{display:grid;grid-template-columns:repeat(3,1fr);gap:26px 24px}}figure img{{width:100%;display:block;border:1px solid #e2e8f0;border-radius:10px}}figcaption{{margin-top:9px}}.app{{display:grid;gap:34px}}
+</style><header><h1>Circles</h1><img src="{o['logo']}"></header>
+<div class="intro"><p><b>El círculo dice qué suena.</b> Viaja solo por el espacio: izquierda y derecha es el paneo, la altura es el tono, y la cercanía a otro círculo, el volumen.</p><p><b>El cuadrado (pad) dice con qué timbre.</b> El fondo es una placa que resuena: cada sitio responde de una manera.</p><p><b>El tirador</b> lanza el círculo: su dirección es hacia dónde va, y su distancia al cuadrado, a qué velocidad.</p></div>
+<section><h2>Iconos</h2><p>Uno por fuente de sonido. Van en los botones del panel, dentro del pad y en el centro del círculo. Debajo, a tamaño real.</p><div class="icons">{ic}</div></section>
+<section><h2>Formas de los pads</h2><p>La forma dice qué fuente es. Un solo parámetro la deforma, poco a poco. En la app miden 24 píxeles.</p><div class="shapes">{sh}</div></section>
+<section><h2>Estados</h2><p>Recortes ampliados de la app.</p><div class="states">{stt}</div></section>
+<section><h2>Colores</h2><p>Ocho colores que se reparten por orden de creación. El color solo une cada cuadrado con su círculo: no dice nada del sonido. Arriba, puro; abajo, como relleno del pad (65 %).</p><div class="pal">{pal}</div><div class="pal" style="margin-top:26px">{sys}</div></section>
+<section><h2>Detalles en uso</h2><p>Capturas con la app sonando.</p><div class="det">{dt}</div></section>
+<section><h2>La app entera</h2><p>Con las seis fuentes, y con una partitura gráfica de fondo.</p><div class="app"><figure><img src="{b(R+'screenshot.png')}"></figure><figure><img src="{b(R+'background.png')}"></figure></div></section></html>'''
+open(D+'sheet.html','w').write(h)
