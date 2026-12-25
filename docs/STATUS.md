@@ -6,22 +6,22 @@ The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it
 Guide: 0fac80c (the guide commit this app is up to date with).
 
 ## Branches
-- `plate-volume`: the plate keeps the volume and the pan of the circle; the sound goes in at the square and comes out at the circle. Heard by the owner: the squares are noticed.
+- `plate-volume`: the plate that keeps the volume, and all the work up to the freeze of `web/`; merged on 25 Dec 2026 (PR 26). Small corrections of the docs still go here.
 - `tests`: the test scripts (`tests/`, see its README), not in `main`.
 - `session-presets`: the four presets, merged on 24 Dec 2026; it can be deleted.
-- `main`: the main branch (owner, 24 Dec 2026), as in the other apps. Changes reach it by pull request from `plate`, when the owner says so.
-- `plate`: where work goes on.
+- `main`: the main branch (owner, 24 Dec 2026), as in the other apps. Changes reach it by pull request, when the owner says so. The port starts from here, on its own branch.
+- `plate`: all its work is in `main`; it can be deleted.
 - `pads` (the main branch before) and `circle-synth`: all their work is in `main`; the owner can delete them.
 - The guide is changed only by its own session (owner, 24 Dec 2026): from here, propose it to the owner, do not edit it.
 - Way of working (owner): one commit per change on the working branch, a new branch only for experiments.
 
-## What it is now (branch `plate`)
+## What it is now (`main`)
 - Circle: pan (x), pitch (y), volume (how close another circle is). Square: where the sound goes into the plate; it comes out at the circle. Handle: the circle's direction and speed.
   A circle can also be dragged by its centre while it travels (C + drag when a square covers it).
 - Sources per pad: Sample, Lines, Spectral, Breath, Pluck, Klang (from FishTank; heard and approved by the owner, 24 Dec 2026). Panel: PAD (Vol., Mute, Lock, Solo), SOUND SOURCE with the controls of each source,
   PAD CONTROL, MOTION, PLATE, SAMPLING, SESSIONS, SETTINGS (these three fold).
 - Four presets in the Session menu (Calm, Rhythm, Melody, Extreme), also in `presets/`. Heard and approved by the owner (24 Dec 2026).
-- The plate (`plate-volume`, not merged): the sound goes in at the square and comes out at the circle. The owner notices the squares, and with Solo understands what each place does.
+- The plate: the sound goes in at the square and comes out at the circle. The owner notices the squares, and with Solo understands what each place does.
 - The levels of the six sources against each other: right, by ear (owner, 25 Dec 2026).
 - Size mixes a small plate and a large one, and does not retune them: as gradual as the other controls. Tried and approved by the owner (25 Dec 2026).
 - The note of a circle changes when it touches its line (Grid Scale or Harmonic; chosen by the owner, 25 Dec 2026), with a ring. Seen, heard and approved by the owner (25 Dec 2026); the ring is proposed to the guide session.
@@ -29,8 +29,8 @@ Guide: 0fac80c (the guide commit this app is up to date with).
 - The slider of Reach is logarithmic: more room for 40 to 200, less for 300 to 600 (asked by the owner, 25 Dec 2026). The default stays at 200 (owner, same day).
 - Pluck's default Repeat, 120 BPM: right (owner, 25 Dec 2026).
 - The output limiter: it does not pump (owner, 25 Dec 2026). It is the only one now: the plate keeps its level by itself. In the presets it does not act at all; from about 16 pads at once it does.
-- Damp in PLATE, metal .. wood (`plate-volume`). Approved by the owner (25 Dec 2026).
-- Circles can be thrown, and the fast ones are easier to catch (`plate-volume`). Approved by the owner (25 Dec 2026).
+- Damp in PLATE, metal .. wood. Approved by the owner (25 Dec 2026).
+- Circles can be thrown, and the fast ones are easier to catch. Approved by the owner (25 Dec 2026).
 - Pluck and Klang: a thin ring where the circle was, while they still sound. Approved by the owner (24 Dec 2026).
 - Background image behind the field (SETTINGS, Image): in the guide. Approved by the owner (24 Dec 2026).
 - Sliders pixel by pixel and seven more scales (Pelog with its real tuning), from the guide.
