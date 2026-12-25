@@ -61,7 +61,7 @@
   #field canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; user-select:none }
   /* side panel: the measures every ixi app uses (6 px between cards, 8 px card padding, 24 px buttons) and one
      5 px gap between the widgets of a card; .stack = a common block with its own inner spacing */
-  aside { background:var(--panel); border-left:1px solid var(--border); overflow-y:auto; padding:6px 8px; min-width:0 }
+  aside { background:var(--panel); border-left:1px solid var(--border); overflow-y:auto; padding:6px 8px; min-width:0; position:relative }
   #app.nopanel aside { display:none }
   .card { background:#fff; border:1px solid var(--border); border-radius:4px; padding:7px 9px; margin-bottom:6px }
   .card, .needpad { display:flex; flex-direction:column; gap:5px }
@@ -71,7 +71,11 @@
   .card > h3, .head { margin-bottom:1px }
   .head { display:flex; align-items:center; gap:6px; height:14px }
   /* a card that folds: its title line stays */
-  .foldhead { cursor:pointer }
+  .card > .head, .card > h3 { cursor:grab; touch-action:none; user-select:none }      /* the title line moves the card */
+  .card > .foldhead { cursor:pointer }
+  aside.moving, aside.moving * { cursor:grabbing !important }
+  .card.moved { opacity:.45 }
+  #cardLine { position:absolute; left:8px; right:8px; height:2px; background:var(--blue); border-radius:1px; pointer-events:none; display:none }
   .fold { all:unset; display:flex; align-items:center; gap:5px; cursor:pointer }
   .fold svg { width:8px; height:8px; fill:currentColor; flex:none }
   .fold[aria-expanded=true] svg { transform:rotate(90deg) }
@@ -205,7 +209,7 @@
   </div>
   <aside id="panel">
     <!-- ======================== PAD (as Lauki's) ======================== -->
-    <div class="card" id="padCard">
+    <div class="card" id="padCard" data-card="pad">
       <div class="head" style="gap:4px">
         <span id="padCols" title="Colour of the selected pads on the field"></span>
         <span class="ptitle" id="padTitle">PAD #-</span>
@@ -225,7 +229,7 @@
       </div>
     </div>
     <!-- ======================== SOUND SOURCE (SonicPen's, per pad) ======================== -->
-    <div class="card" id="srcCard">
+    <div class="card" id="srcCard" data-card="src">
       <div class="head"><h3>SOUND SOURCE</h3><span class="spacer"></span><span class="badge" id="srcFor" title="The pads this card changes: the selected ones, or all of them when none is selected"></span></div>
       <div class="seg choice" id="srcSeg" role="group" aria-label="Sound source"></div>
       <!-- a sample's own controls; the ones of synthesis are built in srcRows -->
@@ -252,7 +256,7 @@
       <div id="srcRows" style="display:contents"></div>
     </div>
     <!-- ======================== PAD CONTROL ======================== -->
-    <div class="card" id="ctlCard">
+    <div class="card" id="ctlCard" data-card="ctl">
       <div class="head"><h3>PAD CONTROL</h3><span class="spacer"></span><span class="badge" id="ctlFor" title="The pads that Kill, Reset Positions and Scramble act on: the selected ones, or all of them when none is selected. Clone needs selected pads"></span></div>
       <div class="grid2">
         <button class="btn dark" id="newBtn" title="Add a pad near the centre, its circle still, with the last sound source or sample chosen">New Pad</button>
@@ -267,20 +271,20 @@
         <button class="btn" id="scrBoth" style="flex:1;padding:0" title="Squares and circles, each to its own random place. Acts on the selected pads, or on all of them; locked pads stay">Both</button></div>
     </div>
     <!-- ======================== MOTION ======================== -->
-    <div class="card">
+    <div class="card" data-card="motion">
       <h3>MOTION</h3>
       <div id="motionSliders" style="display:contents"></div>
       <div class="row"><label class="wide">Edges (Space)</label><div class="seg" id="edgeSeg"></div></div>
       <div class="row"><label class="wide">Freeze (F)</label><div class="seg" id="freezeSeg" style="--on:var(--blue)"></div></div>
     </div>
     <!-- ======================== PLATE ======================== -->
-    <div class="card">
+    <div class="card" data-card="plate">
       <h3>PLATE</h3>
       <div id="plateSliders" style="display:contents"></div>
       <div class="row"><label class="wide" title="The sand on the field, that gathers where the plate stands still. It changes nothing in the sound">Sand</label><div class="seg" id="sandSeg" style="--on:var(--dark)"></div></div>
     </div>
     <!-- ======================== SAMPLING (as Lauki's) ======================== -->
-    <div class="card folds" id="smpCard" data-fold="smp">
+    <div class="card folds" id="smpCard" data-fold="smp" data-card="smp">
       <div class="head foldhead" style="gap:8px" title="Click to open or close this card. R samples in both cases"><h3><button class="fold" aria-controls="smpBody"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 .8 6 4 2 7.2z"/></svg>SAMPLING</button></h3>
         <div style="flex:1"><canvas id="recMeter" title="Level of the source (amber mark = Start at)"></canvas></div>
         <span class="badge" id="recBadge">READY</span></div>
@@ -298,7 +302,7 @@
       </div>
     </div>
     <!-- ======================== SESSIONS ======================== -->
-    <div class="card folds" data-fold="sess">
+    <div class="card folds" data-fold="sess" data-card="sess">
       <div class="head foldhead" title="Click to open or close this card"><h3><button class="fold" aria-controls="sessBody"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 .8 6 4 2 7.2z"/></svg>SESSIONS</button></h3><span class="spacer"></span><span class="badge foldtag" id="sessTag"></span></div>
       <div class="foldbody" id="sessBody">
       <div class="stack">
@@ -320,7 +324,7 @@
       </div>
     </div>
     <!-- ======================== SETTINGS ======================== -->
-    <div class="card folds" data-fold="set">
+    <div class="card folds" data-fold="set" data-card="set">
       <div class="head foldhead" title="Click to open or close this card"><h3><button class="fold" aria-controls="setBody"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 .8 6 4 2 7.2z"/></svg>SETTINGS</button></h3><span class="spacer"></span><span class="badge info foldtag" id="setTag" title="Grid"></span></div>
       <div class="foldbody" id="setBody">
       <div class="stack">
@@ -355,7 +359,7 @@
       <div class="sep"></div>
       <div class="row" style="justify-content:flex-end">
         <button class="btn danger small" id="sessReset" style="width:104px"
-                title="Back to the default settings and pad layout (keeps the samples, the pad sounds and the session list)">reset to default</button>
+                title="Back to the default settings and pad layout and the order of the cards (keeps the samples, the pad sounds and the session list)">reset to default</button>
       </div>
       </div>
     </div>
@@ -480,7 +484,8 @@
   <h4>SESSIONS, SETTINGS, TOP BAR</h4>
   <ul>
     <li>SAMPLING, SESSIONS and SETTINGS open and close with a click on their title, and stay as you leave them. Closed, SESSIONS shows the name of the
-        session and SETTINGS the Grid, unless it is off. <b>reset to default</b>, in SETTINGS, brings back the settings and the layout of the pads.</li>
+        session and SETTINGS the Grid, unless it is off. <b>reset to default</b>, in SETTINGS, brings back the settings, the layout of the pads and the order of the cards.
+        Drag a card by its title line to move it (<kbd>Esc</kbd> cancels): the app remembers the order.</li>
     <li>Sessions save the settings, every pad and the names of their samples as JSON. Missing samples are listed and link by themselves
         when you load a file with that name.</li>
     <li><b>Pitch Range</b> and <b>Grid</b> (Off / Cents / Scale / Harmonic, as in Lauki): the notes a circle
@@ -2589,6 +2594,47 @@ function foldCards () {
   });
 }
 document.querySelectorAll('[data-fold]').forEach(c => { c.querySelector('.foldhead').onclick = () => { st.open[c.dataset.fold] = !st.open[c.dataset.fold]; foldCards(); dirty = true; }; });
+// The cards of the panel are dragged by their title line. The app remembers the order (not the sessions), and only when it is not the one of the app: who never
+// moved a card gets a new order of a later version. A card that the saved order does not know goes after the one it follows in the app; an unknown name is left out.
+const panel = $('panel'), CARDS = [...panel.querySelectorAll('[data-card]')].map(c => c.dataset.card), cardLine = document.createElement('div');
+cardLine.id = 'cardLine'; panel.append(cardLine);
+const cardEl = k => panel.querySelector(`[data-card="${k}"]`), cardOrder = () => [...panel.querySelectorAll('[data-card]')].map(c => c.dataset.card);
+function orderCards (saved) {
+  const list = Array.isArray(saved) ? saved.filter((k, i) => CARDS.includes(k) && saved.indexOf(k) === i) : [];
+  CARDS.forEach((k, i) => { if (!list.includes(k)) list.splice(i ? list.indexOf(CARDS[i - 1]) + 1 : 0, 0, k); });
+  if (list.join() !== cardOrder().join()) list.forEach(k => panel.insertBefore(cardEl(k), cardLine));
+}
+const movedCards = () => { const o = cardOrder(); return o.join() === CARDS.join() ? null : o; };
+let cardDrag = null, cardDropped = 0;
+function placeCard () {                    // where it would fall: before the first card whose middle is under the pointer
+  const d = cardDrag, box = panel.getBoundingClientRect(), all = [...panel.querySelectorAll('[data-card]')];
+  if (d.y < box.top + 30) panel.scrollTop -= 8; else if (d.y > box.bottom - 30) panel.scrollTop += 8;
+  d.before = all.find(c => { const q = c.getBoundingClientRect(); return d.y < q.top + q.height / 2; }) || null;
+  const i = all.indexOf(d.card), stays = d.before === d.card || d.before === (all[i + 1] || null), at = d.before ? d.before.offsetTop - 4 : all[all.length - 1].offsetTop + all[all.length - 1].offsetHeight + 2;
+  cardLine.style.display = stays ? 'none' : 'block'; cardLine.style.top = Math.max(0, at) + 'px'; d.stays = stays;
+  d.frame = requestAnimationFrame(placeCard);                          // it goes on scrolling while the pointer waits at an end
+}
+function endCard (drop) {
+  const d = cardDrag; cardDrag = null; if (!d || !d.on) return;
+  cancelAnimationFrame(d.frame); cardLine.style.display = 'none'; panel.classList.remove('moving'); d.card.classList.remove('moved'); cardDropped = performance.now();
+  if (drop && !d.stays) { panel.insertBefore(d.card, d.before || cardLine); dirty = true; }
+}
+for (const k of CARDS) {
+  const card = cardEl(k), head = card.querySelector(':scope > .head, :scope > h3');
+  if (!head.title) head.title = 'Drag to move this card'; else head.title += '. Drag to move it';
+  head.addEventListener('pointerdown', e => { if (!e.button && !cardDrag) cardDrag = { card, head, id: e.pointerId, y0: e.clientY, y: e.clientY }; });
+  head.addEventListener('click', e => { if (performance.now() - cardDropped < 80) { e.stopPropagation(); e.preventDefault(); } }, true);      // a drag does not open nor close the card
+}
+window.addEventListener('pointermove', e => {                            // on the window: a quick hand leaves the title line before the 5 px
+  const d = cardDrag; if (!d || d.id !== e.pointerId) return;
+  if (!e.buttons) { endCard(false); return; }
+  d.y = e.clientY; if (d.on || Math.abs(d.y - d.y0) < 5) return;
+  d.on = true; d.head.setPointerCapture(d.id); panel.classList.add('moving'); d.card.classList.add('moved'); placeCard();
+});
+window.addEventListener('pointerup', e => { if (cardDrag && cardDrag.id === e.pointerId) endCard(true); });
+window.addEventListener('pointercancel', () => endCard(false));
+window.addEventListener('blur', () => endCard(false));
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && cardDrag && cardDrag.on) { e.stopImmediatePropagation(); e.preventDefault(); endCard(false); } }, true);
 function confirmButton (b, action) {          // first click: "Sure?" for 3 s, second click confirms
   const text = b.textContent, cls = b.className; let timer = null;
   b.onclick = () => {
@@ -3294,6 +3340,7 @@ confirmButton($('sessNew'), () => {             // Lauki: empty pads and default
   st.session = -1; refreshSessionMenu(); pushAll(); localProximity(); toast('New session: every pad plays Lines'); dirty = true;
 });
 confirmButton($('sessReset'), () => {           // parameters, settings and pad layout back; sounds and samples stay
+  orderCards(null); dirty = true;
   setImage(null);
   st.settings = { ...DEFAULTS }; st.bounce = false; st.freeze = false; st.solo = false;
   pads.forEach((p, k) => { const [hx, hy] = clusterPos(k, view.aspect); padField(p, { hx, hy, x: hx, y: hy, sx: 1, sy: 1, ...startHandle(hx, hy, view.aspect), volDb: DEFAULT_VOL_DB, reverse: false, loopXfade: false, muted: false }); p.locked = false; });
@@ -3341,7 +3388,7 @@ let dirty = false;
 function persist () {
   try {
     localStorage.setItem('circles.pads.state', JSON.stringify({ ...lightImage(sessionData()), guides: st.guides, panel: st.panel, anim: st.anim, outline: st.outline, sand: st.sand,
-      sessions: st.sessions.filter(s => !s.preset).map(s => s.data.image ? { ...s, data: lightImage(s.data) } : s), session: st.sessions[st.session] ? st.sessions[st.session].name : null, removedPresets, sampler: { source: sampler.source, gain: sampler.gain, thr: sampler.thr, into: sampler.into }, open: st.open }));
+      sessions: st.sessions.filter(s => !s.preset).map(s => s.data.image ? { ...s, data: lightImage(s.data) } : s), session: st.sessions[st.session] ? st.sessions[st.session].name : null, removedPresets, sampler: { source: sampler.source, gain: sampler.gain, thr: sampler.thr, into: sampler.into }, open: st.open, cards: movedCards() }));
   } catch {}
   keepImages(); dirty = false;
 }
@@ -3364,6 +3411,7 @@ try {
     if (Array.isArray(saved.removedPresets)) removedPresets = saved.removedPresets.filter(n => typeof n === 'string');
     st.sessions = withPresets(mine); st.session = st.sessions.findLastIndex(s => s.name === sel);
     if (saved.sampler) Object.assign(sampler, { source: saved.sampler.source ?? 1, gain: REC_GAIN.map((d, i) => { const g = (saved.sampler.gain || [])[i]; return Number.isFinite(g) ? Math.max(-24, Math.min(24, g)) : d; }), thr: saved.sampler.thr ?? -61, into: !!saved.sampler.into });
+    orderCards(saved.cards);
     for (const k in st.open) if (saved.open && typeof saved.open[k] === 'boolean') st.open[k] = saved.open[k];
   }
 } catch {}

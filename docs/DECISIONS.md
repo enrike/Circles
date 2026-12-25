@@ -497,3 +497,11 @@ From the sheet of a designer friend of the owner: flat solid colour, compact sha
 - To do if accepted: README, screenshots and the test of the figure of Klang.
 - The pulse of Sample was the weakest one (owner): thin bars on the four sides, as long as the raw level of the file, often low. Now its four bars go out up and down, as thick as inside the pad,
   as far as the pulses of the others, and the level is taken against the peak of its region. They leave the sides free for the number.
+
+## Trial: cards that can be moved (branch `card-order`, 25 Dec 2026; not decided)
+The owner's idea: the user puts the cards of the panel in the order they like.
+- Dragged by the title line, 5 px to start; a blue line shows where it falls, the panel scrolls at its ends, Esc cancels. A click on the title line still opens or closes the cards that fold.
+- The app remembers the order, not the sessions. "reset to default" brings the original one back.
+- **For later versions**: each card has a fixed name, and only an order other than the one of the app is saved. A new card goes after the one it follows in the app, a name that no longer exists is left out:
+  no change of the cards can break a saved order.
+- Against the guide as it is now (SAMPLING, SESSIONS, SETTINGS always the last ones): it would become the order they start with. To propose only if the owner keeps this.
