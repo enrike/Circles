@@ -21,3 +21,4 @@ A copy of the working scripts (25 Dec 2026), kept so that they are not lost. The
 - `sz.js` Size: its ends, the presets inside, sessions saved outside.
 - `nr.js` The ring of a circle that changes note: when it comes and when not.
 - `five.js [page]` (by hand, 40 s) What 5 px of each slider of PLATE change, with still notes, harmonic by harmonic. The way to judge a control.
+- `ln.js` Notes change on their line: the function, the engine and the rings on screen.
