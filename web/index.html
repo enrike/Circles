@@ -496,7 +496,7 @@
   <ul>
     <li>SAMPLING, SESSIONS and SETTINGS open and close with a click on their title, and stay as you leave them. Closed, SESSIONS shows the name of the
         session and SETTINGS the Grid, unless it is off. <b>reset to default</b>, in SETTINGS, brings back the settings, the layout of the pads and the cards of the panel.
-        A click on the title of a card opens or closes it; closed, it still tells what matters.
+        A click on the title of a card, or a double-click on its bar, opens or closes it; closed, it still tells what matters.
         Drag a card by the small bar at its top to move it (<kbd>Esc</kbd> cancels): the app remembers the order.</li>
     <li>Sessions save the settings, every pad and the names of their samples as JSON. Missing samples are listed and link by themselves
         when you load a file with that name.</li>
@@ -2612,7 +2612,8 @@ function foldCards () {
   });
   foldTags(); needDraw = true; if (st.open.src) refreshPanel();         // the wave of Region has no size while its card is closed
 }
-document.querySelectorAll('[data-fold]').forEach(c => { c.querySelector('.foldhead').onclick = () => { st.open[c.dataset.fold] = !st.open[c.dataset.fold]; foldCards(); dirty = true; }; });
+const foldCard = c => { st.open[c.dataset.fold] = !st.open[c.dataset.fold]; foldCards(); dirty = true; };
+document.querySelectorAll('[data-fold]').forEach(c => { c.querySelector('.foldhead').onclick = () => foldCard(c); });
 // The cards of the panel are dragged by the small bar at the top. The app remembers the order (not the sessions), and only when it is not the one of the app: who never
 // moved a card gets a new order of a later version. A card that the saved order does not know goes after the one it follows in the app; an unknown name is left out.
 const panel = $('panel'), CARDS = [...panel.querySelectorAll('[data-card]')].map(c => c.dataset.card), cardLine = document.createElement('div');
@@ -2640,7 +2641,8 @@ function endCard (drop) {
 }
 for (const k of CARDS) {
   const card = cardEl(k), grip = document.createElement('div');
-  grip.className = 'grip'; grip.title = 'Drag to move this card'; card.prepend(grip);
+  grip.className = 'grip'; grip.title = 'Drag to move this card. Double-click to open or close it'; card.prepend(grip);
+  grip.ondblclick = () => foldCard(card);
   grip.addEventListener('pointerdown', e => { if (!e.button && !cardDrag) cardDrag = { card, grip, id: e.pointerId, y0: e.clientY, y: e.clientY }; });
 }
 window.addEventListener('pointermove', e => {                            // on the window: a quick hand leaves the bar before the 4 px
