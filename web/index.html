@@ -2552,15 +2552,16 @@ document.addEventListener('pointerdown', e => { if (!$('menu').contains(e.target
 
 // ---------------------------------------------------------------- panel helpers
 const controls = [];
-function slider (parent, key, label, min, max, step, fmt, tip) {
+// scale: { place, value }, when the slider does not run even over its values; min and max are then those of the slider.
+function slider (parent, key, label, min, max, step, fmt, tip, scale) {
   const row = document.createElement('div'); row.className = 'row'; row.title = tip;
   row.innerHTML = `<label>${label}</label><input type="range" min="${min}" max="${max}" step="${step}"><span class="val"></span>`;
   const input = row.querySelector('input'), val = row.querySelector('.val');
   const set = v => { st.settings[key] = v; refresh(); pushParams(); dirty = true; };
-  input.oninput = () => set(+input.value);
+  input.oninput = () => set(scale ? scale.value(+input.value) : +input.value);
   input.ondblclick = () => set(DEFAULTS[key]);
   parent.appendChild(row);
-  controls.push(() => { input.value = st.settings[key]; val.textContent = fmt(st.settings[key]); });
+  controls.push(() => { input.value = scale ? scale.place(st.settings[key]) : st.settings[key]; val.textContent = fmt(st.settings[key]); });
 }
 function seg (el, options, get, set) {
   el.innerHTML = '';
@@ -2871,7 +2872,9 @@ $('resetPosBtn').onclick = () => {
 
 // ---------------------------------------------------------------- MOTION
 slider($('motionSliders'), 'speed', 'Speed', 0, 3, 'any', v => v.toFixed(2) + '×', 'Speed of every circle (each handle sets its own)');
-slider($('motionSliders'), 'reach', 'Reach', 40, 600, 'any', v => v.toFixed(0), 'How far every circle reaches, in units of the field (height = 600). Two circles closer than this grow and sound; the original: 200');
+// Even in ratio: over about 300 nearly every circle sounds already, and that was more than half of the slider.
+const REACH_MIN = 40, REACH_MAX = 600, REACH_SCALE = { value: t => REACH_MIN * Math.pow(REACH_MAX / REACH_MIN, t), place: v => Math.log(v / REACH_MIN) / Math.log(REACH_MAX / REACH_MIN) };
+slider($('motionSliders'), 'reach', 'Reach', 0, 1, 'any', v => v.toFixed(0), 'How far every circle reaches, in units of the field (height = 600). Two circles closer than this grow and sound; the original: 200', REACH_SCALE);
 slider($('plateSliders'), 'plate', 'Amount', 0, 1, 'any', v => v > 0 ? Math.round(v * 100) + '%' : 'off', 'The field is a plate that resonates: the sound goes in where the square is and comes out where the circle is. 100%: only the plate is heard');
 slider($('plateSliders'), 'plateSize', 'Size', ...PLATE_SIZES, 'any', v => Math.round((v - PLATE_SIZES[0]) / (PLATE_SIZES[1] - PLATE_SIZES[0]) * 100) + '%', 'Size of the plate: from a small, high one (left) to a large, low one (right). In between, the two sound together');
 slider($('plateSliders'), 'plateRing', 'Ring', 0, 1, 'any', v => { const t = 0.08 * Math.pow(100, v); return t.toFixed(t < 1 ? 2 : 1) + ' s'; }, 'How long the plate rings');

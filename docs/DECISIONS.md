@@ -448,3 +448,8 @@ Now a circle takes a note when it touches its line (the solid ones) and keeps it
 The dot at the end of the stalk did not say that the circle goes that way. Now it carries a white arrow, in the colour of the pad, 11 px across (13 while dragged; the dot was 10). Tried at 18 ("too big"), 13 ("even a
 bit smaller") and 11. The arrow points where the circle goes at that moment: in Bounce it turns with every bounce (`sx`, `sy`), and the stalk stays where it was put.
 - Not taken: a loose arrow without its circle (it does not look like something to grab); a white ring with a coloured arrow (the same as the centres of the circles). Still circles keep the grey dot with a bar.
+
+## The slider of Reach, even in ratio (25 Dec 2026, asked by the owner)
+"From 300 to 600 it hardly changes." Measured, 8 circles placed at random: mean level -18 dB at 40, -11 at 100, -6 at 200, -4 at 300, -2 at 600; circles sounding at once: 8, 40, 84, 97 and 100 %. The slider is now
+logarithmic (`REACH_SCALE`): 40 to 200 takes 59 % of it (it was 29) and 300 to 600, 26 % (it was 54). The values do not change, so the presets and the sessions sound the same.
+- The top stays: with 3 circles it still adds 4 dB from 300 to 600, and Rhythm uses 460.
