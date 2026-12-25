@@ -351,6 +351,7 @@
       <div class="row imgOnly"><label class="wide" title="Stretch: every pad stays on the same point of the image when the window changes. Crop: the image keeps its proportions and fills the field">Fit</label><div class="seg" id="imgFit"></div></div>
       <div class="sep"></div>
       <div class="row"><label class="wide" title="Playhead and pulses of the pads, and the ring of a circle that changes note. Turn off to save CPU on slow computers">Pad animation</label><div class="seg" id="animSeg" style="--on:var(--dark)"></div></div>
+      <div class="row"><label class="wide" title="A thin dark line around the pads. It changes nothing in the sound">Pad outline</label><div class="seg" id="outlineSeg" style="--on:var(--dark)"></div></div>
       <div class="sep"></div>
       <div class="row" style="justify-content:flex-end">
         <button class="btn danger small" id="sessReset" style="width:104px"
@@ -394,14 +395,15 @@
     <li>The PAD card changes the selected pads; with none selected, all of them: as in SOUND SOURCE, its label lights up in amber: ALL PADS. With more than
         one pad, Vol. shows the loudest and moves them all together, keeping the differences (double-click: all to −1.4 dB), and a switch with neither
         side lit means that some are on and some off.</li>
-    <li>The icon on the square and in the centre of its circle is its sound source (on the square, a Sample shows its wave, and Klang only its figure); the colour tells which circle belongs to which square.
+    <li>The icon on the square and in the centre of its circle is its sound source (on the square, a Sample shows its own wave); the colour tells which circle belongs to which square.
         The PAD card shows the colour of the selected pad, or of the two or three selected.
-        A selected pad has a blue frame around its square and a blue ring around the centre of its circle.</li>
-    <li>The shape of a pad tells its sound. <b>Sample</b>: a square with the wave of its region (a small arrow: Reverse). <b>Lines</b>: a wave above and below, deeper with Tone.
-        <b>Spectral</b>: lines out of its sides, more uneven with Shimmer. <b>Breath</b>: dots, more scattered with Shimmer. <b>Pluck</b>: a pick, sharper with
-        Brightness. <b>Klang</b>: the irregular four-sided figure of FishTank, a different one for each pad; Partials turns it. The other controls do not change the shape. In Pluck and Klang a dot goes round the pad while it is being struck, once per blow of Repeat, and is at the top when it strikes: pads with Sync and the same BPM turn together.</li>
-    <li>A sounding pad has a green border and pulses, bigger and stronger the louder it is: waves (Lines, faster the higher), rows (Spectral),
-        grains (Breath), a ring at every pluck (Pluck), two at every blow (Klang), or bars that follow the level of its Sample, whose red playhead crosses the square once per loop, also while the pad is silent, and from right to left with Reverse.</li>
+        Beside the pad are its number and, if it is locked, a padlock; a muted pad is pale and crossed out.
+        A selected pad has a blue frame around it and a blue ring around the centre of its circle.</li>
+    <li>The shape of a pad tells its sound. <b>Sample</b>: a square with the wave of its region in four bars (an arrow beside it: Reverse). <b>Lines</b>: a round shape with a sine, deeper and more uneven with Tone.
+        <b>Spectral</b>: a barrel with three rows, more unequal with Shimmer. <b>Breath</b>: lobes and grains, deeper and more scattered with Shimmer. <b>Pluck</b>: a rhombus, sharper with
+        Brightness. <b>Klang</b>: an irregular pentagon, a different one for each pad; Partials turns it. The other controls do not change the shape. In Pluck and Klang a dot goes round the pad while it is being struck, once per blow of Repeat, and is at the top when it strikes: pads with Sync and the same BPM turn together.</li>
+    <li>A sounding pad has pulses, bigger and stronger the louder it is: waves (Lines, faster the higher), rows (Spectral),
+        grains (Breath), a ring at every pluck (Pluck), two at every blow (Klang), or bars that follow the level of its Sample, whose playhead crosses the square once per loop, also while the pad is silent, and from right to left with Reverse. With Pad animation off, a still ring of its colour tells that it sounds.</li>
     <li>Right-click a pad for its menu: mute, copy its sound to another pad, lock, clone, delete, stop all sounds, freeze the circles; with a
         Sample, also reverse, import or choose the sound. On a selected pad it acts on the whole selection.</li>
     <li><b>Copy a sound</b>: drag from one pad to another with the right button (<kbd>Ctrl</kbd>+drag on a Mac). The source and all its
@@ -484,7 +486,8 @@
     <li><b>Pitch Range</b> and <b>Grid</b> (Off / Cents / Scale / Harmonic, as in Lauki): the notes a circle
         takes as it moves; Off = it glides. In Scale and Harmonic the solid lines are the notes and the dashed ones the other semitones: a circle takes each note when it touches its line, with a ring, and keeps it until it touches another. <b>Scale</b> has sixteen scales; the notes of <b>Pelog</b> are those of the gamelan, between our semitones.
         <b>Background</b> (its colour), <b>Guides</b> (<kbd>G</kbd>) and
-        <b>Pad animation</b> (pulses, playhead and the ring of a circle that changes note; off saves CPU).</li>
+        <b>Pad animation</b> (pulses, playhead and the ring of a circle that changes note; off saves CPU).
+        <b>Pad outline</b>: a thin dark line around the pads.</li>
     <li><b>Image</b>: a picture of yours behind the field: a score, a graphic score, a map or a photo to play over. PNG, JPG or WebP, from the button or dropped on the window. <b>Amount</b> mixes it with the background
         colour. <b>Stretch</b> fits it to the field, so every pad stays on the same point of the image whatever the window; <b>Crop</b> keeps its proportions.
         <b>×</b> removes it. It changes nothing in the sound. The sessions carry a small copy of it.</li>
@@ -1429,7 +1432,7 @@ const $ = id => document.getElementById(id);
 
 // ---------------------------------------------------------------- state
 const st = {
-  settings: { ...DEFAULTS }, image: null, vol: 0.8, bounce: false, freeze: false, solo: false, guides: true, panel: true, anim: true, sand: true,
+  settings: { ...DEFAULTS }, image: null, vol: 0.8, bounce: false, freeze: false, solo: false, guides: true, panel: true, anim: true, outline: false, sand: true,
   sessions: [], session: -1,
   open: { smp: false, sess: false, set: true },     // the cards that fold; kept in the browser, not in the sessions
 };
@@ -1453,7 +1456,6 @@ const hasSound = p => p.src > 0 || !!p.sampleId;
 const synthOf = p => Object.fromEntries(Object.keys(SYNTH).map(k => [k, p[k]]));
 const soundName = p => p.src ? SOUND_SRC[p.src][1] : getSample(p.sampleId) ? getSample(p.sampleId).name : p.pending || '';
 const colorOf = p => COLORS[(p.id - 1) % COLORS.length], inkOf = p => INKS[(p.id - 1) % INKS.length];
-let padOutline = false;                   // TRIAL: with or without the thin outline (key O)
 
 // ---------------------------------------------------------------- built-in sounds (loopable)
 function builtInSounds () {
@@ -2232,7 +2234,7 @@ function draw () {
       if (st.anim && playing && !p.src) {                              // playhead: it moves also while the pad is silent
         ctx.fillStyle = inkOf(p) === '#fff' ? PAD_INK : '#fff'; ctx.fillRect(Math.round(p.phase * (b - 1)) - b / 2, -b / 2, 1.5, b);
       }
-      if (padOutline) { ctx.strokeStyle = PAD_INK; ctx.lineWidth = 1; ctx.globalAlpha = unheard(p) ? 0.4 : 1; ctx.stroke(shape.path); ctx.globalAlpha = 1; }
+      if (st.outline) { ctx.strokeStyle = PAD_INK; ctx.lineWidth = 1; ctx.globalAlpha = unheard(p) ? 0.4 : 1; ctx.stroke(shape.path); ctx.globalAlpha = 1; }
       if (sounding && !st.anim) { const z = 1 + 3 / shape.reach; ctx.scale(z, z); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.stroke(shape.path); }        // no pulses: a still ring tells that it sounds
     } else { ctx.setLineDash([3, 2]); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.stroke(shape.path); }
     ctx.restore(); ctx.setLineDash([]); ctx.lineWidth = 1;
@@ -3008,6 +3010,7 @@ seg($('soloSeg'), [['OFF', false], ['ON', true]], () => st.solo, v => {
 });
 seg($('sandSeg'), [['OFF', false], ['ON', true]], () => st.sand, v => { st.sand = v; dirty = needDraw = true; });
 seg($('animSeg'), [['OFF', false], ['ON', true]], () => st.anim, v => { st.anim = v; dirty = true; });
+seg($('outlineSeg'), [['OFF', false], ['ON', true]], () => st.outline, v => { st.outline = v; dirty = needDraw = true; });
 
 $('vol').oninput = e => { st.vol = +e.target.value; pushParams(); dirty = true; };
 $('play').onclick = () => setPlaying(!playing);
@@ -3316,7 +3319,6 @@ window.addEventListener('keydown', e => {
   else if (k === 'c' || k === 'C') circleKey = true;
   else if (k === 'f' || k === 'F') setFreeze(!st.freeze);
   else if (k === 'g' || k === 'G') setGuides(!st.guides);
-  else if (k === 'o' || k === 'O') { padOutline = !padOutline; needDraw = true; toast('Trial: pads ' + (padOutline ? 'with a thin outline' : 'without outline') + ' (O)'); }
   else if (k === 'r' || k === 'R') { if (!e.repeat) toggleSampling(); }
   else if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); killPads(targets()); }
 });
@@ -3338,7 +3340,7 @@ function toast (text, error = false) {
 let dirty = false;
 function persist () {
   try {
-    localStorage.setItem('circles.pads.state', JSON.stringify({ ...lightImage(sessionData()), guides: st.guides, panel: st.panel, anim: st.anim, sand: st.sand,
+    localStorage.setItem('circles.pads.state', JSON.stringify({ ...lightImage(sessionData()), guides: st.guides, panel: st.panel, anim: st.anim, outline: st.outline, sand: st.sand,
       sessions: st.sessions.filter(s => !s.preset).map(s => s.data.image ? { ...s, data: lightImage(s.data) } : s), session: st.sessions[st.session] ? st.sessions[st.session].name : null, removedPresets, sampler: { source: sampler.source, gain: sampler.gain, thr: sampler.thr, into: sampler.into }, open: st.open }));
   } catch {}
   keepImages(); dirty = false;
@@ -3357,7 +3359,7 @@ try {
   if (saved && saved.app === 'Circles' && Array.isArray(saved.pads)) {
     const kept = storedImages(); for (const d of [saved, ...(saved.sessions || []).map(s => s.data)]) if (d && d.image) d.image.data = kept[d.image.id];
     applySession(saved, true);
-    st.guides = saved.guides !== false; st.panel = saved.panel !== false; st.anim = saved.anim !== false; st.sand = saved.sand !== false;
+    st.guides = saved.guides !== false; st.panel = saved.panel !== false; st.anim = saved.anim !== false; st.outline = saved.outline === true; st.sand = saved.sand !== false;
     const mine = Array.isArray(saved.sessions) ? saved.sessions : [], sel = typeof saved.session === 'number' ? (mine[saved.session] || {}).name : saved.session;      // a number: before the presets
     if (Array.isArray(saved.removedPresets)) removedPresets = saved.removedPresets.filter(n => typeof n === 'string');
     st.sessions = withPresets(mine); st.session = st.sessions.findLastIndex(s => s.name === sel);

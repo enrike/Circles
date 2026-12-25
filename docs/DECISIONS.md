@@ -492,5 +492,5 @@ From the sheet of a designer friend of the owner: flat solid colour, compact sha
 - Recalculated on the new outlines: pulses, rings, the dot of Repeat, selection frame, where the handle leaves the pad. The number goes to the left when the handle or the end of the field is on the right.
 - No green border: the pulses tell that a pad sounds, and a still ring of its colour with Pad animation Off.
 - Not as in the sheet: the selection stays a blue frame (guide §3), and the circles keep their icon in the centre and their dashed line.
-- Outline: the owner likes none, or 1 px. Key O switches it, only for the trial.
-- To do if accepted: help, README, screenshots, tests, and remove the key O.
+- Outline: none, or 1 px as an option (owner): Pad outline in SETTINGS, Off by default; the app remembers it, not the session, as Pad animation.
+- To do if accepted: README, screenshots and the test of the figure of Klang.
