@@ -1702,7 +1702,43 @@ function pitchStepCents () {
 const fmtSt = v => (v > 0 ? '+' : '') + v;
 let gridCache = null, gridKey = '';
 // Background image (UI only): drawn once, over the background colour, into a layer that is made again only when something of it changes.
-let backCache = null, backKey = '';
+let backCache = null, backKey = '', fitCache = null, fitKey = '';
+// Weights of the source pixels that make each output pixel: a triangle, wider when reducing (BackImage.h, makeTaps).
+function makeTaps (start, length, limit, n) {
+  const all = [], step = length / n, support = Math.max(1, step);
+  for (let i = 0; i < n; i++) {
+    const centre = start + (i + 0.5) * step - 0.5, a = Math.max(0, Math.min(limit - 1, Math.ceil(centre - support))), b = Math.max(a, Math.min(limit - 1, Math.floor(centre + support)));
+    const w = new Float32Array(b - a + 1); let sum = 0;
+    for (let k = a; k <= b; k++) sum += w[k - a] = Math.max(0, 1 - Math.abs(k - centre) / support);
+    if (sum > 0) for (let k = 0; k < w.length; k++) w[k] /= sum; else w[0] = 1;
+    all.push({ first: a, w });
+  }
+  return all;
+}
+// Part of a picture (x, y, pw, ph in its own pixels) scaled to w x h, as a canvas. Each pixel is the average of all that it covers, so that the
+// thin lines of a score weigh the same all over (guide §3, BackImage::resample); drawImage leaves some lighter than others.
+function resample (img, iw, ih, x, y, pw, ph, w, h) {
+  const src = document.createElement('canvas'), big = Math.min(1, 4096 / Math.max(iw, ih));      // a huge photo: first to 4096 px, for the memory
+  src.width = Math.max(1, Math.round(iw * big)); src.height = Math.max(1, Math.round(ih * big));
+  const sg = src.getContext('2d', { willReadFrequently: true }); sg.imageSmoothingQuality = 'high'; sg.drawImage(img, 0, 0, src.width, src.height);
+  const kx = src.width / iw, ky = src.height / ih, across = makeTaps(x * kx, pw * kx, src.width, w), down = makeTaps(y * ky, ph * ky, src.height, h);
+  const top = down[0].first, S = sg.getImageData(0, top, src.width, down[h - 1].first + down[h - 1].w.length - top), d = S.data, rows = S.height;
+  const mid = new Float32Array(w * rows * 4);                        // scaled across, colours times alpha
+  for (let r = 0, o = 0; r < rows; r++) for (let i = 0; i < w; i++, o += 4) {
+    const t = across[i].w; let q = (r * src.width + across[i].first) * 4, R = 0, G = 0, B = 0, A = 0;
+    for (let k = 0; k < t.length; k++, q += 4) { const a = t[k] * d[q + 3]; R += a * d[q]; G += a * d[q + 1]; B += a * d[q + 2]; A += a; }
+    mid[o] = R; mid[o + 1] = G; mid[o + 2] = B; mid[o + 3] = A;
+  }
+  const out = document.createElement('canvas'); out.width = w; out.height = h;
+  const og = out.getContext('2d', { willReadFrequently: true }), O = og.createImageData(w, h), e = O.data, acc = new Float32Array(w * 4);
+  for (let j = 0, o = 0; j < h; j++) {
+    const t = down[j].w; acc.fill(0);
+    for (let k = 0, q = (down[j].first - top) * w * 4; k < t.length; k++) { const v = t[k]; for (let i = 0; i < acc.length; i++) acc[i] += v * mid[q++]; }
+    for (let i = 0; i < acc.length; i += 4, o += 4) { const a = acc[i + 3]; if (a > 0) { e[o] = acc[i] / a; e[o + 1] = acc[i + 1] / a; e[o + 2] = acc[i + 2] / a; e[o + 3] = a; } }
+  }
+  og.putImageData(O, 0, 0);
+  return out;
+}
 function backLayer () {
   const im = st.image, dpr = window.devicePixelRatio || 1, W = Math.round(view.w * dpr), H = Math.round(view.h * dpr);
   const key = [W, H, im.id, im.amount, im.fit, st.settings.background].join();
@@ -1710,9 +1746,12 @@ function backLayer () {
   backKey = key; backCache = backCache || document.createElement('canvas'); backCache.width = W; backCache.height = H;
   const g = backCache.getContext('2d'), iw = im.el.naturalWidth, ih = im.el.naturalHeight;
   g.fillStyle = st.settings.background; g.fillRect(0, 0, W, H);
-  g.globalAlpha = im.amount; g.imageSmoothingQuality = 'high';
-  if (im.fit === 'crop') { const k = Math.max(W / iw, H / ih); g.drawImage(im.el, (W - iw * k) / 2, (H - ih * k) / 2, iw * k, ih * k); }
-  else g.drawImage(im.el, 0, 0, W, H);
+  const fit = [W, H, im.id, im.fit].join();                          // scaled again only when the picture, the size or the fit change
+  if (fit !== fitKey) {
+    const k = im.fit === 'crop' ? Math.min(iw / W, ih / H) : 0, pw = k ? W * k : iw, ph = k ? H * k : ih;
+    fitKey = fit; fitCache = resample(im.el, iw, ih, (iw - pw) / 2, (ih - ph) / 2, pw, ph, W, H);
+  }
+  g.globalAlpha = im.amount; g.drawImage(fitCache, 0, 0);
   return backCache;
 }
 // Dark field: the guides are drawn in white. By the colour and the image together (guide §3); light: brightness of the image, cover: its opacity.
@@ -2953,7 +2992,7 @@ async function loadImage (file) {            // a copy of up to 1600 px, light e
   let k = Math.min(1, IMAGE_SIDE / Math.max(bmp.width, bmp.height)), data = '';
   for (let turn = 0; turn < 8; turn++, k *= 0.75) {
     c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
-    g.imageSmoothingQuality = 'high'; g.drawImage(bmp, 0, 0, c.width, c.height);
+    g.drawImage(resample(bmp, bmp.width, bmp.height, 0, 0, bmp.width, bmp.height, c.width, c.height), 0, 0);
     let holes = false;
     if (!/jpe?g$/i.test(file.type || file.name)) { const px = g.getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < px.length && !holes; i += 4) holes = px[i] < 250; }
     data = holes ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.82);
