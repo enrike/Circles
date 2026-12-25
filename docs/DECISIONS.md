@@ -426,3 +426,10 @@ are narrow, so notes went in and out of them. **To judge a control: 5 px, still 
 - The plate sounds somewhat different everywhere. The presets (level within 0.4 dB): Calm 0.7 dB of timbre, Melody 0.9, Rhythm 2.1, Extreme 3.9. The owner knew it when approving.
 - Side effect: Damp from end to end now changes the level of a Pluck up to 2.1 dB (it was 1.6).
 - Tried too: fixed resonances with Size tilting them from low to high (0.5 dB, but 16 from end to end, and much like Damp).
+
+## A ring when a circle changes note (25 Dec 2026, asked by the owner)
+With the Grid on, nothing showed when a circle reached another note. Now its centre fills with the colour of the pad and a ring opens from it (420 ms, as the ring of the pads), larger and stronger the louder the
+pad sounds. The size of the circle is not touched: it is the volume.
+- Only with Scale and Harmonic. Off slides, and the steps of Cents are too small and too many. Not when muted, left out by Solo or silent. Pad animation turns it off.
+- Pluck and Klang take a note at their blow, so the ring comes with the first blow on the new note.
+- Drawn by the UI from the engine's snapshot (`showNote`); the engine does not change. Not in Lauki, Slicer nor SpinDrum: to be proposed for the guide if the owner likes it.
