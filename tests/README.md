@@ -28,3 +28,4 @@ A copy of the working scripts (25 Dec 2026), kept so that they are not lost. The
 - `rc.js` The slider of Reach: its values are the same, only their place changes.
 - `nosel.js` No pad is selected when the app opens, nor after a session, a preset or New session.
 - `sq.js` One shape per source, and only one control changes it.
+- `rg.js` Region: with no pad selected it says so; with one, its handles work.

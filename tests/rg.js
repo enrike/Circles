@@ -1,0 +1,9 @@
+// Region: with no pad selected it says so and does nothing; with one, its handles work
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:950},deviceScaleFactor:2}),er=[];p.on('console',m=>m.type()=='error'&&er.push(m.text()));p.on('pageerror',e=>er.push(''+e));const ok=(n,c,x='')=>console.log(c?'[ok]':'[FAIL]',n,x);
+await p.addInitScript(()=>{window.said=[];const f=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,...a){if(this.canvas.id==='region')said.push(t);return f.call(this,t,...a)}});
+await p.goto('file:///home/user/circles/web/index.html');await p.waitForTimeout(300);await p.click('text=Sample >> nth=0');await p.waitForTimeout(200);
+const said=()=>p.evaluate(()=>{said.length=0;drawRegion();return said.join()}),t0=()=>p.evaluate(()=>pads.map(q=>+q.t0.toFixed(2)));
+const drag=async()=>{const r=await p.evaluate(()=>{const c=document.querySelector('#region').getBoundingClientRect();return[c.x,c.y,c.width,c.height]});await p.mouse.move(r[0]+3,r[1]+r[3]/2);await p.mouse.down();await p.mouse.move(r[0]+r[2]*.3,r[1]+r[3]/2,{steps:6});await p.mouse.up()};
+ok('none selected: it says so',await said()==='Select a pad');await drag();ok('and does nothing',(await t0()).every(v=>v===0));if(/png$/.test(process.argv[2]))await p.screenshot({path:process.argv[2],clip:{x:958,y:158,width:322,height:250}});
+await p.evaluate(()=>{const q=pads[0];q.selected=true;primaryId=q.id;refreshPanel()});await p.waitForTimeout(150);ok('one selected: no message',await said()==='');await drag();const t=await t0();ok('its handle works, only on that pad',Math.abs(t[0]-.3)<.02&&t.slice(1).every(v=>v===0),t.join());
+await p.keyboard.press('Escape');await p.evaluate(()=>killPads(pads.slice()));await p.waitForTimeout(150);ok('no pads',await said()==='No pads');ok('no errors',!er.length,er[0]||'');await b.close()})()
