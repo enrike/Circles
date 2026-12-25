@@ -454,3 +454,7 @@ bit smaller") and 11. The arrow points where the circle goes at that moment: in 
 logarithmic (`REACH_SCALE`): 40 to 200 takes 59 % of it (it was 29) and 300 to 600, 26 % (it was 54). The values do not change, so the presets and the sessions sound the same.
 - The top stays: with 3 circles it still adds 4 dB from 300 to 600, and Rhythm uses 460.
 - The default stays at 200, as the original (owner, 25 Dec 2026; offered 120, with which half of 8 scattered circles sound at once instead of 84 %).
+
+## Sync stays off by default (owner, 25 Dec 2026)
+In a new session all the Plucks strike together, because they met at the same moment, not because they are synced: a circle taken away by hand and brought back starts to count at its new meeting, and is out of time.
+It is what Sync is for (checked: with it on, the pad comes back on the common beat). Offered to have it on for new Pluck and Klang pads; owner: leave it off.
