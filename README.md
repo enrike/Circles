@@ -23,8 +23,8 @@ listen. Nothing else is needed, not even a connection. It is tested in Chromium;
   another one comes within *Reach*, and its size is the volume of its pad: with no other circle near, it is silent.
 - **Handles.** The dot on a stalk around each square sends its circle travelling: its direction, and the farther it is pulled, the faster. A circle can
   also be taken by its centre and moved by hand, even while it travels.
-- **The plate.** The field is a plate that resonates. Each square strikes it at its place, and every place answers in its own way, so moving a square
-  changes the timbre. The sand on the field gathers where the plate stands still.
+- **The plate.** The field is a plate that resonates. The sound of a pad goes in where its square is and comes out where its circle is, and every place
+  answers in its own way, so the timbre changes when a square is moved and as the circles travel. The sand on the field gathers where the plate stands still.
 - **Six sound sources**, one per pad: *Sample* (a region of an audio file, looping), *Lines* (an oscillator that glides), *Spectral* (a cloud of
   frequencies), *Breath* (the same, of noise), *Pluck* (a string) and *Klang* (a bell or a piece of metal). Pluck and Klang are struck when the circles meet.
 - **A pad looks as it sounds.** Its shape follows its source and changes with its controls: the wave of a Sample, the figures of FishTank in Klang, a pick that

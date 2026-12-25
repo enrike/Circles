@@ -346,3 +346,21 @@ together changed 16 dB from bottom to top (a note on a mode, or between two), an
 ## The anchor, set aside (25 Dec 2026)
 The idea: the circle orbits its square instead of crossing the whole field, so dragging the square moves its zone of pitch and pan. Owner: forget it for now, the plate
 and how it works are enough. With the plate, the same drag would also change two things at once. Not in the port.
+
+## In at the square, out at the circle (25 Dec 2026)
+The owner asked for a mode where circle and square both interact with the plate, and liked this one, to be judged by ear. Before, the sound of a pad went in at its square and was always
+heard at the same two points of the plate. Now it is heard where its circle is (`listen`), with the same total weight everywhere, and then with the pan of the circle. So the
+circle, that moves by itself, changes the timbre as it travels. No switch: both always take part (one can be added if it is missed).
+- One ear per circle. Two, a little apart, were tried: a mode loud in one and still in the other moved the sound to a side, and the pan no longer followed the circle.
+- The weights of the ear glide sample by sample: unlike the square's, no resonator smooths them. While a pad is silent its ear stays where it was.
+- The place of the square is cubed (`s * s * s`, same total weight): few modes, clearly. With all 40 a little, six pads together sounded alike anywhere.
+- **The rub goes from 45 % to 10 %**, and is measured against the sound of the pad, no longer against what the plate gives (it fed itself, and a sound after a Pluck that had died away came in with a
+  burst). It covered the notes: the owner found that "the grid does not work" with the plate. The grid was right (state, engine and menu agree after Play, Stop, presets and a reload), but with a
+  Line at Amount 100 % and low Size and Ring only 59 % of the power was on its note; at the default values, 73 % -> 94 % now. At 100 % with low Size and Ring it is still 60 %: a small, short plate lets little of a low note through.
+- Measured, 6 pads of mixed sources, circles moving, all the squares dragged together (third-octaves, same half seconds): 1.9 -> 2.5 dB at Amount 50 %, 2.6 -> 3.2 dB at 100 %, 2.0 -> 2.8 dB at 100 % with
+  Size and Ring at 10 %; and it stands out more from the noise of the rub (0.2-0.5 dB, it was 0.4-0.8). The level of the group changes 0.4 dB at most (it was 1.6 to 4.1). The timbre over 8 s without touching
+  anything: 2.6 -> 3.6-3.9 dB.
+- **By ear** (owner, before this change): dragging the squares is noticed well with Amount at the top and the other values low. These measurements did not show that (2.0 dB there, less than with
+  the default values), so they do not say by themselves what is heard: judge the plate by ear.
+- Dropped: a switch Square | Circle (one or the other). Not tried: the place of the square setting Size and Ring.
+- CPU of one core, 32 pads: 43 %, against 42 % before in the same test (it varies between runs).

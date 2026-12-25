@@ -3,10 +3,10 @@
 Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `docs/DECISIONS.md` (the why of everything), then this.
 The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it to others: keep them up to date. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
 
-Guide: 917a28b (the guide commit this app is up to date with).
+Guide: 447abaf (the guide commit this app is up to date with).
 
 ## Branches
-- `plate-volume`: the plate keeps the volume and the pan of the circle, and the square is heard as timbre; to be heard by the owner.
+- `plate-volume`: the plate keeps the volume and the pan of the circle; the sound goes in at the square and comes out at the circle; to be heard by the owner.
 - `tests`: the test scripts (`tests/`, see its README), not in `main`.
 - `session-presets`: the four presets, merged on 24 Dec 2026; it can be deleted.
 - `main`: the main branch (owner, 24 Dec 2026), as in the other apps. Changes reach it by pull request from `plate`, when the owner says so.
@@ -16,7 +16,7 @@ Guide: 917a28b (the guide commit this app is up to date with).
 - Way of working (owner): one commit per change on the working branch, a new branch only for experiments.
 
 ## What it is now (branch `plate`)
-- Circle: pan (x), pitch (y), volume (how close another circle is). Square: where the pad drives the plate. Handle: the circle's direction and speed.
+- Circle: pan (x), pitch (y), volume (how close another circle is). Square: where the sound goes into the plate; it comes out at the circle. Handle: the circle's direction and speed.
   A circle can also be dragged by its centre while it travels (C + drag when a square covers it).
 - Sources per pad: Sample, Lines, Spectral, Breath, Pluck, Klang (from FishTank; heard and approved by the owner, 24 Dec 2026). Panel: PAD (Vol., Mute, Lock), SOUND SOURCE with the controls of each source,
   PAD CONTROL, MOTION, PLATE, SAMPLING, SESSIONS, SETTINGS (these three fold).
@@ -32,12 +32,11 @@ Guide: 917a28b (the guide commit this app is up to date with).
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-1. **The plate, in progress on `plate-volume` (not merged).** Volume and pan are right now (measured; the owner has not said so yet). **The square is still not heard**: with several
-   pads, their circles moving and all the squares dragged together, the owner notices no change at all, but does when moving Size, Ring or Amount. Checked: the places do reach the
-   engine; the sound changes 2.1 dB between places against 1.2 dB from the circles alone (one pad by itself: 7 dB), so it is lost among the rest.
-   Proposal, **not agreed yet**: as every pad has its own copy of the plate, let the place set that copy's Size (across) and Ring (up and down) around the values of the card, which the
-   owner does hear. To solve then: the sand (one picture for plates of several sizes) and the cost of tuning each copy.
-   Afterwards he has to hear the four presets again: they were approved with the plate as it was.
+1. **The plate, in progress on `plate-volume` (not merged).** The sound of a pad goes in at its square and comes out at its circle (DECISIONS, "In at the square, out at the circle"). Built
+   and measured; **the owner has to hear it**, always with several pads at once. On the version before, he noticed the squares well only with Amount at the top and the other
+   values low: perhaps the default values (50 % each) should go that way. Still in reserve, not agreed: the place of the square setting Size and Ring of its copy.
+   The rub went down to 10 %, because it covered the notes and
+   the Grid seemed not to work. Volume and pan are right as measured; the owner has not said so yet. Afterwards he has to hear the four presets again: they were approved with the plate as it was.
 2. By ear: the levels of the sources, the default Reach (200) and Pluck's default Repeat (120 BPM).
 3. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
 

@@ -261,7 +261,7 @@
       </div>
       <div class="sep"></div>
       <div class="row btns"><label style="width:50px">Scramble</label>
-        <button class="btn" id="scrPads" style="flex:1;padding:0" title="Random places all over the field for the squares: how the plate answers. The circles stay. Acts on the selected pads, or on all of them; locked pads stay">Pads</button>
+        <button class="btn" id="scrPads" style="flex:1;padding:0" title="Random places all over the field for the squares: where the sound goes into the plate. The circles stay. Acts on the selected pads, or on all of them; locked pads stay">Pads</button>
         <button class="btn" id="scrCircles" style="flex:1;padding:0" title="Random places all over the field for the circles: pitch, pan and volume. The squares stay. Acts on the selected pads, or on all of them; locked pads stay">Circles</button>
         <button class="btn" id="scrBoth" style="flex:1;padding:0" title="Squares and circles, each to its own random place. Acts on the selected pads, or on all of them; locked pads stay">Both</button></div>
     </div>
@@ -370,7 +370,8 @@
     <li>it grows when another circle comes within <b>Reach</b>, and <b>its size is the pad's volume</b>: with no other circle near,
         there is no sound. The circles do the mixing.</li>
   </ul>
-  <p>The square says <b>where it sounds</b>: the field is a plate that resonates, and every place answers in its own way (see PLATE).
+  <p>The square says <b>where the sound goes into the plate</b>: the field is a plate that resonates, and every place answers in its own way. The circle
+     listens to it from where it is (see PLATE).
      The <b>handle</b>, the dot on a stalk around the square, sends its circle travelling.</p>
   <h4>GET STARTED</h4>
   <ul>
@@ -378,7 +379,7 @@
     <li>Drag a handle to set its circle moving: its direction is where the circle goes, and the farther the dot from the square, the faster. On the
         square's edge the circle stays still, and the dot is grey, with a bar and no stalk; a grey broken stalk means that Freeze or Speed 0 holds it. Sideways it moves across the stereo field; up or down it changes pitch.</li>
     <li>Take a circle by its centre (the small icon) and drag it, also while it travels: pitch, pan and volume follow your hand. It goes on from where you leave it.</li>
-    <li>Drag a square around the field and hear the plate change. It is easiest to notice with Pluck or Breath and a high <b>Amount</b> in PLATE.</li>
+    <li>Drag a square around the field and hear the plate change. It is easiest to notice with a high <b>Amount</b> and low <b>Size</b> and <b>Ring</b> in PLATE.</li>
     <li>Choose another sound for the pad in <b>SOUND SOURCE</b>.</li>
   </ul>
   <h4>PADS</h4>
@@ -447,9 +448,9 @@
   </ul>
   <h4>PLATE</h4>
   <ul>
-    <li>Every pad sounds through a plate, as if its square struck and rubbed it at its place. Every place wakes some of its resonances
-        and leaves others still, so moving a square changes the timbre of its pad, whatever its source and its note. It does not change its volume: that is only
-        how close its circle is to another one, at any height.</li>
+    <li>Every pad sounds through a plate, like a sheet of metal. Its sound goes in <b>where the square is</b>, which wakes some resonances and leaves others
+        still, and comes out <b>where the circle is</b>, as if a microphone travelled over the plate. So the timbre changes when you move the square, and
+        by itself as the circle travels. Neither changes the volume: that is only how close the circle is to another one, at any height.</li>
     <li><b>Amount</b>: from off (the dry sound) to 100% (only the plate). <b>Size</b>: small and high, or large and low; the value is its
         lowest resonance. <b>Ring</b>: how long it goes on ringing, also after a pad falls silent. Stop silences it.</li>
     <li>The faint sand on the field gathers where the plate stands still at that moment, so it moves with what sounds. Its colour does not
@@ -593,6 +594,13 @@ const PLATE = (() => {                      // [m, n, sign, pitch over the lowes
 function plateShape (j, x, y) {
   const [m, n, s] = PLATE[j], u = (x + 0.11 * Math.sin(Math.PI * x)) * Math.PI, v = (y - 0.07 * Math.sin(Math.PI * y)) * Math.PI;
   return (Math.cos(m * u) * Math.cos(n * v) + s * Math.cos(n * u) * Math.cos(m * v)) / 2;
+}
+// The same for every mode at once, into out from o on: a circle asks for it at every block.
+const PLATE_CU = new Float64Array(PLATE_ORDER), PLATE_CV = new Float64Array(PLATE_ORDER);
+function plateShapes (x, y, out, o) {
+  const u = (x + 0.11 * Math.sin(Math.PI * x)) * Math.PI, v = (y - 0.07 * Math.sin(Math.PI * y)) * Math.PI;
+  for (let i = 0; i < PLATE_ORDER; i++) { PLATE_CU[i] = Math.cos(i * u); PLATE_CV[i] = Math.cos(i * v); }
+  for (let j = 0; j < PLATE_MODES; j++) { const p = PLATE[j], m = p[0], n = p[1]; out[o + j] = (PLATE_CU[m] * PLATE_CV[n] + p[2] * PLATE_CU[n] * PLATE_CV[m]) / 2; }
 }
 </script>
 
@@ -809,13 +817,14 @@ class Synth {
   }
 }
 
-// The stage as a plate: each mode is a resonator, and the place of a square decides how strongly its pad drives each of
-// them (not at all where that mode stands still: the lines of its Chladni figure). One plate, shared by all the pads.
-// Every pad rings its own copy of the plate, where its square is. So the volume can be kept: whatever note the circle plays and wherever the
+// The stage as a plate: each mode is a resonator. The sound of a pad goes in at its square and comes out at its circle: the place of the square
+// decides how strongly each mode is driven (cubed: few modes and clear ones, or many pads together sound alike anywhere), the place of the circle how much of each is heard (nothing where that mode stands still: the lines
+// of its Chladni figure). Every pad rings its own copy of the plate. So the volume can be kept: whatever note the circle plays and wherever the
 // square is, a pad sounds as loud with the plate as without it, and only the distance between circles sets its volume; the pan is the circle's too.
 // And the square is heard whatever the note: a pad also rubs the plate where it is, with a noise as loud as the pad, and that wakes the modes of the place.
-const RUB = 0.45;                                                    // how much of what the plate gives is the rub
+const RUB = 0.1;                                                     // the rub against the sound of the pad: more, and the note (and the Grid) is lost in noise
 const EVEN_HELD = 0.15, EVEN_STRUCK = 0.35, EVEN_UP = 0.06, EVEN_MAX = 4;      // seconds over which the two volumes are compared (a held note that meets a resonance: sooner); at most +12 dB
+const EAR_LEVEL = 0.6;                                               // mean weight of a mode in what a circle hears
 class Plate {
   constructor (sr) {
     const M = PLATE_MODES, F = () => new Float32Array(M), P = () => new Float32Array(MAX_PADS), A = () => new Float32Array(MAX_PADS * M), B = () => new Float32Array(MAX_BLOCK);
@@ -823,14 +832,14 @@ class Plate {
     this.w = A(); this.to = A(); this.a = A(); this.b = A();                                            // pad x mode: place now, its target, state (a turning vector)
     this.px = new Float64Array(MAX_PADS).fill(-1); this.py = new Float64Array(MAX_PADS).fill(-1);
     this.c = F(); this.s = F(); this.g = F(); this.level = F();                                         // turn, input gain, how much each mode rings (for the sand)
-    this.l = F().map((_, m) => plateShape(m, 0.04, 0.09)); this.r = F().map((_, m) => plateShape(m, 0.97, 0.13));     // two pickups
+    this.l = A(); this.lt = A(); this.cx = new Float64Array(MAX_PADS).fill(-1); this.cy = new Float64Array(MAX_PADS).fill(-1);     // pad x mode: how much of each mode its circle hears, and its target
     this.wl = B(); this.wr = B(); this.none = B();
     this.pl = P(); this.pr = P(); this.gain = P().fill(1); this.dry = P(); this.out = P();              // per pad: pan, gain, power without and with the plate
     this.pow = P(); this.env = P(); this.rough = P(); this.t = F(); this.q = F(); this.z = B(); this.seed = new Int32Array(MAX_PADS).map((_, k) => 0x2545f491 + k * 7919);     // the rub, each pad with its own noise: its input's power and envelope, its level; tilt, power per mode
     this.rings = new Uint8Array(MAX_PADS); this.done = new Uint8Array(MAX_PADS);
     this.base = 0; this.ring = -1; this.mix = 0; this.from = 0; this.alive = false;
   }
-  free (k) { this.rings[k] = 0; this.px[k] = -1; this.a.fill(0, k * PLATE_MODES, (k + 1) * PLATE_MODES); this.b.fill(0, k * PLATE_MODES, (k + 1) * PLATE_MODES); }
+  free (k) { this.rings[k] = 0; this.px[k] = this.cx[k] = -1; this.a.fill(0, k * PLATE_MODES, (k + 1) * PLATE_MODES); this.b.fill(0, k * PLATE_MODES, (k + 1) * PLATE_MODES); }
   clear () { for (let k = 0; k < MAX_PADS; k++) { this.free(k); this.gain[k] = 1; this.dry[k] = this.out[k] = this.pow[k] = this.env[k] = this.rough[k] = 0; } this.level.fill(0); this.alive = false; }
   // Once per block, before the pads. The pitch glides: moving Size bends what is ringing.
   tune (size, ring, mix, n) {
@@ -846,24 +855,34 @@ class Plate {
       this.c[m] = k * Math.cos(w); this.s[m] = k * Math.sin(w);
       this.g[m] = k ? PLATE_LEVEL * Math.pow(1 - k, 0.6) : 0;        // between even tones (1) and even strikes (0) whatever the ring
       this.t[m] = this.g[m] * Math.pow(q, -0.35);                    // darker than plain noise
-      this.q[m] = k ? this.t[m] ** 2 * (this.l[m] ** 2 + this.r[m] ** 2) / (6 * (1 - k * k)) : 0;
+      this.q[m] = k ? this.t[m] ** 2 / (6 * (1 - k * k)) : 0;
     }
   }
-  // One pad's block: v, its sound in mono; A, B, the same with its pan (gl, gr). With and without the plate it goes into L, R.
+  // What a circle hears at x, y. As with the square, the total weight is the same everywhere. One ear: with two, the pan did not follow the circle.
+  listen (k, x, y) {
+    if (x === this.cx[k] && y === this.cy[k]) return;
+    const M = PLATE_MODES, o = k * M, A = this.lt, fresh = this.cx[k] < 0; this.cx[k] = x; this.cy[k] = y;
+    plateShapes(x, y, A, o);
+    let e = 0; for (let j = o; j < o + M; j++) e += A[j] * A[j];
+    e = EAR_LEVEL / Math.sqrt(e / M);
+    for (let j = o; j < o + M; j++) { A[j] *= e; if (fresh) this.l[j] = A[j]; }
+  }
+  // One pad's block: x, y, its square; cx, cy, its circle; v, its sound in mono; A, B, the same with its pan (gl, gr). With and without the plate it goes into L, R.
   // v null: the pad is silent and only what was ringing goes on.
-  pad (k, x, y, v, A, B, gl, gr, struck, L, R, n) {
-    const M = PLATE_MODES, o = k * M, WL = this.wl, WR = this.wr;
-    this.done[k] = 1; WL.fill(0); WR.fill(0);
+  pad (k, x, y, cx, cy, v, A, B, gl, gr, struck, L, R, n) {
+    const M = PLATE_MODES, o = k * M, WL = this.wl;
+    this.done[k] = 1; WL.fill(0);
     let dry = 0;
     if (v) {
       const fresh = this.px[k] < 0, u = fresh ? 1 : 1 - Math.exp(-n / (0.02 * this.sr));
       if (x !== this.px[k] || y !== this.py[k]) {
         this.px[k] = x; this.py[k] = y; let e = 0;
-        for (let j = 0; j < M; j++) { const q = this.to[o + j] = plateShape(j, x, y); e += q * q; }
+        for (let j = 0; j < M; j++) { const s = plateShape(j, x, y), q = this.to[o + j] = s * s * s; e += q * q; }
         e = 0.5 / Math.sqrt(e / M);
         for (let j = 0; j < M; j++) this.to[o + j] *= e;
       }
       for (let j = 0; j < M; j++) this.w[o + j] += (this.to[o + j] - this.w[o + j]) * u;
+      this.listen(k, cx, cy);
       const h = Math.sqrt(2 / Math.max(1e-12, gl * gl + gr * gr));                      // 1, 1 in the middle
       gl *= h; gr *= h; if (fresh) { this.pl[k] = gl; this.pr[k] = gr; }
       for (let i = 0; i < n; i++) dry += A[i] * A[i] + B[i] * B[i];
@@ -873,42 +892,43 @@ class Plate {
       this.env[k] = env < 1e-20 ? 0 : env; this.seed[k] = sd;
     } else { gl = this.pl[k]; gr = this.pr[k]; }
     if (this.rings[k]) {
-      const C = this.c, N = this.s, G = this.g, T = this.t, W = this.w, SA = this.a, SB = this.b, LP = this.l, RP = this.r, I = v || this.none, Z = v ? this.z : this.none; let top = 0;
+      const C = this.c, N = this.s, G = this.g, T = this.t, W = this.w, SA = this.a, SB = this.b, LP = this.l, LT = this.lt, ue = v ? (1 - Math.exp(-n / (0.02 * this.sr))) / n : 0, I = v || this.none, Z = v ? this.z : this.none; let top = 0;
       for (let j = 0; j < M; j += 4) {                              // four modes at a time: half the CPU of one at a time
-        const o0 = o + j + 0, c0 = C[j + 0], s0 = N[j + 0], w0 = W[o0], g0 = G[j + 0] * w0, h0 = T[j + 0] * w0 * Math.abs(w0) * 2, l0 = LP[j + 0], r0 = RP[j + 0]; let a0 = SA[o0], b0 = SB[o0];
-        const o1 = o + j + 1, c1 = C[j + 1], s1 = N[j + 1], w1 = W[o1], g1 = G[j + 1] * w1, h1 = T[j + 1] * w1 * Math.abs(w1) * 2, l1 = LP[j + 1], r1 = RP[j + 1]; let a1 = SA[o1], b1 = SB[o1];
-        const o2 = o + j + 2, c2 = C[j + 2], s2 = N[j + 2], w2 = W[o2], g2 = G[j + 2] * w2, h2 = T[j + 2] * w2 * Math.abs(w2) * 2, l2 = LP[j + 2], r2 = RP[j + 2]; let a2 = SA[o2], b2 = SB[o2];
-        const o3 = o + j + 3, c3 = C[j + 3], s3 = N[j + 3], w3 = W[o3], g3 = G[j + 3] * w3, h3 = T[j + 3] * w3 * Math.abs(w3) * 2, l3 = LP[j + 3], r3 = RP[j + 3]; let a3 = SA[o3], b3 = SB[o3];
+        const o0 = o + j + 0, c0 = C[j + 0], s0 = N[j + 0], w0 = W[o0], g0 = G[j + 0] * w0, h0 = T[j + 0] * w0 * Math.abs(w0) * 2, dl0 = (LT[o0] - LP[o0]) * ue; let a0 = SA[o0], b0 = SB[o0], l0 = LP[o0];
+        const o1 = o + j + 1, c1 = C[j + 1], s1 = N[j + 1], w1 = W[o1], g1 = G[j + 1] * w1, h1 = T[j + 1] * w1 * Math.abs(w1) * 2, dl1 = (LT[o1] - LP[o1]) * ue; let a1 = SA[o1], b1 = SB[o1], l1 = LP[o1];
+        const o2 = o + j + 2, c2 = C[j + 2], s2 = N[j + 2], w2 = W[o2], g2 = G[j + 2] * w2, h2 = T[j + 2] * w2 * Math.abs(w2) * 2, dl2 = (LT[o2] - LP[o2]) * ue; let a2 = SA[o2], b2 = SB[o2], l2 = LP[o2];
+        const o3 = o + j + 3, c3 = C[j + 3], s3 = N[j + 3], w3 = W[o3], g3 = G[j + 3] * w3, h3 = T[j + 3] * w3 * Math.abs(w3) * 2, dl3 = (LT[o3] - LP[o3]) * ue; let a3 = SA[o3], b3 = SB[o3], l3 = LP[o3];
         for (let i = 0; i < n; i++) {
           const x = I[i], z = Z[i];
           const q0 = c0 * a0 - s0 * b0 + x * g0 + z * h0; b0 = s0 * a0 + c0 * b0; a0 = q0;
           const q1 = c1 * a1 - s1 * b1 + x * g1 + z * h1; b1 = s1 * a1 + c1 * b1; a1 = q1;
           const q2 = c2 * a2 - s2 * b2 + x * g2 + z * h2; b2 = s2 * a2 + c2 * b2; a2 = q2;
           const q3 = c3 * a3 - s3 * b3 + x * g3 + z * h3; b3 = s3 * a3 + c3 * b3; a3 = q3;
-          WL[i] += b0 * l0 + b1 * l1 + b2 * l2 + b3 * l3; WR[i] += b0 * r0 + b1 * r1 + b2 * r2 + b3 * r3;
+          l0 += dl0; l1 += dl1; l2 += dl2; l3 += dl3;
+          WL[i] += b0 * l0 + b1 * l1 + b2 * l2 + b3 * l3;
         }
-        SA[o0] = a0; SB[o0] = b0; const e0 = a0 * a0 + b0 * b0; this.level[j + 0] += e0; if (e0 > top) top = e0;
-        SA[o1] = a1; SB[o1] = b1; const e1 = a1 * a1 + b1 * b1; this.level[j + 1] += e1; if (e1 > top) top = e1;
-        SA[o2] = a2; SB[o2] = b2; const e2 = a2 * a2 + b2 * b2; this.level[j + 2] += e2; if (e2 > top) top = e2;
-        SA[o3] = a3; SB[o3] = b3; const e3 = a3 * a3 + b3 * b3; this.level[j + 3] += e3; if (e3 > top) top = e3;
+        SA[o0] = a0; SB[o0] = b0; LP[o0] = l0; const e0 = a0 * a0 + b0 * b0; this.level[j + 0] += e0; if (e0 > top) top = e0;
+        SA[o1] = a1; SB[o1] = b1; LP[o1] = l1; const e1 = a1 * a1 + b1 * b1; this.level[j + 1] += e1; if (e1 > top) top = e1;
+        SA[o2] = a2; SB[o2] = b2; LP[o2] = l2; const e2 = a2 * a2 + b2 * b2; this.level[j + 2] += e2; if (e2 > top) top = e2;
+        SA[o3] = a3; SB[o3] = b3; LP[o3] = l3; const e3 = a3 * a3 + b3 * b3; this.level[j + 3] += e3; if (e3 > top) top = e3;
       }
       if (top < 1e-12 && !dry) { this.free(k); if (!v) return; } else this.alive = true;
     }
     const m0 = this.from * Math.PI / 2, m1 = this.mix * Math.PI / 2, d0 = Math.cos(m0), w0 = Math.sin(m0), dd = (Math.cos(m1) - d0) / n, dw = (Math.sin(m1) - w0) / n;
-    const pl = this.pl[k], pr = this.pr[k], dl = (gl - pl) / n, dr = (gr - pr) / n; let out = 0;
+    const WR = this.wr, pl = this.pl[k], pr = this.pr[k], dl = (gl - pl) / n, dr = (gr - pr) / n; let out = 0;
     for (let i = 0; i < n; i++) {
       const d = d0 + dd * (i + 1), w = w0 + dw * (i + 1);
-      const a = WL[i] = (v ? A[i] * d : 0) + WL[i] * w * (pl + dl * (i + 1)), b = WR[i] = (v ? B[i] * d : 0) + WR[i] * w * (pr + dr * (i + 1));
-      out += a * a + b * b;
+      const z = WL[i] * w, a = (v ? A[i] * d : 0) + z * (pl + dl * (i + 1)), b = (v ? B[i] * d : 0) + z * (pr + dr * (i + 1));
+      WL[i] = a; WR[i] = b; out += a * a + b * b;
     }
     this.pl[k] = gl; this.pr[k] = gr;
     const g0 = this.gain[k]; let g = g0;
     if (dry > 1e-3 * this.dry[k] && dry > n * 1e-12) {               // while it sounds; what rings afterwards keeps the gain it had
       const u = 1 - Math.exp(-n / ((struck ? EVEN_STRUCK : EVEN_HELD) * this.sr));
       let pow = 0, one = 1e-12; for (let i = 0; i < n; i++) pow += v[i] * v[i];
-      for (let j = 0; j < M; j++) { const p = this.w[o + j] ** 2 * 2; one += p * p * this.q[j]; }
+      for (let j = 0; j < M; j++) { const p = this.w[o + j] ** 2 * 2; one += p * p * this.q[j] * 2 * this.l[o + j] ** 2; }
       this.pow[k] += (pow - this.pow[k]) * u;
-      this.rough[k] = Math.min(60, Math.sqrt(RUB * Math.max(this.dry[k], this.out[k]) / Math.max(1e-20, this.pow[k] * one)));
+      this.rough[k] = Math.min(60, Math.sqrt(RUB * this.dry[k] / Math.max(1e-20, this.pow[k] * one)));
       this.dry[k] += (dry - this.dry[k]) * u; this.out[k] += (out - this.out[k]) * (out > this.out[k] && !struck ? 1 - Math.exp(-n / (EVEN_UP * this.sr)) : u);
       const to = Math.min(EVEN_MAX, Math.sqrt(this.dry[k] / Math.max(1e-20, this.out[k])));
       g = g0 + (to - g0) * (1 - Math.exp(-n / (0.02 * this.sr)));
@@ -919,7 +939,7 @@ class Plate {
   // After the pads: what still rings of those that did not sound.
   rest (L, R, n) {
     this.alive = false;
-    for (let k = 0; k < MAX_PADS; k++) { if (this.rings[k] && !this.done[k]) this.pad(k, 0, 0, null, null, null, 0, 0, false, L, R, n); if (this.rings[k]) this.alive = true; }
+    for (let k = 0; k < MAX_PADS; k++) { if (this.rings[k] && !this.done[k]) this.pad(k, 0, 0, 0, 0, null, null, null, 0, 0, false, L, R, n); if (this.rings[k]) this.alive = true; }
     for (let j = 0; j < PLATE_MODES; j++) this.level[j] = Math.sqrt(this.level[j]);
   }
 }
@@ -1110,7 +1130,7 @@ class Engine {
       }
     }
     pd.pg = pg; pd.env = env; pd.gl = gl; pd.gr = gr; pd.level = struck ? level * pg : pg;
-    if (this.plateOn) this.plate.pad(k, pd.hx, pd.hy, mono, L, R, gl, gr, struck, OL, OR, n);
+    if (this.plateOn) this.plate.pad(k, pd.hx, pd.hy, pd.x, pd.y, mono, L, R, gl, gr, struck, OL, OR, n);
   }
   process (L, R, n) {
     this.move(n / this.sr);
@@ -1176,7 +1196,7 @@ class Engine {
         A[i] += g * gl; B[i] += g * gr; mono[i] = g * mv;
       }
       pd.pos = pos; pd.pg = pg; pd.env = env; pd.gl = gl; pd.gr = gr;
-      if (this.plateOn) plate.pad(k, pd.hx, pd.hy, mono, A, B, gl, gr, true, L, R, n);
+      if (this.plateOn) plate.pad(k, pd.hx, pd.hy, pd.x, pd.y, mono, A, B, gl, gr, true, L, R, n);
     }
     if (this.playing) this.clock += n;
     if (this.plateOn) plate.rest(L, R, n);
@@ -2763,7 +2783,7 @@ $('resetPosBtn').onclick = () => {
 // ---------------------------------------------------------------- MOTION
 slider($('motionSliders'), 'speed', 'Speed', 0, 3, 'any', v => v.toFixed(2) + '×', 'Speed of every circle (each handle sets its own)');
 slider($('motionSliders'), 'reach', 'Reach', 40, 600, 'any', v => v.toFixed(0), 'How far every circle reaches, in units of the field (height = 600). Two circles closer than this grow and sound; the original: 200');
-slider($('plateSliders'), 'plate', 'Amount', 0, 1, 'any', v => v > 0 ? Math.round(v * 100) + '%' : 'off', 'The field is a plate that resonates: every square makes it ring from its place. 100%: only the plate is heard');
+slider($('plateSliders'), 'plate', 'Amount', 0, 1, 'any', v => v > 0 ? Math.round(v * 100) + '%' : 'off', 'The field is a plate that resonates: the sound goes in where the square is and comes out where the circle is. 100%: only the plate is heard');
 slider($('plateSliders'), 'plateSize', 'Size', 0, 1, 'any', v => Math.round(220 * Math.pow(2, -3.2 * v)) + ' Hz', 'Size of the plate: small and high (left), large and low (right). The value is its lowest resonance');
 slider($('plateSliders'), 'plateRing', 'Ring', 0, 1, 'any', v => { const t = 0.08 * Math.pow(100, v); return t.toFixed(t < 1 ? 2 : 1) + ' s'; }, 'How long the plate rings');
 seg($('edgeSeg'), [['Wrap', false], ['Bounce', true]], () => st.bounce, setBounce);
