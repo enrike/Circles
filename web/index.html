@@ -140,6 +140,8 @@
            font-size:12px; padding:6px 12px; border-radius:4px; opacity:0; transition:opacity .25s; pointer-events:none;
            max-width:80%; white-space:normal; text-align:center }
   #toast.show { opacity:.94 }
+  #toast.error { background:var(--rose); box-shadow:inset 0 0 0 1px #9f1239 }
+  #toast.error.show { opacity:1 }
   #help { position:fixed; inset:0; background:rgba(15,23,42,.35); display:none; align-items:center; justify-content:center; z-index:10 }
   #help.show { display:flex }
   #help .box { background:#fff; border-radius:6px; width:min(640px,92vw); max-height:86vh; overflow-y:auto;
@@ -1527,7 +1529,7 @@ function ensureAudio () {
       pushAll();
       return true;
     } catch (err) {
-      toast('Audio could not start: ' + err.message);
+      toast('Audio could not start: ' + err.message, true);
       ac = null; node = null; audioStarting = null;
       return false;
     }
@@ -2701,7 +2703,7 @@ async function ensureInput () {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     micNode = ac.createMediaStreamSource(stream); micNode.connect(node);
     return true;
-  } catch (err) { toast('No audio input: ' + err.message); return false; }
+  } catch (err) { toast('No audio input: ' + err.message, true); return false; }
 }
 async function toggleSampling () {
   if (sampler.state !== 'idle') { post({ type: 'samplerStop' }); return; }
@@ -2866,7 +2868,7 @@ async function loadFiles (files, onto) {
   if (tooLong.length) problems.push('Too long (over ' + MAX_SAMPLE_SECONDS / 60 + ' minutes): ' + tooLong.join(', '));
   if (noMemory.length) problems.push('Not enough memory for: ' + noMemory.join(', '));
   if (failed.length) problems.push('Could not read: ' + failed.join(', '));
-  if (problems.length) toast(problems.join(' · '));
+  if (problems.length) toast(problems.join(' · '), true);
   refreshPanel(); dirty = true;
 }
 function deleteSample (id) {
@@ -2926,14 +2928,14 @@ function setImage (o) {                      // o: null or { name, data, amount,
     const im = st.image = { name: String(o.name || 'image'), id: imageId(o.data), data: o.data, amount: Number.isFinite(o.amount) ? Math.max(0, Math.min(1, o.amount)) : IMAGE_AMOUNT,
                             fit: o.fit === 'crop' ? 'crop' : 'stretch', el: null }, el = new Image();
     el.onload = () => { if (st.image === im) { im.el = el; needDraw = true; } };
-    el.onerror = () => { if (st.image === im) { st.image = null; refresh(); toast('Could not read the image ' + im.name); dirty = true; } };
+    el.onerror = () => { if (st.image === im) { st.image = null; refresh(); toast('Could not read the image ' + im.name, true); dirty = true; } };
     el.src = o.data;
   }
   refresh(); dirty = true;
 }
 async function loadImage (file) {            // a copy of up to 1600 px, light enough for a session: JPEG, or PNG when it has holes
   let bmp;
-  try { bmp = await createImageBitmap(file); } catch { toast('Could not read the image ' + file.name); return; }
+  try { bmp = await createImageBitmap(file); } catch { toast('Could not read the image ' + file.name, true); return; }
   const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
   let k = Math.min(1, IMAGE_SIDE / Math.max(bmp.width, bmp.height)), data = '';
   for (let turn = 0; turn < 8; turn++, k *= 0.75) {
@@ -2971,7 +2973,7 @@ function keepImages () {
   for (const id in all) if (all[id].length <= room) { room -= all[id].length; out[id] = all[id]; } else left++;
   try { localStorage.setItem(IMAGE_STORE, JSON.stringify(out)); } catch { left = Object.keys(all).length; }
   imagesKept = key;
-  if (left) toast('No room in the browser for ' + left + (left > 1 ? ' background images' : ' background image') + ': save the session to keep it');
+  if (left) toast('No room in the browser for ' + left + (left > 1 ? ' background images' : ' background image') + ': save the session to keep it', true);
 }
 function storedImages () { try { return JSON.parse(localStorage.getItem(IMAGE_STORE) || '{}') || {}; } catch { return {}; } }
 
@@ -3020,7 +3022,7 @@ function applySession (d, quiet, preset) {
   } else if (!quiet) toast('A session of the granular version: only its settings were applied');
   refresh(); pushAll(); if (!ac) localProximity();
   if (preset) toast('Preset "' + preset + '" loaded · ' + pads.length + ' pads' + (pads.some(p => !p.src && !p.sampleId) ? '. Load a sample to hear it all' : ''));
-  else if (!quiet) toast('Session loaded · ' + pads.length + ' pads' + (missing.size ? ' · missing: ' + [...missing].join(', ') + ' (they link when you load them)' : ''));
+  else if (!quiet) toast('Session loaded · ' + pads.length + ' pads' + (missing.size ? ' · missing: ' + [...missing].join(', ') + ' (they link when you load them)' : ''), missing.size > 0);
   dirty = true;
 }
 // Presets (guide, "Presets"): four sessions inside the page. The state keeps only the names of the ones taken off the list, never the presets.
@@ -3063,7 +3065,7 @@ async function importSessions (files) {
   }
   if (first >= 0) { st.session = first; applySession(st.sessions[first].data); }
   refreshSessionMenu();
-  if (bad.length) toast('Not Circles sessions: ' + bad.join(', '));
+  if (bad.length) toast('Not Circles sessions: ' + bad.join(', '), true);
   dirty = true;
 }
 confirmButton($('sessNew'), () => {             // Lauki: empty pads and default settings; the library stays
@@ -3106,11 +3108,18 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => { if (e.key === 'c' || e.key === 'C') circleKey = false; });
 window.addEventListener('blur', () => { circleKey = false; });
-let toastTimer = null;
-function toast (text) {
+// Errors (something could not be done or found) are red and stay 5 s (guide §3, templates/ui/Toast.h). Another error replaces one at once;
+// any other message waits until the error has been there TOAST_HOLD.
+const TOAST_MS = 3200, TOAST_ERROR_MS = 5000, TOAST_HOLD = 2400;
+let toastTimer = null, toastWait = null, toastError = false, toastAt = 0;
+function toast (text, error = false) {
   if (!text) return;
-  const t = $('toast'); t.textContent = text; t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+  clearTimeout(toastWait);
+  const t = $('toast'), left = toastAt + TOAST_HOLD - performance.now();
+  if (toastError && !error && left > 0) { toastWait = setTimeout(() => { toastError = false; toast(text); }, left); return; }
+  toastError = error; toastAt = performance.now();
+  t.textContent = text; t.classList.toggle('error', error); t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.classList.remove('show'); toastError = false; }, error ? TOAST_ERROR_MS : TOAST_MS);
 }
 let dirty = false;
 function persist () {
