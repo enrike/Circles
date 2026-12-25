@@ -35,8 +35,9 @@ Guide: 447abaf (the guide commit this app is up to date with).
 1. **The four presets, to be heard again**: they were approved with the plate as it was. The plate itself (`plate-volume`, not merged): the owner notices the squares now, with several pads and the
    default values (25 Dec 2026). The sound of a pad goes in at its square and comes out at its circle (DECISIONS, "In at the square, out at the circle"). Volume and pan are right as measured; the
    owner has not said so yet.
-2. By ear: the levels of the sources, the default Reach (200) and Pluck's default Repeat (120 BPM).
-3. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
+2. Throwing circles (DECISIONS, "Throwing a circle") and the wider area to catch the fast ones: to be tried by the owner.
+3. By ear: the levels of the sources, the default Reach (200) and Pluck's default Repeat (120 BPM).
+4. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
 - First close, **one question at a time**: the plate (above) and the points by ear. Write each answer in DECISIONS.

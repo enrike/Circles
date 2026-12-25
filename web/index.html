@@ -378,7 +378,7 @@
     <li>Press <b>Play</b>, or click on the field the first time. The pads start with synthesised sounds and their circles still.</li>
     <li>Drag a handle to set its circle moving: its direction is where the circle goes, and the farther the dot from the square, the faster. On the
         square's edge the circle stays still, and the dot is grey, with a bar and no stalk; a grey broken stalk means that Freeze or Speed 0 holds it. Sideways it moves across the stereo field; up or down it changes pitch.</li>
-    <li>Take a circle by its centre (the small icon) and drag it, also while it travels: pitch, pan and volume follow your hand. It goes on from where you leave it.</li>
+    <li>Take a circle by its centre (the small icon) and drag it, also while it travels: pitch, pan and volume follow your hand. Let it go while your hand moves and you <b>throw</b> it.</li>
     <li>Drag a square around the field and hear the plate change. It is easiest to notice with a high <b>Amount</b> and low <b>Size</b> and <b>Ring</b> in PLATE.</li>
     <li>Choose another sound for the pad in <b>SOUND SOURCE</b>.</li>
   </ul>
@@ -440,8 +440,9 @@
   <h4>MOTION</h4>
   <ul>
     <li>Drag a square's handle around it to aim its circle; pull it out for speed, push it to the square's edge to stop it.</li>
-    <li><b>By hand</b>: drag a circle by its centre. While you hold it, it waits for you; when you let it go, it goes on with its own direction and speed. The circles of
-        the selected pads move together. If a square or a handle covers it (as when the pads have just started), hold <kbd>C</kbd> while you take it.</li>
+    <li><b>By hand</b>: drag a circle by its centre. While you hold it, it waits for you. Let it go while your hand moves and you <b>throw</b> it: it goes on that way, the faster your hand the
+        faster (up to the longest handle), and the handle of its square turns to show it. Stop your hand first, and it goes on with the direction and speed it had. The circles of
+        the selected pads move together, and are thrown together. If a square or a handle covers it (as when the pads have just started), hold <kbd>C</kbd> while you take it.</li>
     <li><b>Speed</b> of every circle; <b>Reach</b>: how close two circles must be to grow (the original: 200, with the field 600 high).
         A circle with no other one near is silent.</li>
     <li>Circles leave on one side and come back on the other, or bounce on the edges (<kbd>Space</kbd>). <kbd>F</kbd> freezes them.</li>
@@ -2288,6 +2289,15 @@ function holdCircle (p, x, y) {
   if (!node) { p.x = x; p.y = y; }     // no engine yet: nothing else moves it
   post({ type: 'pad', i: p.slot, f: { held: 1, tx: x, ty: y } }); dirty = true;
 }
+// Let go while the hand moves, a circle is thrown: it goes on that way. The throw sets the handle of its square, so it shows, and it is saved.
+// Stopped before letting go: the direction and speed it had.
+const THROW_MS = 80, THROW_MIN = 60, THROW_FULL = 1200;      // the last of the movement that counts; hand speeds, in units per second: less is no throw, more is the top of the handle
+function throwCircles (g, now) {
+  const t = g.trail.filter(q => now - q.t <= THROW_MS); if (t.length < 2) return;
+  const a = t[0], b = t[t.length - 1], k = UNITS_H / view.h / Math.max(0.016, (now - a.t) / 1000), dx = (b.x - a.x) * k, dy = (b.y - a.y) * k, v = Math.hypot(dx, dy);
+  if (v < THROW_MIN) return;
+  for (const { p } of g.held) if (pads.includes(p)) padField(p, { ha: Math.atan2(dy, dx), hm: HANDLE_MAX * Math.min(1, v / THROW_FULL) });
+}
 function pointed (x, y) {              // what is under the pointer: { circle | handle | target }
   const c = circleKey && hitCircle(x, y); if (c) return { circle: c };
   const handle = hitHandle(x, y); if (handle) return { handle };
@@ -2326,7 +2336,7 @@ canvas.addEventListener('pointerdown', e => {
     if (circle.selected) primaryId = circle.id;
     refreshPanel();
     const list = circle.locked ? [] : circle.selected ? selectedPads().filter(p => !p.locked) : [circle];     // as the squares: the selection together
-    gesture = { id: e.pointerId, x, y, endX: x, endY: y, circle, moved: false, warned: false,
+    gesture = { id: e.pointerId, x, y, endX: x, endY: y, circle, moved: false, warned: false, trail: [{ x, y, t: performance.now() }],
                 held: list.map(p => { const [cx, cy] = circlePx(p); return { p, ox: cx - x, oy: cy - y }; }) };
     for (const { p, ox, oy } of gesture.held) holdCircle(p, x + ox, y + oy);
     canvas.style.cursor = circle.locked ? 'not-allowed' : 'grabbing';
@@ -2363,6 +2373,7 @@ canvas.addEventListener('pointermove', e => {
   if (g.handle) { aimHandle(g.handle, x, y); return; }
   if (g.circle) {
     if (g.circle.locked) { if (!g.warned) { toast('Pad ' + padNum(g.circle) + ' is locked'); g.warned = true; } return; }
+    g.trail.push({ x, y, t: performance.now() }); if (g.trail.length > 64) g.trail.shift();
     for (const { p, ox, oy } of g.held) if (pads.includes(p)) holdCircle(p, x + ox, y + oy);
     return;
   }
@@ -2399,6 +2410,7 @@ window.addEventListener('blur', cancelGesture);
 document.addEventListener('visibilitychange', () => { if (document.hidden) cancelGesture(); });
 canvas.addEventListener('pointerup', e => {
   const g = gesture; if (!g || g.id !== e.pointerId) return;
+  if (g.circle && g.moved) throwCircles(g, performance.now());
   endGesture();
   if (!g.sound || !pads.includes(g.sound)) return;
   if (!g.moved) { openMenu(g.sound, g.x, g.y); return; }
