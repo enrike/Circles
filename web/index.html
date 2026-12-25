@@ -71,8 +71,11 @@
   .card > h3, .head { margin-bottom:1px }
   .head { display:flex; align-items:center; gap:6px; height:14px }
   /* a card that folds: its title line stays */
-  .card > .head, .card > h3 { cursor:grab; touch-action:none; user-select:none }      /* the title line moves the card */
-  .card > .foldhead { cursor:pointer }
+  .foldhead { cursor:pointer }
+  .card { position:relative }
+  .grip { position:absolute; left:50%; top:-6px; width:72px; height:16px; margin-left:-36px; cursor:grab; touch-action:none; z-index:1 }      /* moves the card: the bar, and room around it to catch it, from the gap above */
+  .grip::after { content:''; position:absolute; left:24px; top:9px; width:24px; height:3px; border-radius:1.5px; background:var(--s300) }
+  .grip:hover::after, .moved .grip::after { background:var(--muted) }
   aside.moving, aside.moving * { cursor:grabbing !important }
   .card.moved { opacity:.45 }
   #cardLine { position:absolute; left:8px; right:8px; height:2px; background:var(--blue); border-radius:1px; pointer-events:none; display:none }
@@ -485,7 +488,7 @@
   <ul>
     <li>SAMPLING, SESSIONS and SETTINGS open and close with a click on their title, and stay as you leave them. Closed, SESSIONS shows the name of the
         session and SETTINGS the Grid, unless it is off. <b>reset to default</b>, in SETTINGS, brings back the settings, the layout of the pads and the order of the cards.
-        Drag a card by its title line to move it (<kbd>Esc</kbd> cancels): the app remembers the order.</li>
+        Drag a card by the small bar at its top to move it (<kbd>Esc</kbd> cancels): the app remembers the order.</li>
     <li>Sessions save the settings, every pad and the names of their samples as JSON. Missing samples are listed and link by themselves
         when you load a file with that name.</li>
     <li><b>Pitch Range</b> and <b>Grid</b> (Off / Cents / Scale / Harmonic, as in Lauki): the notes a circle
@@ -2594,7 +2597,7 @@ function foldCards () {
   });
 }
 document.querySelectorAll('[data-fold]').forEach(c => { c.querySelector('.foldhead').onclick = () => { st.open[c.dataset.fold] = !st.open[c.dataset.fold]; foldCards(); dirty = true; }; });
-// The cards of the panel are dragged by their title line. The app remembers the order (not the sessions), and only when it is not the one of the app: who never
+// The cards of the panel are dragged by the small bar at the top. The app remembers the order (not the sessions), and only when it is not the one of the app: who never
 // moved a card gets a new order of a later version. A card that the saved order does not know goes after the one it follows in the app; an unknown name is left out.
 const panel = $('panel'), CARDS = [...panel.querySelectorAll('[data-card]')].map(c => c.dataset.card), cardLine = document.createElement('div');
 cardLine.id = 'cardLine'; panel.append(cardLine);
@@ -2605,7 +2608,7 @@ function orderCards (saved) {
   if (list.join() !== cardOrder().join()) list.forEach(k => panel.insertBefore(cardEl(k), cardLine));
 }
 const movedCards = () => { const o = cardOrder(); return o.join() === CARDS.join() ? null : o; };
-let cardDrag = null, cardDropped = 0;
+let cardDrag = null;
 function placeCard () {                    // where it would fall: before the first card whose middle is under the pointer
   const d = cardDrag, box = panel.getBoundingClientRect(), all = [...panel.querySelectorAll('[data-card]')];
   if (d.y < box.top + 30) panel.scrollTop -= 8; else if (d.y > box.bottom - 30) panel.scrollTop += 8;
@@ -2616,20 +2619,19 @@ function placeCard () {                    // where it would fall: before the fi
 }
 function endCard (drop) {
   const d = cardDrag; cardDrag = null; if (!d || !d.on) return;
-  cancelAnimationFrame(d.frame); cardLine.style.display = 'none'; panel.classList.remove('moving'); d.card.classList.remove('moved'); cardDropped = performance.now();
+  cancelAnimationFrame(d.frame); cardLine.style.display = 'none'; panel.classList.remove('moving'); d.card.classList.remove('moved');
   if (drop && !d.stays) { panel.insertBefore(d.card, d.before || cardLine); dirty = true; }
 }
 for (const k of CARDS) {
-  const card = cardEl(k), head = card.querySelector(':scope > .head, :scope > h3');
-  if (!head.title) head.title = 'Drag to move this card'; else head.title += '. Drag to move it';
-  head.addEventListener('pointerdown', e => { if (!e.button && !cardDrag) cardDrag = { card, head, id: e.pointerId, y0: e.clientY, y: e.clientY }; });
-  head.addEventListener('click', e => { if (performance.now() - cardDropped < 80) { e.stopPropagation(); e.preventDefault(); } }, true);      // a drag does not open nor close the card
+  const card = cardEl(k), grip = document.createElement('div');
+  grip.className = 'grip'; grip.title = 'Drag to move this card'; card.prepend(grip);
+  grip.addEventListener('pointerdown', e => { if (!e.button && !cardDrag) cardDrag = { card, grip, id: e.pointerId, y0: e.clientY, y: e.clientY }; });
 }
-window.addEventListener('pointermove', e => {                            // on the window: a quick hand leaves the title line before the 5 px
+window.addEventListener('pointermove', e => {                            // on the window: a quick hand leaves the bar before the 4 px
   const d = cardDrag; if (!d || d.id !== e.pointerId) return;
   if (!e.buttons) { endCard(false); return; }
-  d.y = e.clientY; if (d.on || Math.abs(d.y - d.y0) < 5) return;
-  d.on = true; d.head.setPointerCapture(d.id); panel.classList.add('moving'); d.card.classList.add('moved'); placeCard();
+  d.y = e.clientY; if (d.on || Math.abs(d.y - d.y0) < 4) return;
+  d.on = true; d.grip.setPointerCapture(d.id); panel.classList.add('moving'); d.card.classList.add('moved'); placeCard();
 });
 window.addEventListener('pointerup', e => { if (cardDrag && cardDrag.id === e.pointerId) endCard(true); });
 window.addEventListener('pointercancel', () => endCard(false));

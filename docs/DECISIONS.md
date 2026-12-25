@@ -500,7 +500,8 @@ From the sheet of a designer friend of the owner: flat solid colour, compact sha
 
 ## Trial: cards that can be moved (branch `card-order`, 25 Dec 2026; not decided)
 The owner's idea: the user puts the cards of the panel in the order they like.
-- Dragged by the title line, 5 px to start; a blue line shows where it falls, the panel scrolls at its ends, Esc cancels. A click on the title line still opens or closes the cards that fold.
+- Dragged by a small bar at the top, in the centre, the same in every card (owner). First it was the whole title line: some cards showed a hand and others, whose title also opens them, a finger,
+  and it began too far inside. The bar can be caught from the gap above the card. A blue line shows where it falls, the panel scrolls at its ends, Esc cancels. The title line does only what it did.
 - The app remembers the order, not the sessions. "reset to default" brings the original one back.
 - **For later versions**: each card has a fixed name, and only an order other than the one of the app is saved. A new card goes after the one it follows in the app, a name that no longer exists is left out:
   no change of the cards can break a saved order.
