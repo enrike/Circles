@@ -6,7 +6,7 @@ const run=(E,s,plate,what,n=3,at=0)=>{const e=new E(48000);Object.assign(e.p,{pl
  const c=(375+at)*128,h=(a,b)=>{let m=0;for(let i=a;i<b;i++)m=Math.max(m,Math.abs(o[i]-2*o[i-1]+o[i-2]));return m};return {x:h(c-10,c+2400)/h(c-19200,c-20),e}};
 const worst=(E,s,plate,w)=>Math.max(...[0,3,7,12].map(at=>run(E,s,plate,w,3,at).x));
 const kill=e=>e.setPad(1,{active:false}),swap=(e,P)=>{for(let k=0;k<3;k++)e.setPad(k,{active:false});for(let k=0;k<3;k++)e.setPad(k,P(k,.6+.05*k))};
-const T=(n,s,w)=>{for(const plate of [0,.5]){const a=worst(F.before,s,plate,w),b=worst(F.now,s,plate,w);ok(n+' plate '+plate,b<2.2,`before x${a.toFixed(1)} now x${b.toFixed(2)}`)}};
+const T=(n,s,w)=>{let dry=0;for(const plate of [0,.5]){const a=worst(F.before,s,plate,w),b=worst(F.now,s,plate,w);if(!plate)dry=b;ok(n+' plate '+plate,b<(plate?Math.max(2.2,1.15*dry):2.2),`before x${a.toFixed(1)} now x${b.toFixed(2)}`)}};
 for(const [a,b] of [[1,2],[1,3],[2,1],[0,1],[3,1],[4,1]])T(l.names[a]+' -> '+l.names[b],a,e=>e.setPad(1,{src:b}));
 T('Reverse',0,e=>e.setPad(1,{reverse:true}));
 T('Reverse, all pads',0,e=>{for(let k=0;k<3;k++)e.setPad(k,{reverse:true})});

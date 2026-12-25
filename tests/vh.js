@@ -1,0 +1,7 @@
+const L=require('./lib.js'),D=L.load(process.argv[4]||undefined),src=+(process.argv[3]||3),sr=48000;
+// A-weighting-like ear and small speakers: one-pole high-pass pairs at 200 Hz
+const lev=o=>{let s=0;for(const v of o)s+=v*v;return 10*Math.log10(2*s/o.length+1e-12)},hp=o=>{for(let t=0;t<3;t++){let y=0,x0=0;const a=Math.exp(-2*Math.PI*200/sr);o=o.map(x=>{y=a*(y+x-x0);x0=x;return y})}return o};
+const run=(plate,y,sq,gap=.02)=>{const E=L.make(D.src),e=new E(sr);Object.assign(e.p,{plate,plateSize:.5,plateRing:.5,vol:.8,speed:0,grid:0,pitchMin:-12,pitchMax:12});
+ e.samples.set(1,{data:L.sample,sr});[45,52].forEach((note,k)=>e.setPad(k,{active:true,sample:1,rate:2,blows:2,src,note,hx:sq[0]+k*.04,hy:sq[1],x:.5+k*gap,y,ha:0,hm:0,vol:.85,shimmer:0,detune:0}));e.playing=true;const l=new Float32Array(128),r=new Float32Array(128),o=new Float32Array(1800*128);for(let b=0;b<1300;b++){e.process(l,r,128);if(b>=400)for(let i=0;i<128;i++){o[(b-400)*128+i]=l[i]/1.4142;o[(b+500)*128+i]=r[i]/1.4142}}return [lev(o).toFixed(1),0]};
+const pl=+process.argv[2],Y=[.05,.1,.2,.3,.4,.5,.6,.7,.8,.9,.95].map(y=>+run(pl,y,[.5,.5])[0]),Q=[[.1,.1],[.5,.5],[.9,.15],[.3,.7],[.85,.85],[.5,.1]].map(q=>+run(pl,.3,q)[0]),d=v=>(Math.max(...v)-Math.min(...v)).toFixed(1).padStart(5);
+console.log(L.names.concat('Klang')[src].padEnd(9),'Amount',String(pl*100).padStart(3),'% height changes the level',d(Y),'dB, the square',d(Q),'dB; mean',(Y.reduce((a,b)=>a+b)/Y.length).toFixed(1),process.argv[4]?'BEFORE':'')

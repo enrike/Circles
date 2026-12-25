@@ -1,11 +1,15 @@
 # Circles — tests and helper scripts
 
-A copy of the working scripts (24 Dec 2026), kept so that they are not lost. They are not tidied up: many are short and have terse names.
+A copy of the working scripts (25 Dec 2026), kept so that they are not lost. They are not tidied up: many are short and have terse names.
 
-- `run.sh` runs the whole suite (28 tests, about 100 s) with Playwright's Chromium and writes `r_<name>.txt`; every line is `[ok]` or `[FAIL]`.
+- `run.sh` runs the whole suite (37 tests, about 110 s) with Playwright's Chromium and writes `r_<name>.txt`; every line is `[ok]` or `[FAIL]`.
 - Paths are fixed: the app in `/home/user/circles/web/index.html`; a few scripts also use `/tmp/claude-0/s/383313038043/scratchpad/`. Change them with `sed`
   if yours are different.
 - `lib.js` takes the engine out of the page and runs it in Node, faster than real time.
 - `gen.js` has the presets as code and renders them; `mk.js` writes `presets/*.json` and the copy inside the page; `pl.js <1-4>` measures one.
 - `shot2.js`, `shot3.js`: the screenshots of the README.
 - Newest tests: `pz.js` presets, `im.js` background image, `ar.js` ring of Pluck and Klang, `kq.js` Klang figures, `de.js` Detune, `sy.js` Sync, `fo.js` folding cards.
+- 25 Dec: `px.js` sliders, `pg.js` scales, `te.js` / `dk.js` messages and dark field, `gd.js` / `fk.js` the guide's checklist, `th.js` / `tm.js` thin lines, `pr.js` the rules of the plate
+  (distance = volume, x = pan, height = pitch only). By hand: `pq.js <source>` one pad, timbre by place; `mv2.js <source>` a group of pads moved together; `vh.js <amount> <source>` level by height.
+- Two reference pages that the tests compare with, next to the scripts (from the repo's folder):
+  `git show 90f0394:web/index.html > <scripts>/before.html` and `git show d2bfcf1:web/index.html > <scripts>/scales0.html`.
