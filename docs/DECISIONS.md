@@ -415,3 +415,14 @@ a tenth of Size 1.9 -> 1.0 dB (the squares moved a tenth, 2.0; Ring, 0.5), end t
 - With Size in the middle nothing changes. The presets change their timbre and not their level (0.3 dB at most): Melody 0.8 dB, Rhythm 1.2, Calm 1.4, Extreme 3.6. The owner knew it when choosing.
 - Tried: moving only one mode in two (a tenth 1.3), in three (0.6, but the ends sound the same) or in four (0.8).
 - The range stays at 101 .. 33 Hz.
+
+## Size mixes two plates and does not retune them (25 Dec 2026, tried and approved by the owner)
+The gentler Size (above) was still too much: "five pixels and the change is dramatic, nothing like the other controls". Measured that way, three still notes (Lines) at Amount 100 %, harmonic by harmonic, 5 px of each
+slider: Size 1.0 to 1.8 dB (up to 3.1), Amount 0.3, Ring 0.2, Damp 0.1. The earlier measures (six pads, third-octaves, a tenth of the slider) hid it. Reason: 5 px were half a semitone, and the resonances
+are narrow, so notes went in and out of them. **To judge a control: 5 px, still notes, harmonic by harmonic.**
+- Now there are two plates, the odd modes tuned as a small one (101 Hz) and the even ones as a large one (33 Hz); Size crossfades them (equal power, never below 3 %) and no resonance moves. 5 px: 0.3 dB (up
+  to 0.5); end to end 7.2. The level over Size changes 0.1 dB. No more CPU: the same 40 modes.
+- This replaces "Size, gentler" and the glide of its pitch. The stored value is the same (0.35 .. 0.85); the slider reads 0 .. 100 %, and the default (0.5) reads 30 %.
+- The plate sounds somewhat different everywhere. The presets (level within 0.4 dB): Calm 0.7 dB of timbre, Melody 0.9, Rhythm 2.1, Extreme 3.9. The owner knew it when approving.
+- Side effect: Damp from end to end now changes the level of a Pluck up to 2.1 dB (it was 1.6).
+- Tried too: fixed resonances with Size tilting them from low to high (0.5 dB, but 16 from end to end, and much like Damp).

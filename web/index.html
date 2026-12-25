@@ -380,7 +380,7 @@
     <li>Drag a handle to set its circle moving: its direction is where the circle goes, and the farther the dot from the square, the faster. On the
         square's edge the circle stays still, and the dot is grey, with a bar and no stalk; a grey broken stalk means that Freeze or Speed 0 holds it. Sideways it moves across the stereo field; up or down it changes pitch.</li>
     <li>Take a circle by its centre (the small icon) and drag it, also while it travels: pitch, pan and volume follow your hand. Let it go while your hand moves and you <b>throw</b> it.</li>
-    <li>Drag a square around the field and hear the plate change. It is easiest to notice with a high <b>Amount</b> and low <b>Size</b> and <b>Ring</b> in PLATE.</li>
+    <li>Drag a square around the field and hear the plate change. It is easiest to notice with a high <b>Amount</b> in PLATE.</li>
     <li>Choose another sound for the pad in <b>SOUND SOURCE</b>.</li>
   </ul>
   <h4>PADS</h4>
@@ -455,8 +455,8 @@
     <li>Every pad sounds through a plate, like a sheet of metal. Its sound goes in <b>where the square is</b>, which wakes some resonances and leaves others
         still, and comes out <b>where the circle is</b>, as if a microphone travelled over the plate. So the timbre changes when you move the square, and
         by itself as the circle travels. Neither changes the volume: that is only how close the circle is to another one, at any height.</li>
-    <li><b>Amount</b>: from off (the dry sound) to 100% (only the plate). <b>Size</b>: small and high, or large and low; the value is its
-        lowest resonance. <b>Ring</b>: how long it goes on ringing, also after a pad falls silent. Stop silences it.
+    <li><b>Amount</b>: from off (the dry sound) to 100% (only the plate). <b>Size</b>: from a small, high plate to a large, low one;
+        in between, the two sound together. <b>Ring</b>: how long it goes on ringing, also after a pad falls silent. Stop silences it.
         <b>Damp</b>: what it is made of: the high resonances ring longer and louder, like metal (left), or die at once, like wood (right). It is easiest to hear with Pluck and Klang.</li>
     <li>The faint sand on the field gathers where the plate stands still at that moment, so it moves with what sounds. Its colour does not
         change: it tells what a square wakes at that place, from mostly low resonances (red) to higher ones (violet). <b>Sand</b> off hides it; the sound stays the same.</li>
@@ -589,6 +589,7 @@ function quantisePitch (grid, scale, st, lo, hi, centsStep) {
 // The stage as a vibrating plate, for the engine (what each place excites) and the UI (the figures).
 // Modes of a square plate with free edges: cos(m pi x) cos(n pi y) +- cos(n pi x) cos(m pi y), pitch as m^2 + n^2.
 const PLATE_MODES = 40, PLATE_ORDER = 8;
+const PLATE_SIZES = [0.35, 0.85];          // the ends of Size, as stored: a small plate .. a large one
 const PLATE = (() => {                      // [m, n, sign, pitch over the lowest mode]
   const t = [];
   for (let m = 1; m < PLATE_ORDER; m++) for (let n = 0; n <= m; n++)
@@ -830,7 +831,7 @@ class Synth {
 const RUB = 0.1;                                                     // the rub against the sound of the pad: more, and the note (and the Grid) is lost in noise
 const EVEN_HELD = 0.15, EVEN_STRUCK = 0.35, EVEN_UP = 0.06, EVEN_MAX = 4;      // seconds over which the two volumes are compared (a held note that meets a resonance: sooner); at most +12 dB
 const EAR_LEVEL = 0.6;                                               // mean weight of a mode in what a circle hears
-const PLATE_HOME = 220 * Math.pow(2, -1.6);      // Hz, the lowest mode with Size in the middle. Size moves that mode all the way and the higher ones less and less: moving them all alike, it hid every other control
+const PLATE_SMALL = 220 * Math.pow(2, -3.2 * PLATE_SIZES[0]), PLATE_LARGE = 220 * Math.pow(2, -3.2 * PLATE_SIZES[1]);      // Hz, the lowest mode of the two plates that Size mixes: 101 and 33
 class Plate {
   constructor (sr) {
     const M = PLATE_MODES, F = () => new Float32Array(M), P = () => new Float32Array(MAX_PADS), A = () => new Float32Array(MAX_PADS * M), B = () => new Float32Array(MAX_BLOCK);
@@ -843,24 +844,26 @@ class Plate {
     this.pl = P(); this.pr = P(); this.gain = P().fill(1); this.dry = P(); this.out = P();              // per pad: pan, gain, power without and with the plate
     this.pow = P(); this.env = P(); this.rough = P(); this.t = F(); this.q = F(); this.z = B(); this.seed = new Int32Array(MAX_PADS).map((_, k) => 0x2545f491 + k * 7919);     // the rub, each pad with its own noise: its input's power and envelope, its level; tilt, power per mode
     this.rings = new Uint8Array(MAX_PADS); this.done = new Uint8Array(MAX_PADS);
-    this.base = 0; this.ring = this.damp = -1; this.mix = 0; this.from = 0; this.alive = false;
+    this.size = this.ring = this.damp = -1; this.mix = 0; this.from = 0; this.alive = false;
   }
   free (k) { this.rings[k] = 0; this.px[k] = this.cx[k] = -1; this.a.fill(0, k * PLATE_MODES, (k + 1) * PLATE_MODES); this.b.fill(0, k * PLATE_MODES, (k + 1) * PLATE_MODES); }
   clear () { for (let k = 0; k < MAX_PADS; k++) { this.free(k); this.gain[k] = 1; this.dry[k] = this.out[k] = this.pow[k] = this.env[k] = this.rough[k] = 0; } this.level.fill(0); this.alive = false; }
-  // Once per block, before the pads. The pitch glides: moving Size bends what is ringing.
+  // Once per block, before the pads. Size mixes two plates, a small one (the odd modes) and a large one (the even ones), and never retunes them: the
+  // resonances are narrow, and moving them half a semitone took the notes in and out of them, far more than any other control does.
   tune (size, ring, damp, mix, n) {
     this.from = this.mix; this.mix = Math.abs(mix - this.mix) < 1e-3 ? mix : this.mix + (mix - this.mix) * (1 - Math.exp(-n / (0.02 * this.sr)));
     this.done.fill(0); this.level.fill(0);
-    const to = 220 * Math.pow(2, -3.2 * size);                       // the lowest mode: 220 Hz (small) .. 24 Hz (large)
-    if (Math.abs(to - this.base) < 0.005 && ring === this.ring && damp === this.damp) return;
-    this.base = this.base ? this.base + (to - this.base) * (1 - Math.exp(-n / (0.05 * this.sr))) : to; this.ring = ring; this.damp = damp;
+    const to = Math.max(0, Math.min(1, (size - PLATE_SIZES[0]) / (PLATE_SIZES[1] - PLATE_SIZES[0])));      // 0, the small one .. 1, the large one
+    if (Math.abs(to - this.size) < 1e-4 && ring === this.ring && damp === this.damp) return;
+    this.size = this.size < 0 ? to : this.size + (to - this.size) * (1 - Math.exp(-n / (0.05 * this.sr))); this.ring = ring; this.damp = damp;
+    const large = Math.SQRT2 * Math.max(0.03, Math.sin(this.size * Math.PI / 2)), small = Math.SQRT2 * Math.max(0.03, Math.cos(this.size * Math.PI / 2));
     const T = 0.08 * Math.pow(100, ring);                            // seconds to fall 60 dB: 0.08 .. 8; the high modes, sooner
     const D = 2 * damp - 1, dies = D * (D < 0 ? 0.4 : 1), dark = D * (D < 0 ? 0.7 : 0.9);      // Damp, as powers of the pitch of each mode: the high ones ring longer and louder (metal) .. shorter and softer (wood); the lowest one stays
     for (let m = 0; m < PLATE_MODES; m++) {
-      const q = PLATE[m][3], f = PLATE_HOME * Math.pow(this.base / PLATE_HOME, 1 / Math.sqrt(q)) * q, w = 2 * Math.PI * f / this.sr;
+      const q = PLATE[m][3], f = (m % 2 ? PLATE_SMALL : PLATE_LARGE) * q, w = 2 * Math.PI * f / this.sr;
       const k = f < this.sr * 0.42 ? Math.pow(0.001, 1 / (T / ((1 + 0.12 * Math.sqrt(q)) * Math.pow(q, dies)) * this.sr)) : 0;
       this.c[m] = k * Math.cos(w); this.s[m] = k * Math.sin(w);
-      this.g[m] = k ? PLATE_LEVEL * Math.pow(1 - k, 0.6) * Math.pow(q, -dark) : 0;        // between even tones (1) and even strikes (0) whatever the ring
+      this.g[m] = k ? PLATE_LEVEL * Math.pow(1 - k, 0.6) * Math.pow(q, -dark) * (m % 2 ? small : large) : 0;        // between even tones (1) and even strikes (0) whatever the ring
       this.t[m] = this.g[m] * Math.pow(q, -0.35);                    // darker than plain noise
       this.q[m] = k ? this.t[m] ** 2 / (6 * (1 - k * k)) : 0;
     }
@@ -1354,7 +1357,6 @@ const MAX_PADS = 32, UNITS_H = 600, BOX = 24, SNAP = 8;
 const CIRCLE_K = 0.6;                    // HANDLE_K of the engine
 const HANDLE_R0 = 20, HANDLE_MAX = 80;   // units: the handle's ring (speed 0) and its longest reach past it
 const COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#be123c', '#0891b2', '#65a30d', '#db2777'];
-const PLATE_SIZES = [0.35, 0.85];      // the ends of Size: 101 .. 33 Hz. Over the whole 0 .. 1 (220 .. 24 Hz) it hid every other control
 const DEFAULTS = { speed:1, reach:200, pitchMin:-12, pitchMax:12, grid:GRID_OFF, scale:DEFAULT_SCALE,
                    background:'#ffffff', plate:0.5, plateSize:0.5, plateRing:0.5, plateDamp:0.5 };
 const MAX_SAMPLE_SECONDS = 30 * 60, MAX_SAMPLE_BYTES = 2e9;   // as Slicer: longer files are refused
@@ -2815,7 +2817,7 @@ $('resetPosBtn').onclick = () => {
 slider($('motionSliders'), 'speed', 'Speed', 0, 3, 'any', v => v.toFixed(2) + '×', 'Speed of every circle (each handle sets its own)');
 slider($('motionSliders'), 'reach', 'Reach', 40, 600, 'any', v => v.toFixed(0), 'How far every circle reaches, in units of the field (height = 600). Two circles closer than this grow and sound; the original: 200');
 slider($('plateSliders'), 'plate', 'Amount', 0, 1, 'any', v => v > 0 ? Math.round(v * 100) + '%' : 'off', 'The field is a plate that resonates: the sound goes in where the square is and comes out where the circle is. 100%: only the plate is heard');
-slider($('plateSliders'), 'plateSize', 'Size', ...PLATE_SIZES, 'any', v => Math.round(220 * Math.pow(2, -3.2 * v)) + ' Hz', 'Size of the plate: small and high (left), large and low (right). The value is its lowest resonance');
+slider($('plateSliders'), 'plateSize', 'Size', ...PLATE_SIZES, 'any', v => Math.round((v - PLATE_SIZES[0]) / (PLATE_SIZES[1] - PLATE_SIZES[0]) * 100) + '%', 'Size of the plate: from a small, high one (left) to a large, low one (right). In between, the two sound together');
 slider($('plateSliders'), 'plateRing', 'Ring', 0, 1, 'any', v => { const t = 0.08 * Math.pow(100, v); return t.toFixed(t < 1 ? 2 : 1) + ' s'; }, 'How long the plate rings');
 slider($('plateSliders'), 'plateDamp', 'Damp', 0, 1, 'any', v => Math.round(v * 100) + '%', 'What the plate is made of. Left: the high resonances ring longer and louder, like metal. Right: they die at once, like wood. 50%: in between');
 seg($('edgeSeg'), [['Wrap', false], ['Bounce', true]], () => st.bounce, setBounce);
