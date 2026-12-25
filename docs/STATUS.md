@@ -35,6 +35,11 @@ Guide: 447abaf (the guide commit this app is up to date with).
 1. **The four presets, to be heard again**: they were approved with the plate as it was. The plate itself (`plate-volume`, not merged): the owner notices the squares now, with several pads and the
    default values (25 Dec 2026). The sound of a pad goes in at its square and comes out at its circle (DECISIONS, "In at the square, out at the circle"). Volume and pan are right as measured; the
    owner has not said so yet.
+   **The owner on the presets** (25 Dec 2026): hard to understand; between some places of the squares hardly any difference, between others a lot; and hard to judge, because at least two pads always
+   sound. Measured: moving one square changes the whole preset 0.5 dB (Calm), 1.0 (Rhythm), 0.8 (Melody); at Amount 100 %, 1.9 to 2.5. Their Amounts are low (30 to 40 %; Extreme 85 %).
+   One pad alone (Lines, Amount 100 %), two places a tenth of the field apart: from under 2 dB to over 11. So the plate is uneven, and the ear cannot guess what a place will do.
+   Offered, **not agreed**: Solo (hear one pad, the other circles still set its volume); then more Amount in the presets, or the place setting Size and Ring, which changes evenly.
+   Levels against `main`: Extreme 8 dB quieter, Rhythm 2, the others the same.
 2. Throwing circles (DECISIONS, "Throwing a circle") and the wider area to catch the fast ones: to be tried by the owner.
 3. By ear: the levels of the sources, the default Reach (200) and Pluck's default Repeat (120 BPM).
 4. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
