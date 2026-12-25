@@ -25,3 +25,4 @@ A copy of the working scripts (25 Dec 2026), kept so that they are not lost. The
 - `ns.js` New session and presets, stopped and while it plays: it sounds.
 - `sw.js` The engine with pads, sources, grids and ranges changing at random: no NaN, and it still sounds.
 - `hd.js` The arrow of the handle points where its circle goes, also after a bounce.
+- `rc.js` The slider of Reach: its values are the same, only their place changes.
