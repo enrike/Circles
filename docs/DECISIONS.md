@@ -265,7 +265,7 @@ The first three were accepted by the owner on 24 Dec 2026.
   edges (Chladni), pitch as m^2 + n^2. The place of a square is its weight on every mode; total weight the same everywhere,
   so moving it changes the timbre more than the level. The plate is slightly uneven (`plateShape`): a perfect square would sound the
   same in eight places.
-- PLATE card: Amount (dry to only plate; off = nothing of it runs), Size (lowest mode 220..24 Hz), Ring (0.08..8 s). Default 50 %.
+- PLATE card: Amount (dry to only plate; off = nothing of it runs), Size (lowest mode 220..24 Hz; since 25 Dec 2026, 101..33), Ring (0.08..8 s). Default 50 %.
   Sessions saved before it load with Amount off. The plate's output is soft-limited: a tone right on a mode gains up to ~16 dB.
 - Its limiter lowers the volume instead of bending the wave (owner, Dec 2026: "sometimes it distorts a little"). It was a `tanh` on the wave; now the
   same curve is a gain that follows the peaks of both channels (15 ms up, 600 ms down). Plate only, 8 pads, what is not the clean sound
@@ -401,3 +401,9 @@ metal to the left, wood to the right. In the middle (default) it is exactly the 
 ## Stronger colour inside the pads (25 Dec 2026, asked by the owner)
 The inside of a pad was its colour at 35 % over white, and looked washed out; now 65 % (owner, on a sheet with 35, 65 and 100 %). At 100 % the number and the icon, dark, are hard to read on blue, violet and
 crimson. Muted pads, and the ones that Solo leaves out, stay at 15 %, so they stand out more.
+
+## Size, half its range (25 Dec 2026, asked by the owner)
+"Size has too much effect; it eats everything else." Measured with six mixed pads at Amount 100 %: a tenth of the slider changes the timbre 2.6 dB; Ring 0.5, Damp 0.6, the squares moved a tenth 2.0. It moves the
+40 resonances at once, over 3.2 octaves. The slider now goes from 101 to 33 Hz (`PLATE_SIZES`, 0.35 .. 0.85 of the stored value): a tenth 1.9 dB, end to end 5.5 (it was 7.1); Lines and Breath, about half.
+- The four presets fit in it exactly, so they sound the same. The stored value and the engine do not change; a session saved outside the range opens at the nearest end.
+- Not taken: a third (87 .. 42 Hz; a tenth 1.5 dB), which would change Rhythm, Melody and Extreme.

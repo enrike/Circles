@@ -1353,6 +1353,7 @@ const MAX_PADS = 32, UNITS_H = 600, BOX = 24, SNAP = 8;
 const CIRCLE_K = 0.6;                    // HANDLE_K of the engine
 const HANDLE_R0 = 20, HANDLE_MAX = 80;   // units: the handle's ring (speed 0) and its longest reach past it
 const COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#be123c', '#0891b2', '#65a30d', '#db2777'];
+const PLATE_SIZES = [0.35, 0.85];      // the ends of Size: 101 .. 33 Hz. Over the whole 0 .. 1 (220 .. 24 Hz) it hid every other control
 const DEFAULTS = { speed:1, reach:200, pitchMin:-12, pitchMax:12, grid:GRID_OFF, scale:DEFAULT_SCALE,
                    background:'#ffffff', plate:0.5, plateSize:0.5, plateRing:0.5, plateDamp:0.5 };
 const MAX_SAMPLE_SECONDS = 30 * 60, MAX_SAMPLE_BYTES = 2e9;   // as Slicer: longer files are refused
@@ -2813,7 +2814,7 @@ $('resetPosBtn').onclick = () => {
 slider($('motionSliders'), 'speed', 'Speed', 0, 3, 'any', v => v.toFixed(2) + '×', 'Speed of every circle (each handle sets its own)');
 slider($('motionSliders'), 'reach', 'Reach', 40, 600, 'any', v => v.toFixed(0), 'How far every circle reaches, in units of the field (height = 600). Two circles closer than this grow and sound; the original: 200');
 slider($('plateSliders'), 'plate', 'Amount', 0, 1, 'any', v => v > 0 ? Math.round(v * 100) + '%' : 'off', 'The field is a plate that resonates: the sound goes in where the square is and comes out where the circle is. 100%: only the plate is heard');
-slider($('plateSliders'), 'plateSize', 'Size', 0, 1, 'any', v => Math.round(220 * Math.pow(2, -3.2 * v)) + ' Hz', 'Size of the plate: small and high (left), large and low (right). The value is its lowest resonance');
+slider($('plateSliders'), 'plateSize', 'Size', ...PLATE_SIZES, 'any', v => Math.round(220 * Math.pow(2, -3.2 * v)) + ' Hz', 'Size of the plate: small and high (left), large and low (right). The value is its lowest resonance');
 slider($('plateSliders'), 'plateRing', 'Ring', 0, 1, 'any', v => { const t = 0.08 * Math.pow(100, v); return t.toFixed(t < 1 ? 2 : 1) + ' s'; }, 'How long the plate rings');
 slider($('plateSliders'), 'plateDamp', 'Damp', 0, 1, 'any', v => Math.round(v * 100) + '%', 'What the plate is made of. Left: the high resonances ring longer and louder, like metal. Right: they die at once, like wood. 50%: in between');
 seg($('edgeSeg'), [['Wrap', false], ['Bounce', true]], () => st.bounce, setBounce);
@@ -3142,6 +3143,7 @@ function applySession (d, quiet, preset) {
   s.grid = gi >= 0 ? gi : GRID_OFF; s.scale = si >= 0 ? si : DEFAULT_SCALE;
   if (/^#[0-9a-f]{6}$/i.test(d.backgroundColor || '')) s.background = d.backgroundColor.toLowerCase();
   st.settings = { ...DEFAULTS, ...Object.fromEntries(Object.entries(s).filter(([k]) => k in DEFAULTS)) };
+  st.settings.plateSize = Math.max(PLATE_SIZES[0], Math.min(PLATE_SIZES[1], st.settings.plateSize));      // saved when Size went further
   const keeps = !('samples' in d);                          // a preset carries no samples nor image: the user's stay
   if (!keeps || d.image) setImage(d.image || null);
   if (typeof d.vol === 'number') st.vol = d.vol;
