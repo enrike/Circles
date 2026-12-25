@@ -21,6 +21,7 @@ Guide: 447abaf (the guide commit this app is up to date with).
 - Sources per pad: Sample, Lines, Spectral, Breath, Pluck, Klang (from FishTank; heard and approved by the owner, 24 Dec 2026). Panel: PAD (Vol., Mute, Lock), SOUND SOURCE with the controls of each source,
   PAD CONTROL, MOTION, PLATE, SAMPLING, SESSIONS, SETTINGS (these three fold).
 - Four presets in the Session menu (Calm, Rhythm, Melody, Extreme), also in `presets/`. Heard and approved by the owner (24 Dec 2026).
+- Circles can be thrown, and the fast ones are easier to catch (`plate-volume`). Approved by the owner (25 Dec 2026).
 - Pluck and Klang: a thin ring where the circle was, while they still sound. Approved by the owner (24 Dec 2026).
 - Background image behind the field (SETTINGS, Image): in the guide. Approved by the owner (24 Dec 2026).
 - Sliders pixel by pixel and seven more scales (Pelog with its real tuning), from the guide.
@@ -40,9 +41,8 @@ Guide: 447abaf (the guide commit this app is up to date with).
    One pad alone (Lines, Amount 100 %), two places a tenth of the field apart: from under 2 dB to over 11. So the plate is uneven, and the ear cannot guess what a place will do.
    Offered, **not agreed**: Solo (hear one pad, the other circles still set its volume); then more Amount in the presets, or the place setting Size and Ring, which changes evenly.
    Levels against `main`: Extreme 8 dB quieter, Rhythm 2, the others the same.
-2. Throwing circles (DECISIONS, "Throwing a circle") and the wider area to catch the fast ones: to be tried by the owner.
-3. By ear: the levels of the sources, the default Reach (200) and Pluck's default Repeat (120 BPM).
-4. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
+2. By ear: the levels of the sources, the default Reach (200) and Pluck's default Repeat (120 BPM).
+3. By ear: both limiters (plate and output) now lower the volume instead of bending the wave. Measured only; dense passages are up to ~2 dB quieter.
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
 - First close, **one question at a time**: the plate (above) and the points by ear. Write each answer in DECISIONS.

@@ -366,7 +366,7 @@ circle, that moves by itself, changes the timbre as it travels. No switch: both 
 - Dropped: a switch Square | Circle (one or the other). Not tried: the place of the square setting Size and Ring.
 - CPU of one core, 32 pads: 43 %, against 42 % before in the same test (it varies between runs).
 
-## Throwing a circle (25 Dec 2026, asked by the owner to try it)
+## Throwing a circle (25 Dec 2026, idea of the owner, tried and approved)
 A circle let go while the hand moves goes on in that direction, the faster the hand the faster. The throw sets the **handle** of its square, so there is one velocity only, it shows and it is saved.
 - What counts is the last 80 ms before the button is up. Under 60 units per second it is no throw: the circle keeps the direction and speed it had, as before.
 - 1200 units per second of the hand are the longest handle, in proportion below. A hand is much faster than any circle (48 units per second at Speed 1x), and at its speed the pitch and the volume would
