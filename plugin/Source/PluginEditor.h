@@ -27,7 +27,7 @@ public:
     bool keyPressed (const juce::KeyPress&) override;
     bool keyStateChanged (bool) override;
 
-    // audio files: over a pad, it (or its selection) gets the first one (guide §3); anywhere else, the selected pads
+    // sessions (.json): anywhere. Audio files: over a pad, it (or its selection) gets the first one (guide §3); anywhere else, the selected pads
     bool isInterestedInFileDrag (const juce::StringArray&) override;
     void fileDragEnter (const juce::StringArray& files, int x, int y) override { fileDragMove (files, x, y); }
     void fileDragMove (const juce::StringArray&, int x, int y) override;
@@ -47,12 +47,17 @@ private:
     void timerCallback() override;
     void padsChanged() override     { syncPanel(); }
     void libraryChanged() override  { syncPanel(); }
+    void sessionsChanged() override { syncPanel(); }
     void settingsChanged() override;
     void syncPanel()                { for (auto* c : panel.stack.getCards()) static_cast<clinamen::ModelCard*> (c)->sync(); }
     void addCards();
     void showHelp (bool);
     void toast (const juce::String& s, bool isError) override { toastView.show (s, isError); toastView.toFront (false); }
     void importSound (std::optional<std::vector<int>> toPads);
+    void saveSession();
+    void importSession();
+    /** After the dialog or a drop: opens the first one that was added, and says both things. */
+    void sessionsImported (int index, const juce::String& said);
     void showDrop (bool on, int pad);
     void checkHeldKeys();
 
@@ -70,6 +75,7 @@ private:
     ixi::MaximiseButton maximise;
     juce::TooltipWindow tooltips { this, 600 };
     std::unique_ptr<juce::FileChooser> chooser;
+    juce::File lastSessionDir = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory);
     bool focusedOnce = false, dropping = false;
     int dropPad = 0;
     bool escDown = false, spaceDown = false, cDown = false;     // held: one press does one thing

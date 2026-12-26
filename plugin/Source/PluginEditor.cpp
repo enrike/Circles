@@ -77,6 +77,10 @@ void ClinamenEditor::addCards()
     panel.stack.addCard (std::move (control));
     panel.stack.addCard (std::make_unique<clinamen::MotionCard> (model));
     panel.stack.addCard (std::make_unique<clinamen::PlateCard> (model));
+    auto sessions = std::make_unique<clinamen::SessionsCard> (model);
+    sessions->onSave = [this] { saveSession(); };
+    sessions->onImport = [this] { importSession(); };
+    panel.stack.addCard (std::move (sessions));
     panel.stack.addCard (std::make_unique<clinamen::SettingsCard> (model));
     panel.stack.onFold = [&model] (clinamen::Card& c) { model.setCardOpen (c.name, ! c.isOpen()); };
     panel.stack.onOrder = [this, &model] { model.cardOrder = panel.stack.getOrder(); };
@@ -243,9 +247,44 @@ void ClinamenEditor::importSound (std::optional<std::vector<int>> toPads)
                           });
 }
 
+void ClinamenEditor::saveSession()
+{
+    SafePointer<ClinamenEditor> safe (this);
+    proc.model.store.saveWithDialog (chooser, lastSessionDir, proc.model.sessionSound(), [safe] (const String& said)
+    {
+        if (safe == nullptr) return;
+        auto& model = safe->proc.model;
+        model.notifySessions();
+        model.notifyToast (said, model.store.messageIsError);
+    });
+}
+
+void ClinamenEditor::importSession()
+{
+    SafePointer<ClinamenEditor> safe (this);
+    proc.model.store.importWithDialog (chooser, lastSessionDir, [safe] (int index, const String& said) { if (safe != nullptr) safe->sessionsImported (index, said); });
+}
+
+void ClinamenEditor::sessionsImported (int index, const String& said)
+{
+    auto& model = proc.model;
+    String text = said;
+    bool isError = model.store.messageIsError;                  // of the import; opening sets it again
+    if (index >= 0)
+    {
+        text = model.selectSession (index) + " " + said;
+        isError = isError || model.store.messageIsError;
+    }
+    model.notifySessions();
+    model.notifyToast (text, isError);
+}
+
+static bool isSession (const String& f) { return File (f).hasFileExtension ("json"); }
+static bool isAudio (const String& f)   { return clinamen::Model::isAudioFile (File (f)); }
+
 bool ClinamenEditor::isInterestedInFileDrag (const StringArray& files)
 {
-    return std::any_of (files.begin(), files.end(), [] (const String& f) { return clinamen::Model::isAudioFile (File (f)); });
+    return std::any_of (files.begin(), files.end(), [] (const String& f) { return isAudio (f) || isSession (f); });
 }
 
 void ClinamenEditor::showDrop (bool on, int pad)
@@ -257,18 +296,26 @@ void ClinamenEditor::showDrop (bool on, int pad)
     repaint();
 }
 
-void ClinamenEditor::fileDragMove (const StringArray&, int x, int y)
+void ClinamenEditor::fileDragMove (const StringArray& names, int x, int y)
 {
-    showDrop (true, field.padAt (field.getLocalPoint (this, Point<int> (x, y)).toFloat()));
+    // a session changes all the pads: none of them is ringed
+    const bool audioOnly = std::none_of (names.begin(), names.end(), isSession);
+    showDrop (true, audioOnly ? field.padAt (field.getLocalPoint (this, Point<int> (x, y)).toFloat()) : 0);
 }
 
 void ClinamenEditor::filesDropped (const StringArray& names, int x, int y)
 {
     const int pad = field.padAt (field.getLocalPoint (this, Point<int> (x, y)).toFloat());
     showDrop (false, 0);
-    Array<File> files;
-    for (auto& f : names) files.add (File (f));
-    if (pad != 0) proc.model.importAudioFiles (files, proc.model.soundTargets (pad));
+    Array<File> files, sessions;
+    for (auto& f : names) (isSession (f) ? sessions : files).add (File (f));
+    if (! sessions.isEmpty())
+    {
+        int index = -1;
+        const auto said = proc.model.store.importFiles (sessions, index);
+        sessionsImported (index, said);
+    }
+    if (pad != 0 && sessions.isEmpty()) proc.model.importAudioFiles (files, proc.model.soundTargets (pad));
     else          proc.model.importAudioFiles (files);
 }
 
@@ -295,5 +342,5 @@ void ClinamenEditor::paintOverChildren (Graphics& g)
     g.fillRect (field.getBounds());
     g.setColour (Colours::white);
     g.setFont (sans (18));
-    g.drawText ("Drop audio files", field.getBounds(), Justification::centred, false);
+    g.drawText ("Drop audio files or Clinamen sessions", field.getBounds(), Justification::centred, false);
 }

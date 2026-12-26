@@ -81,6 +81,7 @@ void againstTheWeb (const Check& check, const File& folder)
         const var& c = cases[i];
         const String name = c["name"].toString();
         App app;
+        check (app.model.store.isSessionObject (c["session"]), "\"" + name + "\", of " + c["session"]["app"].toString() + ", can join the list");
         app.model.aspect = 1.25;
         if (c.hasProperty ("before")) app.model.applySessionJson (c["before"], {});
         app.model.applySessionJson (c["session"], {});

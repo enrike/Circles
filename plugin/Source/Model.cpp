@@ -114,6 +114,7 @@ Model::Model (Engine& e, AudioProcessorValueTreeState& a) : control (e), status 
     store.snapshot = [this] { return toSessionJson(); };
     store.apply = [this] (const var& data, const File& file) { return applySessionJson (data, file); };
     store.looksValid = [] (const var& v) { return v["pads"].isArray() || v["settings"].isObject(); };       // without pads: the web's first version, granular
+    store.olderNames = { "Circles" };
     // the presets (guide §5): their file names are their ids in the saved states, never rename them
     store.addPreset ("1 Calm.json",    BinaryData::_1_Calm_json,    BinaryData::_1_Calm_jsonSize);
     store.addPreset ("2 Rhythm.json",  BinaryData::_2_Rhythm_json,  BinaryData::_2_Rhythm_jsonSize);

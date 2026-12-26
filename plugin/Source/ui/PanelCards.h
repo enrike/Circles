@@ -1,9 +1,10 @@
-// Clinamen — the cards of the panel: PAD, SOUND SOURCE, PAD CONTROL, MOTION, PLATE, SETTINGS (SAMPLING and SESSIONS come with what they do).
+// Clinamen — the cards of the panel: PAD, SOUND SOURCE, PAD CONTROL, MOTION, PLATE, SESSIONS, SETTINGS (SAMPLING comes with what it does).
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 #include "Card.h"
 #include "../Model.h"
+#include "../ixi/session/SessionRow.h"
 #include "../ixi/ui/RegionEditor.h"
 
 namespace clinamen
@@ -142,6 +143,21 @@ public:
     SwitchRow sand { ixi::ui::slate800 };
 private:
     void rows (CardRows&) override;
+};
+
+class SessionsCard : public ModelCard
+{
+public:
+    explicit SessionsCard (Model&);
+    void sync() override;
+    std::function<void()> onSave, onImport;                    // their dialogs are the editor's
+
+    ixi::SessionRow row { "Clinamen" };
+
+private:
+    void rows (CardRows&) override;
+    juce::StringArray listed;                                  // what the menu shows: it is not filled again while it is open
+    int chosen = -2;
 };
 
 class SettingsCard : public ModelCard

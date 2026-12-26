@@ -225,7 +225,7 @@ struct Desk
 void folding (Desk& d)
 {
     auto& motion = d.card<MotionCard>();
-    d.check (d.order() == "pad src ctl motion plate set", "the cards, in the order of the app");
+    d.check (d.order() == "pad src ctl motion plate sess set", "the cards, in the order of the app");
     const int open = motion.getHeight();
     d.check (! motion.badge.isVisible(), "open, MOTION says nothing in its title");
     Desk::click (motion.head, { 20, 10 });
@@ -244,18 +244,18 @@ void folding (Desk& d)
 
 void ordering (Desk& d)
 {
-    d.drag (5, 10, false);
+    d.drag (6, 10, false);
     d.check (d.order().startsWith ("pad") && d.stack.cancelDrag() && ! d.stack.cancelDrag(), "a card in the hand can be let go");
-    auto& grip = d.stack.getGrip (5);
+    auto& grip = d.stack.getGrip (6);
     grip.mouseDrag (Desk::event (grip, { 36, 40 }, { 36, 9 }));
     grip.mouseUp (Desk::event (grip, { 36, 40 }, { 36, 9 }));
-    d.check (d.order() == "pad src ctl motion plate set", "and the same drag does not take it again");
-    d.drag (5, 10);
-    d.check (d.order() == "set pad src ctl motion plate" && d.model.cardOrder.joinIntoString (" ") == d.order(), "SETTINGS to the top, and the app remembers it");
+    d.check (d.order() == "pad src ctl motion plate sess set", "and the same drag does not take it again");
+    d.drag (6, 10);
+    d.check (d.order() == "set pad src ctl motion plate sess" && d.model.cardOrder.joinIntoString (" ") == d.order(), "SETTINGS to the top, and the app remembers it");
     d.drag (0, 5000);
-    d.check (d.order() == "set src ctl motion plate pad", "PAD to the end");
+    d.check (d.order() == "set src ctl motion plate sess pad", "PAD to the end");
     d.drag (1, d.stack.getCards()[2]->getBounds().getCentreY() - 2);
-    d.check (d.order() == "set src ctl motion plate pad", "over its own place it stays");
+    d.check (d.order() == "set src ctl motion plate sess pad", "over its own place it stays");
     {
         ClinamenEditor other (d.proc);
         StringArray n;
@@ -263,9 +263,9 @@ void ordering (Desk& d)
         d.check (n.joinIntoString (" ") == d.order(), "a window opened again has the same order");
     }
     d.stack.setOrder ({ "plate", "gone", "pad", "plate" });
-    d.check (d.order() == "plate set pad src ctl motion", "an order from another version: unknown names out, new cards after the one they follow in the app");
+    d.check (d.order() == "plate sess set pad src ctl motion", "an order from another version: unknown names out, new cards after the one they follow in the app");
     d.model.resetToDefault();
-    d.check (d.order() == "pad src ctl motion plate set" && d.model.cardOrder.isEmpty() && d.stack.getOrder().isEmpty(), "reset to default: the order of the app");
+    d.check (d.order() == "pad src ctl motion plate sess set" && d.model.cardOrder.isEmpty() && d.stack.getOrder().isEmpty(), "reset to default: the order of the app");
 }
 
 void controls (Desk& d)
@@ -380,6 +380,54 @@ void controls (Desk& d)
     d.check (inside && d.editor.getPanel().getWidth() == 300, "everything fits in the narrowest panel");
 }
 
+void sessions (Desk& d)
+{
+    auto& m = d.model;
+    auto& card = d.card<SessionsCard>();
+    auto& e = d.editor;
+    m.setPanelShown (true);
+    d.check (! card.isOpen() && card.badge.isVisible() && card.badge.getText() == "None selected", "SESSIONS is closed the first time, and says that none is selected");
+    Desk::click (card.head, { 20, 10 });
+    d.check (card.isOpen() && card.row.isVisible() && card.row.combo.getNumItems() == 4 && ! card.badge.isVisible(), "open, it has the four presets");
+    card.row.combo.setSelectedItemIndex (2, sendNotificationSync);
+    d.check (m.pads.size() == 6 && m.store.selected == "3 Melody.json" && e.getToast().isVisible(), "one that is chosen in the menu is opened");
+    m.selectOnly (m.pads.front().id);
+    m.removePads (m.selectedIds());
+    card.row.combo.onReselect();
+    d.check (m.pads.size() == 6, "and chosen again it comes back");
+    Desk::click (card.head, { 20, 10 });
+    d.check (card.badge.isVisible() && card.badge.getText() == "3 Melody", "closed, it says its name");
+
+    // dropped on the window, with the mouse on a pad
+    const auto folder = File::createTempFile ("clinamen-drop");
+    folder.createDirectory();
+    const auto mine = folder.getChildFile ("mine.json"), other = folder.getChildFile ("other.JSON"), strange = folder.getChildFile ("strange.json");
+    m.setParam ("speed", 2);
+    m.removePads ({ m.pads.front().id });
+    mine.replaceWithText (JSON::toString (m.toSessionJson()));
+    other.replaceWithText (JSON::toString (m.toSessionJson()));
+    strange.replaceWithText ("[1, 2]");
+    const StringArray names { strange.getFullPathName(), mine.getFullPathName(), other.getFullPathName() };
+    m.selectSession (0);
+    auto& f = e.getField();
+    const auto at = e.getLocalPoint (&f, f.squareOf (m.pads.front())).roundToInt();
+    d.check (e.isInterestedInFileDrag (names) && ! e.isInterestedInFileDrag ({ "/a/notes.txt" }), "sessions can be dropped on the window");
+    f.mouseDown (Desk::event (f, f.squareOf (m.pads.front()).roundToInt(), f.squareOf (m.pads.front()).roundToInt()));        // and a pad in the hand
+    e.fileDragMove (names, at.x, at.y);
+    e.filesDropped (names, at.x, at.y);
+    d.check (m.pads.size() == 5 && m.store.selected == "mine.json" && m.store.sessions.size() == 6 && std::abs (m.param ("speed") - 2) < 1e-4f && ! f.isDragging(), "the first one is opened, all of them join the list, and the hand lets go");
+    d.check (e.getToast().isVisible() && m.store.messageIsError == false && card.badge.getText() == "mine", "the card shows it");
+    const String library = m.library.front()->name;
+    d.check (m.sessionSound() == library, "a new file is called after the first sample");
+    m.selectOnly (m.pads.front().id);
+    d.check (m.sessionSound() == sourceName (m.pads.front().src) && m.store.suggestedFileName (m.sessionSound()).startsWith ("clinamen-" + m.sessionSound().toLowerCase() + "-2"), "or after the sound of the selected pad: " + m.store.suggestedFileName (m.sessionSound()));
+    folder.deleteRecursively();
+    card.row.onRemove (m.store.selectedIndex());
+    d.check (m.store.sessions.size() == 5 && m.store.selected.isEmpty() && card.badge.getText() == "None selected" && m.pads.size() == 5, "x takes it off the list, and the pads stay");
+    card.row.onNew();
+    d.check (m.pads.size() == 8 && m.primary() == nullptr, "new session");
+}
+
 void window (Desk& d)
 {
     auto& e = d.editor;
@@ -431,6 +479,13 @@ static void pictures (const Check& check, const File& folder)
         PNGImageFormat().writeImageToStream (panel.createComponentSnapshot (panel.getLocalBounds()), os);
     };
     save ("all");
+    m.setCardOpen ("sess", true);
+    m.selectSession (1);
+    save ("sessions");
+    m.newSession();
+    m.setCardOpen ("sess", false);
+    for (size_t k = 0; k < m.pads.size(); ++k) m.setPadSample ({ m.pads[k].id }, m.library[k % m.library.size()]->id);
+    m.setSource (Source::Lines);
     const int id = m.pads[2].id;
     m.selectOnly (id);
     for (int i = 0; i < NUM_SOURCES; ++i)
@@ -478,6 +533,7 @@ void panelTests (const Check& check, const File& shots)
         folding (d);
         ordering (d);
         controls (d);
+        sessions (d);
         window (d);
     }
     Rig r (check);

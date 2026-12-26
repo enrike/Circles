@@ -532,6 +532,37 @@ static constexpr const char* GRID_TOASTS[] = { "Pitch grid off: the pitch glides
                                                "Every pad plays in the scale (root = each sample's own pitch).",
                                                "Every pad plays on the harmonic series of the lowest pitch of the range." };
 
+SessionsCard::SessionsCard (Model& m) : ModelCard (m, "sess", "Sessions")
+{
+    row.setNewSessionTooltip ("Start from scratch: eight pads with Lines together in the middle and default settings (keeps the samples)");
+    row.onSelect = [this] (int i)
+    {
+        chosen = -2;                                           // the menu has changed by itself: it is filled again, also when nothing could be opened
+        const auto text = model.selectSession (i);
+        model.notifyToast (text, model.store.messageIsError);
+    };
+    row.onRemove = [this] (int i) { model.notifyToast (model.store.remove (i)); model.notifySessions(); };
+    row.onSave = [this] { if (onSave) onSave(); };
+    row.onImport = [this] { if (onImport) onImport(); };
+    row.onNew = [this] { model.newSession(); };
+    add ({ &row });
+    sync();
+}
+
+void SessionsCard::sync()
+{
+    const auto names = model.store.displayNames();
+    const int now = model.store.selectedIndex();
+    if (names == listed && now == chosen) return;
+    listed = names;
+    chosen = now;
+    row.setSessions (names, now);
+    setBadge (now >= 0 ? names[now] : names.isEmpty() ? "No sessions" : "None selected", Badge::Tone::neutral, "The session that is open", true);
+}
+
+void SessionsCard::rows (CardRows& r) { r.put (row, r.row (ixi::SessionRow::idealHeight)); }
+
+// ---------------------------------------------------------------- SETTINGS
 SettingsCard::SettingsCard (Model& m) : ModelCard (m, "set", "Settings")
 {
     rangeName.setText ("Pitch Range");
