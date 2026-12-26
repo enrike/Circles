@@ -204,7 +204,7 @@ struct Runner : private Timer
                 editor->keyPressed (KeyPress (KeyPress::escapeKey));
                 check (editor->hasKeyboardFocus (true), "after Esc the editor still has the keyboard");
 
-                for (int w : { ClinamenEditor::MIN_W, 1000, 1280 })
+                for (int w : { ClinamenEditor::MIN_W - 20, ClinamenEditor::MIN_W, 1000, 1280 })     // 20 less: the text is wider on macOS and Windows (guide §10)
                 {
                     editor->setSize (w, 600);
                     bool inside = true;

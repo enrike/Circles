@@ -3,7 +3,7 @@
 Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `docs/DECISIONS.md` (the why of everything), then this.
 The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it to others: keep them up to date. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
 
-Guide: 6ab1131 (the guide commit this app is up to date with).
+Guide: 3d638a0 (the guide commit this app is up to date with).
 
 ## The port to JUCE (26 Dec 2026; go on from here)
 Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-prompt.md`; the plan, what was decided and where each file comes from, the last section of `docs/DECISIONS.md`.

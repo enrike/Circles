@@ -25,7 +25,8 @@ struct Told : Model::Listener
 
 struct App
 {
-    ClinamenProcessor proc;
+    std::unique_ptr<ClinamenProcessor> made = std::make_unique<ClinamenProcessor>();      // not on the stack: 150 KB each, and Windows gives 1 MB
+    ClinamenProcessor& proc = *made;
     Model& model = proc.model;
     Told told { model };
     App() { proc.prepareToPlay (48000, 512); }

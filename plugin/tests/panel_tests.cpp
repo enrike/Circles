@@ -42,7 +42,8 @@ struct Rig : Model::Listener
     void host (const char* id, float value) { auto* p = proc.apvts.getParameter (id); p->setValueNotifyingHost (p->convertTo0to1 (value)); }
 
     const Check& check;
-    ClinamenProcessor proc;
+    std::unique_ptr<ClinamenProcessor> made = std::make_unique<ClinamenProcessor>();      // not on the stack: 150 KB each, and Windows gives 1 MB
+    ClinamenProcessor& proc = *made;
     Model& model = proc.model;
     String last;
     int settings = 0;
@@ -195,7 +196,8 @@ struct Desk
 {
     explicit Desk (const Check& c) : check (c) { editor.setSize (1280, 990); }
     const Check& check;
-    ClinamenProcessor proc;
+    std::unique_ptr<ClinamenProcessor> made = std::make_unique<ClinamenProcessor>();      // not on the stack: 150 KB each, and Windows gives 1 MB
+    ClinamenProcessor& proc = *made;
     ClinamenEditor editor { proc };
     Model& model = proc.model;
     CardStack& stack = editor.getPanel().stack;

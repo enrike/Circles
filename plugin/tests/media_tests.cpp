@@ -30,7 +30,8 @@ struct Bench : Model::Listener
         const auto shot = f.createComponentSnapshot (f.getLocalBounds(), true, 1.0f);
         return shot.getPixelAt (roundToInt (x * (float) f.getWidth()), roundToInt (y * (float) f.getHeight()));
     }
-    ClinamenProcessor proc;
+    std::unique_ptr<ClinamenProcessor> made = std::make_unique<ClinamenProcessor>();      // not on the stack: 150 KB each, and Windows gives 1 MB
+    ClinamenProcessor& proc = *made;
     ClinamenEditor editor { proc };
     Model& model = proc.model;
     String last;
@@ -388,7 +389,7 @@ bool samplingStep (const Check& check, Media& t, int step)
                 check (b.recSource() == RecSource::Input12 && std::abs (b.recGainDb() + 3.5f) < 1e-4f && std::abs (b.recorder.gainDb[(int) RecSource::Output].load() - 12.4f) < 1e-4f
                        && std::abs (b.recorder.startAtDb.load() + 21) < 1e-4f && b.recIntoSelected, "its settings are in the plugin's state");
             }
-            check (! JSON::toString (m.toSessionJson()).contains ("recGain"), "and not in the sessions");
+            check (! JSON::toString (m.toSessionJson()).contains ("\"recGain"), "and not in the sessions");
             m.setRecStartAtDb (REC_START_OFF);
             m.recorder.captureInput (AudioBuffer<float> (2, 512), 0, 512);
             press ('r');

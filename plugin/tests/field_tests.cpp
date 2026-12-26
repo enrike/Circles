@@ -23,7 +23,8 @@ struct Toasts : Model::Listener
 struct Bench
 {
     const Check& check;
-    ClinamenProcessor proc;
+    std::unique_ptr<ClinamenProcessor> made = std::make_unique<ClinamenProcessor>();      // not on the stack: 150 KB each, and Windows gives 1 MB
+    ClinamenProcessor& proc = *made;
     ClinamenEditor editor { proc };
     Model& model = proc.model;
     FieldComponent& field = editor.getField();
@@ -468,7 +469,8 @@ void frameTime (Bench& b)
 /** Every shape, with its control from one end to the other, and every state: to look at it, and to compare it with the web's. */
 void sheet (const File& folder)
 {
-    ClinamenProcessor proc;
+    std::unique_ptr<ClinamenProcessor> made = std::make_unique<ClinamenProcessor>();      // not on the stack: 150 KB each, and Windows gives 1 MB
+    ClinamenProcessor& proc = *made;
     auto& m = proc.model;
     m.playing = false;
     m.sand = false;
