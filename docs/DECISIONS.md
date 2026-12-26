@@ -1,4 +1,6 @@
-# Circles — decisions
+# Clinamen — decisions
+
+Called Circles until 26 Dec 2026 (last section): the older sections say Circles.
 
 Web prototype (`web/index.html`), the reference for the JUCE app. Where things stand and what is pending: `docs/STATUS.md`. Branch `pads` (v0.2.0) holds the
 pads version described first; branch `granular-prototype` (v0.1.0) holds the granular one, kept below.
@@ -63,7 +65,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - PAD CONTROL (owner, Dec 2026): New Pad | Clone, which make pads; Reset Positions | Kill and Scramble (Pads, Circles, Both), which act on what the card's
   badge says: PAD #1, 3 PADS or, with none selected, ALL PADS in amber. Locked pads stay in place. Clone needs selected pads (cloning all made no sense).
   Kill on all because none is selected asks "Sure?" (3 s; clicks less than 0.6 s apart do not count, so killing pads one after another never ends in all of
-  them). Del only removes selected pads. No Stop All here: pads do not stop one by one, and Stop in the top bar and Esc do it.
+  them). Del only removes selected pads. No Stop All here: pads do not stop one by one, and Stop in the top bar does it.
 - Scramble is three buttons (owner, Dec 2026): Pads (squares), Circles, Both (each to its own place; not "All", which reads as every pad). Words as Slicer's SCRAMBLE section, whose
   buttons say only what they move; Lauki has one button, first called "Randomise Loc". Scrambling the squares no longer turns a bouncing circle.
 - Scramble always draws from the whole field, also with pads selected (owner, Dec 2026). Lauki keeps a selection inside the area it
@@ -97,7 +99,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - Region (Start / End) as `templates/ui/RegionEditor.h`: a click outside the band moves the nearest edge, a
   double-click anywhere resets, In / Dur / Out. Kept from before: the pad's red playhead over the waveform.
 - Right-click menu at mouse up, with the common items and words (mute, reverse sound, import sound…, sound ▸, copy
-  sound to ▸), then lock position, clone pad, delete pad, then stop all sounds and freeze circles. Adaptations: the
+  sound to ▸), then lock position, clone pad, delete pad, then stop / play and freeze circles (copy all to ▸ since 26 Dec 2026, last section). Adaptations: the
   header also shows the pitch and pan (as Lauki); there is no "pause all", the transport is Play / Stop and
   freeze circles stops the motion only. PAD CONTROL keeps Lauki's words (Clone, Kill).
 - Right-button drag from pad to pad copies the sound (sample, region, reverse; also a missing sample's name). The
@@ -109,8 +111,8 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 
 ## Full screen (Dec 2026, asked by the owner to try it; if it stays, it goes to the guide for every app)
 - Hides the top bar and the panel; only the field is left. Mouse, menus, keys and toasts go on; the guides keep their own key (G).
-- Button in the top bar, after Hide Panel; keys V (used by none of Lauki, Slicer, SpinDrum, GrainBox, StockSynth) and F11 (macOS keeps it for itself). Under 880 px the bar has no room and hides the button.
-- Esc closes a menu or Help first, then leaves full screen, and only the next one stops the sound: leaving must not cut a performance. The
+- Button in the top bar, after Hide Panel; keys V (used by none of Lauki, Slicer, SpinDrum, GrainBox, StockSynth) and F11 (macOS keeps it for itself). Under 810 px (880 until the buttons were icons) the bar has no room and hides the button.
+- Esc closes a menu or Help first, then leaves full screen; it never stops the sound (last section). The
   browser leaves on Esc by itself, whatever is open. A toast says how to leave on entering; a button shows with the pointer near the top.
 - Not saved: the app always opens with its controls. If the browser refuses, the field fills the window (as a plugin would do).
 - The field's proportions change, so distances between circles, and with them their volume, may change a little, as with Hide Panel.
@@ -250,7 +252,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 The first three were accepted by the owner on 24 Dec 2026.
 - Redraw at 60 fps all the time (guide: 15 fps, 60 while dragging): frame time is for the C++ version.
   The engine does not depend on the frame rate.
-- Space = wrap / bounce (the original's key), not play/stop. Esc stops.
+- Space = wrap / bounce (the original's key), not play/stop. Only the Stop button (and "stop" in the right-click menu) stops; Esc did until 26 Dec 2026.
 - No MIDI in the prototype: it is for the JUCE version.
 - The ixi logo is embedded in the page as base64 (from ixi-juce-guide `templates/Resources/ixi_logo.png`).
 - Browser limits: sessions keep only the sample *name*; samples loaded by the user are not kept
@@ -485,3 +487,57 @@ The owner: why do some controls change the shape of a pad and others not, and wh
   has dots; Spectral is frequencies and has lines: each like its icon. Its pulse, rows that leave above and below, is thinner, moves, and never leaves by the sides, so the two are not confused, not even in a green pad (the lines of the sides are green while it sounds, as every border).
 - Klang: only Partials turns the figure of FishTank.
 - To choose a drawing: a sheet with all the cases together, at real size too.
+
+## A designer's icons in the pads (branch `pad-look`, 25 Dec 2026; approved by the owner on 26 Dec 2026)
+From the sheet of a designer friend of the owner: flat solid colour, compact shapes, the number beside the pad, a new palette, and what is drawn inside in white or dark, whichever reads best on the colour.
+- The rule of one control per source stays: Lines Tone, Spectral and Breath Shimmer, Pluck Brightness, Klang Partials; a Sample shows its wave, in four bars.
+- Recalculated on the new outlines: pulses, rings, the dot of Repeat, selection frame, where the handle leaves the pad. The number is on the right, a little lower or higher when the handle goes out that way
+  (on the left it fell on the number of the next pad when they are close together); on the left only at the end of the field.
+- No green border: the pulses tell that a pad sounds, and a still ring of its colour with Pad animation Off.
+- Not as in the sheet: the selection stays a blue frame (guide §3), and the circles keep their icon in the centre and their dashed line.
+- Outline: none, or 1 px as an option (owner): Pad outline in SETTINGS, Off by default; the app remembers it, not the session, as Pad animation.
+- The rules of the old figure of Klang (four different sides, no right angle) are gone: it is an irregular pentagon, another one in each pad, that Partials turns.
+- The pulse of Sample was the weakest one (owner): thin bars on the four sides, as long as the raw level of the file, often low. Now its four bars go out up and down, as thick as inside the pad,
+  as far as the pulses of the others, and the level is taken against the peak of its region. They leave the sides free for the number.
+
+## Cards that can be moved, and all of them fold (owner, 25 Dec 2026; branch `card-order`)
+The owner's idea: the user puts the cards of the panel in the order they like.
+- Dragged by a small bar at the top, in the centre, the same in every card (owner). First it was the whole title line: some cards showed a hand and others, whose title also opens them, a finger,
+  and it began too far inside. The bar can be caught from the gap above the card. A blue line shows where it falls, the panel scrolls at its ends, Esc cancels. The title line does only what it did. A double-click on the bar opens or closes the card too (owner).
+- The app remembers the order, not the sessions. "reset to default" brings the original one back.
+- **For later versions**: each card has a fixed name, and only an order other than the one of the app is saved. A new card goes after the one it follows in the app, a name that no longer exists is left out:
+  no change of the cards can break a saved order.
+- Against the guide as it is now (SAMPLING, SESSIONS, SETTINGS always the last ones): it would become the order they start with. To propose to the guide session when the owner says so.
+- **Every card folds** (owner), not only SAMPLING, SESSIONS and SETTINGS: who orders the panel also wants to close what they do not use, and all the cards look the same. The first time they are as before: SAMPLING and SESSIONS closed, the rest open.
+  Closed, the title line still tells what matters: PAD its number, colour and source; SOUND SOURCE and PAD CONTROL the pads they act on; MOTION the speed, or Frozen; PLATE its Amount, or Off. "reset to default" opens the ones that are open the first time, and closes none.
+
+## Scramble: Vectors (owner, 25 Dec 2026)
+A random direction and speed for each circle, for the selected pads or all of them; locked pads stay, as with the other three. Speeds from 8 to 75 % of the longest handle: over that, the circles only flash by.
+"Both" goes on meaning pads and circles: the places, not the movement.
+
+## Phones (looked at on 25 Dec 2026, emulated; nothing changed)
+A tablet on its side works by touch. A phone does not: the panel takes 300 px, in portrait it leaves 90 for the field, and the button that hides it is off the top bar, which a finger cannot scroll.
+Without the panel the field does fit. The least to do, if it is ever wanted: start without the panel in narrow windows and a short top bar with Play and the panel button.
+
+## The name: Clinamen (owner, 26 Dec 2026)
+The small swerve that, for Lucretius, makes the atoms meet: here the circles travel by themselves and sound when they meet. Not taken: Prise (says little of the app, a common word), Circles (Circle2 is a synth).
+- What is seen says Clinamen, and so do the new sessions (`"app"`), the presets and the names of the files (`clinamen-...json`, `clinamen_...wav`). The circles are still circles.
+- **Sessions that say `"app": "Circles"` open as always** (`ourApp`), in the JUCE app too. The keys of the browser's storage (`circles.pads.*`) and the worklet keep the old word: nobody sees it, and nothing kept is lost.
+- Others with the name, found on the web: *clinamen*, a well-known sound installation by Celeste Boursier-Mougenot (porcelain bowls that drift and ring when they meet), and small programs made after it; a generative
+  audiovisual instrument for the browser, GeoffreyDjof/clinamen on GitHub; several records. No commercial synth or plugin found. No trademark register was looked at: to do before the first public version.
+
+## Esc never stops the sound (owner, 26 Dec 2026; common rule, guide §3)
+Pressed by mistake it would leave a concert in silence. Each press does one thing, the first that applies: cancels a drag (also of a card), closes the menu or Help, leaves full screen, clears the selection; else nothing.
+Held down it counts once. After the browser leaves its full screen by itself, an Esc in the next 400 ms does nothing, so that the same press does not clear the selection too. There are no text boxes here.
+- With Solo on, clearing the selection lets all the pads be heard again, as clicking on the empty field does.
+- No key stops the sound now (Space is wrap / bounce): only Stop in the top bar and "stop" in the right-click menu. No key for it (owner, 26 Dec 2026).
+
+## Panel and Full Screen, only the icon (owner, 26 Dec 2026; common rule, guide §3)
+The last two buttons of the top bar, 32 px wide, with the drawings of `IxiUiKit.h`; the right part of the panel icon is filled while the panel is shown. Tooltips and `aria-label` say what they do; Help says "the panel button" and "the full screen button".
+
+## Copy sound and copy all (owner, 26 Dec 2026; common rule, guide §3)
+- *Copy sound*: the sample, its region, Reverse and Loop crossfade; only from a pad with a sample. Before, it took the synthesis settings and the Detune along.
+- *Copy all*: the source with every setting, the volume, and the direction and speed of the circle. The other pad keeps its place, number, Mute, Lock and selection. On a pad without a sample, the only one of the two.
+- **The circle of the other pad stays where it is**, as its square does (owner, 26 Dec 2026): on the same point both circles would be one, at full volume.
+- Right-button drag: the sound; with Shift, all. A label by the pointer says which, live, and what it says at the release counts. Firefox opens its own menu with Shift + right button: there, press Shift once the drag has started (not tried).
+- "stop all sounds" is now "stop" / "play", the same as the button of the top bar.

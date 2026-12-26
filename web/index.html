@@ -1,11 +1,11 @@
 <!doctype html>
-<!-- Circles — pads prototype (web reference for the JUCE app).
+<!-- Clinamen (Circles until Dec 2026) — pads prototype (web reference for the JUCE app).
      Every box is a looping pad as in Lauki; its circle sets its volume.
      ixi audio · www.ixi-audio.net · SPDX-License-Identifier: GPL-3.0-or-later -->
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Circles</title>
+<title>Clinamen</title>
 <style>
   :root { --bg:#ffffff; --panel:#f5f6f8; --border:#cfd4dc; --border2:#e2e8f0; --sep:#eef0f3;
           --text:#1f242d; --text2:#334155; --muted:#64748b; --faint:#94a3b8; --s50:#f8fafc;
@@ -21,7 +21,7 @@
   #app.full > header, #app.full > aside { display:none }
   #fullExit { position:absolute; right:10px; top:10px; z-index:5; display:none }      /* full screen, the pointer near the top */
   #app.full #fullExit.show { display:block }
-  @media (max-width:879px) { #fullBtnTop { display:none } }      /* no room in the bar: the keys V and F11 stay */
+  @media (max-width:809px) { #fullBtnTop { display:none } }      /* no room in the bar: the keys V and F11 stay */
   header { grid-column:1/3; display:flex; align-items:center; gap:10px; padding:0 10px;
            border-bottom:1px solid var(--border); white-space:nowrap; overflow:hidden }
   header .name { font-size:14px; font-weight:bold }
@@ -56,12 +56,13 @@
   @keyframes blink { to { opacity:.25 } }
   .btn.icon { display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:3px 4px; flex:none }
   .btn.icon svg { width:12px; height:12px; flex:none }
+  .btn.icon.only { width:32px; padding:0 } .btn.icon.only svg { width:16px; height:16px }
   .btn.small { font-size:10px; height:20px; padding:1px 6px }
   #field { position:relative; overflow:hidden; min-width:0; min-height:0 }
   #field canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; user-select:none }
   /* side panel: the measures every ixi app uses (6 px between cards, 8 px card padding, 24 px buttons) and one
      5 px gap between the widgets of a card; .stack = a common block with its own inner spacing */
-  aside { background:var(--panel); border-left:1px solid var(--border); overflow-y:auto; padding:6px 8px; min-width:0 }
+  aside { background:var(--panel); border-left:1px solid var(--border); overflow-y:auto; padding:6px 8px; min-width:0; position:relative }
   #app.nopanel aside { display:none }
   .card { background:#fff; border:1px solid var(--border); border-radius:4px; padding:7px 9px; margin-bottom:6px }
   .card, .needpad { display:flex; flex-direction:column; gap:5px }
@@ -72,10 +73,17 @@
   .head { display:flex; align-items:center; gap:6px; height:14px }
   /* a card that folds: its title line stays */
   .foldhead { cursor:pointer }
+  .card { position:relative }
+  .grip { position:absolute; left:50%; top:-6px; width:72px; height:16px; margin-left:-36px; cursor:grab; touch-action:none; z-index:1 }      /* moves the card: the bar, and room around it to catch it, from the gap above */
+  .grip::after { content:''; position:absolute; left:24px; top:9px; width:24px; height:3px; border-radius:1.5px; background:var(--s300) }
+  .grip:hover::after, .moved .grip::after { background:var(--muted) }
+  aside.moving, aside.moving * { cursor:grabbing !important }
+  .card.moved { opacity:.45 }
+  #cardLine { position:absolute; left:8px; right:8px; height:2px; background:var(--blue); border-radius:1px; pointer-events:none; display:none }
   .fold { all:unset; display:flex; align-items:center; gap:5px; cursor:pointer }
-  .fold svg { width:8px; height:8px; fill:currentColor; flex:none }
+  .fold svg { width:8px; height:8px; fill:currentColor; flex:none } .foldhead > .fold { color:var(--muted) }
   .fold[aria-expanded=true] svg { transform:rotate(90deg) }
-  .foldhead:hover .fold { color:var(--text) }
+  .foldhead:hover .fold, .foldhead:hover .ptitle { color:var(--text) }
   .fold:focus-visible { outline:2px solid var(--blue); outline-offset:2px }
   .foldbody { display:flex; flex-direction:column; gap:5px }
   .folds.folded { gap:0 }
@@ -180,39 +188,39 @@
 
 <div id="app">
   <header>
-    <span class="name">Circles</span><span class="ver">v0.2.0</span>
+    <span class="name">Clinamen</span><span class="ver">v0.2.0</span>
     <a href="https://www.ixi-audio.net" target="_blank" rel="noopener" title="www.ixi-audio.net" aria-label="ixi audio website"><img class="logo" alt="ixi audio" width="44" height="28" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAcCAYAAAAa/l2sAAABHElEQVR4nLWYQRKDQAgEgcpffZOvJSeNklFhQE7JZmm6qM1Kqe4ueyx6+JKM1bW0v1oj8I0GMXlMjZCj7n5eXAFz0ev1X959p59q4Jw/vlEgtP+ue2wNwDf4YyWepDsNAXy73slD4We2ISH3w1MAdDtzsdMd2RAzHd4CiTF/sJvICyeBJ8FhWZFqhyvSL8iKMEeiWGCaxZ3hCWmSURM+Ps060pUnZIh6h7vSDVkR9kiw0k1ZEf4Mj80G1WBuidHZoJpevYfHZ4OqNHuGqbQJBnNLUIWmWNV7OLdvUW72SEROmJ0NXpCeHS+R4OTsIZPC8aEw9RgP+YYWO8CT6IR0YNvrs0GHD9i6v/lhX6QgMVyc5x/YhhY7wNaeRN4XsTufLvR8eJsAAAAASUVORK5CYII="></a>
     <span class="spacer"></span>
-    <button class="btn icon play" id="play" style="width:78px" title="Play / Stop (Esc stops)"></button>
+    <button class="btn icon play" id="play" style="width:78px" title="Play / Stop"></button>
     <div class="master">
       <span class="badge" id="engine" title="Audio engine">off</span>
       <canvas id="meter" title="Output level, dBFS (click to reset the peaks)"></canvas>
       <span style="font-size:11px;color:var(--muted)">Vol</span>
       <input type="range" id="vol" min="0" max="1" step="any" style="width:70px">
     </div>
-    <button class="btn" id="rec" title="Record the stereo master output (24-bit WAV, circles_YYYY_MM_DD_HH_MM_SS.wav in the browser's downloads)">Rec WAV</button>
+    <button class="btn" id="rec" title="Record the stereo master output (24-bit WAV, clinamen_YYYY_MM_DD_HH_MM_SS.wav in the browser's downloads)">Rec WAV</button>
     <button class="btn" id="helpBtn" title="Help (H)">Help</button>
-    <button class="btn icon" id="panelBtn" style="width:104px"></button>
-    <button class="btn" id="fullBtnTop" title="Only the field, without the top bar and the panel (V or F11). Esc comes back">Full Screen</button>
+    <button class="btn icon only" id="panelBtn"></button>
+    <button class="btn icon only" id="fullBtnTop" aria-label="Full Screen" title="Full screen: only the field, without the top bar and the panel (V or F11). Esc comes back"></button>
   </header>
   <div id="field">
-    <canvas id="canvas" aria-label="Circles field. Every square is a looping pad; its circle sets its volume."></canvas>
+    <canvas id="canvas" aria-label="Clinamen field. Every square is a looping pad; its circle sets its volume."></canvas>
     <div id="menu"></div>
     <div id="toast"></div>
     <button class="btn" id="fullExit" title="Back to the top bar and the panel (Esc, V or F11)">Exit Full Screen</button>
     <div id="dropLabel"></div>
-    <div id="drop">Drop audio files, Circles sessions or a background image</div>
+    <div id="drop">Drop audio files, Clinamen sessions or a background image</div>
   </div>
   <aside id="panel">
     <!-- ======================== PAD (as Lauki's) ======================== -->
-    <div class="card" id="padCard">
-      <div class="head" style="gap:4px">
-        <span id="padCols" title="Colour of the selected pads on the field"></span>
-        <span class="ptitle" id="padTitle">PAD #-</span>
+    <div class="card folds" id="padCard" data-fold="pad" data-card="pad">
+      <div class="head foldhead" style="gap:4px" title="Click to open or close this card">
+        <button class="fold" aria-controls="padBody"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 .8 6 4 2 7.2z"/></svg><span id="padCols" title="Colour of the selected pads on the field"></span>
+        <span class="ptitle" id="padTitle">PAD #-</span></button>
         <span id="padTags" style="display:flex;gap:4px"></span><span class="spacer"></span>
         <span class="badge" id="padSource" style="flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis"></span>
       </div>
-      <div class="needpad">
+      <div class="needpad foldbody" id="padBody">
         <div class="row"><label>Vol.</label>
           <input type="range" id="padVol" min="-60" max="6" step="any" title="Pad volume, -60 to +6 dB (double-click: -1.4 dB). Its circle scales it. With more than one pad: the loudest one, and the others keep their difference with it.">
           <span class="val" id="padVolVal"></span></div>
@@ -225,8 +233,9 @@
       </div>
     </div>
     <!-- ======================== SOUND SOURCE (SonicPen's, per pad) ======================== -->
-    <div class="card" id="srcCard">
-      <div class="head"><h3>SOUND SOURCE</h3><span class="spacer"></span><span class="badge" id="srcFor" title="The pads this card changes: the selected ones, or all of them when none is selected"></span></div>
+    <div class="card folds" id="srcCard" data-fold="src" data-card="src">
+      <div class="head foldhead" title="Click to open or close this card"><h3><button class="fold" aria-controls="srcBody"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 .8 6 4 2 7.2z"/></svg>SOUND SOURCE</button></h3><span class="spacer"></span><span class="badge" id="srcFor" title="The pads this card changes: the selected ones, or all of them when none is selected"></span></div>
+      <div class="foldbody" id="srcBody">
       <div class="seg choice" id="srcSeg" role="group" aria-label="Sound source"></div>
       <!-- a sample's own controls; the ones of synthesis are built in srcRows -->
       <div class="row menus sampleOnly"><label>Sample</label>
@@ -250,10 +259,12 @@
       <div class="row sampleOnly"><label class="wide" title="Play the region backwards. Also in the right-click menu">Reverse</label><div class="seg" id="revSeg" style="--on:#7c3aed"></div></div>
       <div class="row sampleOnly"><label class="wide" title="5 ms equal-power crossfade at the loop point (max 10% of the region)">Loop crossfade</label><div class="seg" id="xfadeSeg" style="--on:var(--dark)"></div></div>
       <div id="srcRows" style="display:contents"></div>
+      </div>
     </div>
     <!-- ======================== PAD CONTROL ======================== -->
-    <div class="card" id="ctlCard">
-      <div class="head"><h3>PAD CONTROL</h3><span class="spacer"></span><span class="badge" id="ctlFor" title="The pads that Kill, Reset Positions and Scramble act on: the selected ones, or all of them when none is selected. Clone needs selected pads"></span></div>
+    <div class="card folds" id="ctlCard" data-fold="ctl" data-card="ctl">
+      <div class="head foldhead" title="Click to open or close this card"><h3><button class="fold" aria-controls="ctlBody"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 .8 6 4 2 7.2z"/></svg>PAD CONTROL</button></h3><span class="spacer"></span><span class="badge" id="ctlFor" title="The pads that Kill, Reset Positions and Scramble act on: the selected ones, or all of them when none is selected. Clone needs selected pads"></span></div>
+      <div class="foldbody" id="ctlBody">
       <div class="grid2">
         <button class="btn dark" id="newBtn" title="Add a pad near the centre, its circle still, with the last sound source or sample chosen">New Pad</button>
         <button class="btn" id="cloneBtn" title="Copy the selected pads next to them. Also in the right-click menu">Clone</button>
@@ -264,30 +275,36 @@
       <div class="row btns"><label style="width:50px">Scramble</label>
         <button class="btn" id="scrPads" style="flex:1;padding:0" title="Random places all over the field for the squares: where the sound goes into the plate. The circles stay. Acts on the selected pads, or on all of them; locked pads stay">Pads</button>
         <button class="btn" id="scrCircles" style="flex:1;padding:0" title="Random places all over the field for the circles: pitch, pan and volume. The squares stay. Acts on the selected pads, or on all of them; locked pads stay">Circles</button>
-        <button class="btn" id="scrBoth" style="flex:1;padding:0" title="Squares and circles, each to its own random place. Acts on the selected pads, or on all of them; locked pads stay">Both</button></div>
+        <button class="btn" id="scrBoth" style="flex:1;padding:0" title="Squares and circles, each to its own random place. Acts on the selected pads, or on all of them; locked pads stay">Both</button>
+        <button class="btn" id="scrVectors" style="flex:1;padding:0" title="A random direction and speed for every circle: it turns and stretches the handles. Nothing else moves. Acts on the selected pads, or on all of them; locked pads stay">Vectors</button></div>
+      </div>
     </div>
     <!-- ======================== MOTION ======================== -->
-    <div class="card">
-      <h3>MOTION</h3>
+    <div class="card folds" data-fold="motion" data-card="motion">
+      <div class="head foldhead" title="Click to open or close this card"><h3><button class="fold" aria-controls="motionBody"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 .8 6 4 2 7.2z"/></svg>MOTION</button></h3><span class="spacer"></span><span class="badge foldtag" id="motionTag"></span></div>
+      <div class="foldbody" id="motionBody">
       <div id="motionSliders" style="display:contents"></div>
       <div class="row"><label class="wide">Edges (Space)</label><div class="seg" id="edgeSeg"></div></div>
       <div class="row"><label class="wide">Freeze (F)</label><div class="seg" id="freezeSeg" style="--on:var(--blue)"></div></div>
+      </div>
     </div>
     <!-- ======================== PLATE ======================== -->
-    <div class="card">
-      <h3>PLATE</h3>
+    <div class="card folds" data-fold="plate" data-card="plate">
+      <div class="head foldhead" title="Click to open or close this card"><h3><button class="fold" aria-controls="plateBody"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 .8 6 4 2 7.2z"/></svg>PLATE</button></h3><span class="spacer"></span><span class="badge foldtag" id="plateTag"></span></div>
+      <div class="foldbody" id="plateBody">
       <div id="plateSliders" style="display:contents"></div>
       <div class="row"><label class="wide" title="The sand on the field, that gathers where the plate stands still. It changes nothing in the sound">Sand</label><div class="seg" id="sandSeg" style="--on:var(--dark)"></div></div>
+      </div>
     </div>
     <!-- ======================== SAMPLING (as Lauki's) ======================== -->
-    <div class="card folds" id="smpCard" data-fold="smp">
+    <div class="card folds" id="smpCard" data-fold="smp" data-card="smp">
       <div class="head foldhead" style="gap:8px" title="Click to open or close this card. R samples in both cases"><h3><button class="fold" aria-controls="smpBody"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 .8 6 4 2 7.2z"/></svg>SAMPLING</button></h3>
         <div style="flex:1"><canvas id="recMeter" title="Level of the source (amber mark = Start at)"></canvas></div>
         <span class="badge" id="recBadge">READY</span></div>
       <div class="foldbody" id="smpBody">
       <div class="row menus"><label style="width:52px">Source</label><select id="recSource"></select></div>
       <div class="row"><label style="width:52px">Gain</label>
-        <input type="range" id="recGain" min="-24" max="24" step="any" title="Level of what is recorded, one setting per source (double-click: default). Circles output is recorded at +12 dB, because a pad plays its sample about 12 dB lower: so it comes back as loud as it was">
+        <input type="range" id="recGain" min="-24" max="24" step="any" title="Level of what is recorded, one setting per source (double-click: default). Clinamen output is recorded at +12 dB, because a pad plays its sample about 12 dB lower: so it comes back as loud as it was">
         <span class="val" id="recGainVal"></span></div>
       <div class="row"><label style="width:52px">Start at</label>
         <input type="range" id="recThr" min="-61" max="0" step="any" title="Wait until the source reaches this level (all the way left: off, record at once)">
@@ -298,7 +315,7 @@
       </div>
     </div>
     <!-- ======================== SESSIONS ======================== -->
-    <div class="card folds" data-fold="sess">
+    <div class="card folds" data-fold="sess" data-card="sess">
       <div class="head foldhead" title="Click to open or close this card"><h3><button class="fold" aria-controls="sessBody"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 .8 6 4 2 7.2z"/></svg>SESSIONS</button></h3><span class="spacer"></span><span class="badge foldtag" id="sessTag"></span></div>
       <div class="foldbody" id="sessBody">
       <div class="stack">
@@ -310,7 +327,7 @@
         <button class="btn dark small" id="sessSave" style="width:40px;height:22px"
                 title="Save the session (settings, pads and the names of their samples) to a JSON file">Save</button>
         <button class="btn small" id="sessImport" style="width:50px;height:22px"
-                title="Import Circles JSON session(s): select one or several files">Import</button>
+                title="Import Clinamen JSON session(s): select one or several files">Import</button>
       </div>
       <div class="row" style="margin-top:4px">
         <button class="btn small" id="sessNew" style="width:84px"
@@ -320,7 +337,7 @@
       </div>
     </div>
     <!-- ======================== SETTINGS ======================== -->
-    <div class="card folds" data-fold="set">
+    <div class="card folds" data-fold="set" data-card="set">
       <div class="head foldhead" title="Click to open or close this card"><h3><button class="fold" aria-controls="setBody"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M2 .8 6 4 2 7.2z"/></svg>SETTINGS</button></h3><span class="spacer"></span><span class="badge info foldtag" id="setTag" title="Grid"></span></div>
       <div class="foldbody" id="setBody">
       <div class="stack">
@@ -351,10 +368,11 @@
       <div class="row imgOnly"><label class="wide" title="Stretch: every pad stays on the same point of the image when the window changes. Crop: the image keeps its proportions and fills the field">Fit</label><div class="seg" id="imgFit"></div></div>
       <div class="sep"></div>
       <div class="row"><label class="wide" title="Playhead and pulses of the pads, and the ring of a circle that changes note. Turn off to save CPU on slow computers">Pad animation</label><div class="seg" id="animSeg" style="--on:var(--dark)"></div></div>
+      <div class="row"><label class="wide" title="A thin dark line around the pads. It changes nothing in the sound">Pad outline</label><div class="seg" id="outlineSeg" style="--on:var(--dark)"></div></div>
       <div class="sep"></div>
       <div class="row" style="justify-content:flex-end">
         <button class="btn danger small" id="sessReset" style="width:104px"
-                title="Back to the default settings and pad layout (keeps the samples, the pad sounds and the session list)">reset to default</button>
+                title="Back to the default settings and pad layout and the cards as they were (keeps the samples, the pad sounds and the session list)">reset to default</button>
       </div>
       </div>
     </div>
@@ -362,7 +380,7 @@
 </div>
 
 <div id="help"><div class="box">
-  <h2>Circles</h2>
+  <h2>Clinamen</h2>
   <h4>THE IDEA</h4>
   <p>Every square is a <b>pad</b> that holds a sound: synthesis, as in SonicPen, or a looping sample, as in Lauki. Each pad has a
      <b>circle</b> that travels on its own, as in the original Circles. The circle says <b>what sounds</b>:</p>
@@ -394,23 +412,25 @@
     <li>The PAD card changes the selected pads; with none selected, all of them: as in SOUND SOURCE, its label lights up in amber: ALL PADS. With more than
         one pad, Vol. shows the loudest and moves them all together, keeping the differences (double-click: all to −1.4 dB), and a switch with neither
         side lit means that some are on and some off.</li>
-    <li>The icon on the square and in the centre of its circle is its sound source (on the square, a Sample shows its wave, and Klang only its figure); the colour tells which circle belongs to which square.
+    <li>The icon on the square and in the centre of its circle is its sound source (on the square, a Sample shows its own wave); the colour tells which circle belongs to which square.
         The PAD card shows the colour of the selected pad, or of the two or three selected.
-        A selected pad has a blue frame around its square and a blue ring around the centre of its circle.</li>
-    <li>The shape of a pad tells its sound. <b>Sample</b>: a square with the wave of its region (a small arrow: Reverse). <b>Lines</b>: a wave above and below, deeper with Tone.
-        <b>Spectral</b>: lines out of its sides, more uneven with Shimmer. <b>Breath</b>: dots, more scattered with Shimmer. <b>Pluck</b>: a pick, sharper with
-        Brightness. <b>Klang</b>: the irregular four-sided figure of FishTank, a different one for each pad; Partials turns it. The other controls do not change the shape. In Pluck and Klang a dot goes round the pad while it is being struck, once per blow of Repeat, and is at the top when it strikes: pads with Sync and the same BPM turn together.</li>
-    <li>A sounding pad has a green border and pulses, bigger and stronger the louder it is: waves (Lines, faster the higher), rows (Spectral),
-        grains (Breath), a ring at every pluck (Pluck), two at every blow (Klang), or bars that follow the level of its Sample, whose red playhead crosses the square once per loop, also while the pad is silent, and from right to left with Reverse.</li>
-    <li>Right-click a pad for its menu: mute, copy its sound to another pad, lock, clone, delete, stop all sounds, freeze the circles; with a
-        Sample, also reverse, import or choose the sound. On a selected pad it acts on the whole selection.</li>
-    <li><b>Copy a sound</b>: drag from one pad to another with the right button (<kbd>Ctrl</kbd>+drag on a Mac). The source and all its
-        settings are copied (of a sample, also its region, Reverse and Loop crossfade), not the volume or the place. On a selected pad, every selected pad gets it. <kbd>Esc</kbd> cancels.</li>
+        Beside the pad are its number and, if it is locked, a padlock; a muted pad is pale and crossed out.
+        A selected pad has a blue frame around it and a blue ring around the centre of its circle.</li>
+    <li>The shape of a pad tells its sound. <b>Sample</b>: a square with the wave of its region in four bars (an arrow beside it: Reverse). <b>Lines</b>: a round shape with a sine, deeper and more uneven with Tone.
+        <b>Spectral</b>: a barrel with three rows, more unequal with Shimmer. <b>Breath</b>: lobes and grains, deeper and more scattered with Shimmer. <b>Pluck</b>: a rhombus, sharper with
+        Brightness. <b>Klang</b>: an irregular pentagon, a different one for each pad; Partials turns it. The other controls do not change the shape. In Pluck and Klang a dot goes round the pad while it is being struck, once per blow of Repeat, and is at the top when it strikes: pads with Sync and the same BPM turn together.</li>
+    <li>A sounding pad has pulses, bigger and stronger the louder it is: waves (Lines, faster the higher), rows (Spectral),
+        grains (Breath), a ring at every pluck (Pluck), two at every blow (Klang), or bars that follow the level of its Sample, whose playhead crosses the square once per loop, also while the pad is silent, and from right to left with Reverse. With Pad animation off, a still ring of its colour tells that it sounds.</li>
+    <li>Right-click a pad for its menu: mute, copy all to another pad, lock, clone, delete, stop or play, freeze the circles; with a
+        Sample, also reverse, import, choose or copy the sound. On a selected pad it acts on the whole selection.</li>
+    <li><b>Copy a pad</b>: drag from one pad to another with the right button (<kbd>Ctrl</kbd>+drag on a Mac). It copies the <b>sound</b>: the sample, its region, Reverse
+        and Loop crossfade; with <kbd>Shift</kbd>, <b>all</b>: also the volume, every setting and the direction and speed of the circle. A pad of synthesis always copies all. A label by the pointer says which.
+        The other pad keeps its place, Mute and Lock. On a selected pad, every selected pad gets it. <kbd>Esc</kbd> cancels.</li>
     <li>PAD CONTROL: New Pad (its circle grows little by little, so it comes in softly) and Clone (the selected pads) make pads, up to 32.
         Reset Positions, Kill and Scramble act on the pads its label says: PAD #1, 3 PADS or, with none selected, ALL PADS. To remove all of them,
-        Kill asks “Sure?” first; <kbd>Del</kbd> only removes selected pads. To stop the sound: Stop, above, or <kbd>Esc</kbd>.</li>
+        Kill asks “Sure?” first; <kbd>Del</kbd> only removes selected pads. To stop the sound: Stop, above.</li>
     <li><b>Scramble</b> sends the selected pads (or all) to random places of the whole field: <b>Pads</b> moves the squares (the answer of the plate),
-        <b>Circles</b> the circles (pitch, pan and volume), <b>Both</b> the two, each to its own place. Locked pads stay.</li>
+        <b>Circles</b> the circles (pitch, pan and volume), <b>Both</b> the two, each to its own place. Locked pads stay. <b>Vectors</b> gives every circle a random direction and speed, and moves nothing else.</li>
   </ul>
   <h4>SOUND SOURCE</h4>
   <ul>
@@ -467,9 +487,9 @@
   <ul>
     <li>Its card opens and closes with a click on its title. Closed, its line still shows the level and the state (READY, WAITING or the time), and
         <kbd>R</kbd> works the same.</li>
-    <li>Records a sound into the library. Source: Input (the browser's microphone / audio input, mono), Circles output, or Input +
-        Circles output (stereo). The input is never heard through Circles.</li>
-    <li><b>Gain</b>: the level of the recording, one setting per source. Circles output starts at +12.4 dB, so that a pad plays the
+    <li>Records a sound into the library. Source: Input (the browser's microphone / audio input, mono), Clinamen output, or Input +
+        Clinamen output (stereo). The input is never heard through Clinamen.</li>
+    <li><b>Gain</b>: the level of the recording, one setting per source. Clinamen output starts at +12.4 dB, so that a pad plays the
         recording about as loud as what you sampled.</li>
     <li><b>Start at</b> (off all the way left) waits until the source reaches that level, keeping ~10 ms before it.
         <b>Sample</b> (<kbd>R</kbd>) starts and stops; recordings stop by themselves after 1 minute and are called rec-001, rec-002…</li>
@@ -478,13 +498,16 @@
   <h4>SESSIONS, SETTINGS, TOP BAR</h4>
   <ul>
     <li>SAMPLING, SESSIONS and SETTINGS open and close with a click on their title, and stay as you leave them. Closed, SESSIONS shows the name of the
-        session and SETTINGS the Grid, unless it is off. <b>reset to default</b>, in SETTINGS, brings back the settings and the layout of the pads.</li>
+        session and SETTINGS the Grid, unless it is off. <b>reset to default</b>, in SETTINGS, brings back the settings, the layout of the pads and the cards of the panel.
+        A click on the title of a card, or a double-click on its bar, opens or closes it; closed, it still tells what matters.
+        Drag a card by the small bar at its top to move it (<kbd>Esc</kbd> cancels): the app remembers the order.</li>
     <li>Sessions save the settings, every pad and the names of their samples as JSON. Missing samples are listed and link by themselves
         when you load a file with that name.</li>
     <li><b>Pitch Range</b> and <b>Grid</b> (Off / Cents / Scale / Harmonic, as in Lauki): the notes a circle
         takes as it moves; Off = it glides. In Scale and Harmonic the solid lines are the notes and the dashed ones the other semitones: a circle takes each note when it touches its line, with a ring, and keeps it until it touches another. <b>Scale</b> has sixteen scales; the notes of <b>Pelog</b> are those of the gamelan, between our semitones.
         <b>Background</b> (its colour), <b>Guides</b> (<kbd>G</kbd>) and
-        <b>Pad animation</b> (pulses, playhead and the ring of a circle that changes note; off saves CPU).</li>
+        <b>Pad animation</b> (pulses, playhead and the ring of a circle that changes note; off saves CPU).
+        <b>Pad outline</b>: a thin dark line around the pads.</li>
     <li><b>Image</b>: a picture of yours behind the field: a score, a graphic score, a map or a photo to play over. PNG, JPG or WebP, from the button or dropped on the window. <b>Amount</b> mixes it with the background
         colour. <b>Stretch</b> fits it to the field, so every pad stays on the same point of the image whatever the window; <b>Crop</b> keeps its proportions.
         <b>×</b> removes it. It changes nothing in the sound. The sessions carry a small copy of it.</li>
@@ -494,14 +517,15 @@
     <li>Meters in dBFS with peak hold (click to reset); <b>Rec WAV</b> records the output to a 24-bit stereo WAV in the
         browser's downloads. The ixi logo opens www.ixi-audio.net.</li>
     <li>Messages come up at the bottom right of the field. A red one says that something could not be done or found.</li>
-    <li><b>Full Screen</b> (<kbd>V</kbd> or <kbd>F11</kbd>) leaves only the field; the mouse, the right-click menu and the keys go on working.
-        <kbd>Esc</kbd> comes back without stopping the sound, as does the button that shows when the pointer is near the top.</li>
+    <li>The panel button, in the top bar, hides or shows the panel. The full screen button (<kbd>V</kbd> or <kbd>F11</kbd>) leaves only the field; the mouse, the right-click menu and the keys go on working.
+        <kbd>Esc</kbd> comes back, as does the button that shows when the pointer is near the top.</li>
+    <li><kbd>Esc</kbd> never stops the sound. Each press does one thing, the first that applies: cancels a drag, closes the menu or this help, leaves full screen, or clears the selection.</li>
   </ul>
   <h4>SHORTCUTS</h4>
   <p><kbd>Space</kbd> wrap / bounce · <kbd>F</kbd> freeze · <kbd>C</kbd>+drag take a circle under a square · <kbd>G</kbd> guides · <kbd>V</kbd> / <kbd>F11</kbd> full screen · <kbd>R</kbd> sampling · <kbd>Del</kbd> kill selected ·
-     <kbd>H</kbd> / <kbd>?</kbd> help · <kbd>Esc</kbd> close help or menu / leave full screen / stop all · right-click pad menu ·
-     right-drag copy a sound</p>
-  <p class="about">Circles · ixi audio · www.ixi-audio.net — free software under the GPL-3.0-or-later.
+     <kbd>H</kbd> / <kbd>?</kbd> help · <kbd>Esc</kbd> cancel a drag / close menu or help / leave full screen / select none · right-click pad menu ·
+     right-drag copy a sound · <kbd>Shift</kbd>+right-drag copy all</p>
+  <p class="about">Clinamen · ixi audio · www.ixi-audio.net — free software under the GPL-3.0-or-later.
      Based on Circles, a Python / Mirra app by ixi software, and on Lauki; synthesis from SonicPen.</p>
 </div></div>
 
@@ -511,10 +535,10 @@
 
 <!-- The presets: the four files of presets/, the same (guide, "Presets") -->
 <script type="application/json" id="presets">
-[{"name":"1 Calm.json","data":{"app":"Circles","schema":2,"mode":"pads","version":"0.2.0","settings":{"speed":0.8,"reach":225,"pitchMin":-12,"pitchMax":12,"grid":"scale","scale":"minpenta","plate":0.35,"plateSize":0.75,"plateRing":0.75},"backgroundColor":"#ffffff","vol":0.8,"bounce":true,"freeze":false,"pads":[{"source":"lines","note":45,"tone":0.1,"glide":0.8,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":0,"hx":0.18,"hy":0.7,"ha":-0.4363,"hm":45,"x":0.4,"y":0.62,"sx":1,"sy":1,"volDb":0,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"lines","note":57,"tone":0.05,"glide":0.85,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":6,"hx":0.78,"hy":0.3,"ha":2.618,"hm":38,"x":0.62,"y":0.42,"sx":1,"sy":1,"volDb":-3,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"breath","note":57,"tone":0.15,"glide":0.35,"bands":"scale","shimmer":0.3,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":0,"hx":0.5,"hy":0.14,"ha":1.1345,"hm":42,"x":0.55,"y":0.28,"sx":1,"sy":1,"volDb":-5,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"spectral","note":45,"tone":0.15,"glide":0.35,"bands":"harm","shimmer":0.15,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":0,"hx":0.32,"hy":0.36,"ha":0.3491,"hm":34,"x":0.34,"y":0.45,"sx":1,"sy":1,"volDb":-4,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":45,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":6,"harmonic":0.3,"decay":0.9,"attack":0.3,"blows":0,"sync":0,"detune":0,"hx":0.66,"hy":0.76,"ha":-1.9199,"hm":60,"x":0.52,"y":0.7,"sx":1,"sy":1,"volDb":0,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":57,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":5,"harmonic":0.6,"decay":0.95,"attack":0.1,"blows":0,"sync":0,"detune":0,"hx":0.86,"hy":0.58,"ha":3.4034,"hm":72,"x":0.7,"y":0.6,"sx":1,"sy":1,"volDb":-2,"reverse":false,"loopXfade":false,"muted":false,"locked":false}]}},
-{"name":"2 Rhythm.json","data":{"app":"Circles","schema":2,"mode":"pads","version":"0.2.0","settings":{"speed":0.5,"reach":460,"pitchMin":-5,"pitchMax":7,"grid":"scale","scale":"minpenta","plate":0.4,"plateSize":0.4,"plateRing":0.25},"backgroundColor":"#ffffff","vol":0.8,"bounce":true,"freeze":false,"pads":[{"source":"pluck","note":33,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.35,"bright":0.4,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":1,"detune":0,"hx":0.3,"hy":0.74,"ha":0.2618,"hm":36,"x":0.44,"y":0.52,"sx":1,"sy":1,"volDb":0,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":33,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":4,"harmonic":0,"decay":0.3,"attack":0,"blows":1,"sync":1,"detune":0,"hx":0.52,"hy":0.86,"ha":-1.3963,"hm":24,"x":0.5,"y":0.6,"sx":1,"sy":1,"volDb":-1.4,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"pluck","note":45,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.3,"bright":0.75,"rate":4,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":1,"detune":0,"hx":0.7,"hy":0.66,"ha":3.4907,"hm":48,"x":0.56,"y":0.45,"sx":1,"sy":1,"volDb":-4,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":81,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":12,"harmonic":0,"decay":0.12,"attack":0,"blows":4,"sync":1,"detune":0,"hx":0.84,"hy":0.26,"ha":2.0944,"hm":42,"x":0.66,"y":0.34,"sx":1,"sy":1,"volDb":-10,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":69,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":6,"harmonic":1,"decay":0.3,"attack":0,"blows":3,"sync":1,"detune":0,"hx":0.62,"hy":0.16,"ha":1.0472,"hm":54,"x":0.48,"y":0.36,"sx":1,"sy":1,"volDb":-7,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"pluck","note":57,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.45,"bright":0.55,"rate":1.5,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":1,"detune":0,"hx":0.16,"hy":0.3,"ha":-0.3491,"hm":50,"x":0.36,"y":0.4,"sx":1,"sy":1,"volDb":-5,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":57,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":9,"harmonic":0,"decay":0.2,"attack":0,"blows":0.5,"sync":1,"detune":0,"hx":0.36,"hy":0.18,"ha":-1.0472,"hm":40,"x":0.4,"y":0.62,"sx":1,"sy":1,"volDb":-6,"reverse":false,"loopXfade":false,"muted":false,"locked":false}]}},
-{"name":"3 Melody.json","data":{"app":"Circles","schema":2,"mode":"pads","version":"0.2.0","settings":{"speed":2.2,"reach":260,"pitchMin":-12,"pitchMax":12,"grid":"scale","scale":"penta","plate":0.3,"plateSize":0.35,"plateRing":0.5},"backgroundColor":"#ffffff","vol":0.8,"bounce":true,"freeze":false,"pads":[{"source":"pluck","note":60,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.5,"bright":0.6,"rate":3,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":1,"detune":0,"hx":0.42,"hy":0.86,"ha":-1.5708,"hm":72,"x":0.44,"y":0.7,"sx":1,"sy":1,"volDb":-1.4,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"pluck","note":60,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.45,"rate":3,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":1,"detune":0,"hx":0.56,"hy":0.12,"ha":1.5708,"hm":54,"x":0.54,"y":0.25,"sx":1,"sy":1,"volDb":-3,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"pluck","note":72,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.4,"bright":0.7,"rate":1.5,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":1,"detune":0,"hx":0.72,"hy":0.8,"ha":-1.5708,"hm":80,"x":0.62,"y":0.6,"sx":1,"sy":1,"volDb":-5,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":60,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":6,"harmonic":1,"decay":0.6,"attack":0,"blows":0.75,"sync":1,"detune":0,"hx":0.24,"hy":0.26,"ha":1.5708,"hm":34,"x":0.36,"y":0.4,"sx":1,"sy":1,"volDb":-4,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"lines","note":48,"tone":0.2,"glide":0.25,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":0,"hx":0.14,"hy":0.62,"ha":-1.5708,"hm":22,"x":0.48,"y":0.5,"sx":1,"sy":1,"volDb":-6,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"lines","note":60,"tone":0.08,"glide":0.3,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":0,"hx":0.88,"hy":0.4,"ha":1.5708,"hm":16,"x":0.68,"y":0.35,"sx":1,"sy":1,"volDb":-9,"reverse":false,"loopXfade":false,"muted":false,"locked":false}]}},
-{"name":"4 Extreme.json","data":{"app":"Circles","schema":2,"mode":"pads","version":"0.2.0","settings":{"speed":2.8,"reach":170,"pitchMin":-30,"pitchMax":30,"grid":"off","scale":"minpenta","plate":0.85,"plateSize":0.85,"plateRing":0.85},"backgroundColor":"#ffffff","vol":0.8,"bounce":false,"freeze":false,"pads":[{"source":"lines","note":24,"tone":0.8944520928405468,"glide":0.28162185534910383,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":63,"hx":0.453,"hy":0.338,"ha":2.5656,"hm":53,"x":0.045,"y":0.86,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"spectral","note":36,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.8941058450816692,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":36,"hx":0.688,"hy":0.191,"ha":5.2011,"hm":46,"x":0.38,"y":0.588,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"breath","note":57,"tone":0.15,"glide":0.35,"bands":"scale","shimmer":0.8852386155562655,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":44,"hx":0.548,"hy":0.482,"ha":5.0091,"hm":26,"x":0.235,"y":0.308,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"pluck","note":24,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.7211289926996125,"bright":0.7056176133945666,"rate":9.17,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":52,"hx":0.398,"hy":0.833,"ha":3.8397,"hm":78,"x":0.522,"y":0.097,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":69,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":12,"harmonic":0.8005254621619943,"decay":0.5020097896466077,"attack":0.1020197660205978,"blows":1.26,"sync":0,"detune":100,"hx":0.895,"hy":0.317,"ha":5.9516,"hm":65,"x":0.167,"y":0.8,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":81,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":12,"harmonic":0.6792116000685895,"decay":0.5565536469484464,"attack":0.34122529287879605,"blows":11.2,"sync":0,"detune":68,"hx":0.792,"hy":0.372,"ha":4.1888,"hm":77,"x":0.874,"y":0.001,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"lines","note":81,"tone":0.8217808148925104,"glide":0.35077949210572035,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":88,"hx":0.434,"hy":0.768,"ha":0.2967,"hm":28,"x":0.508,"y":0.226,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"spectral","note":57,"tone":0.15,"glide":0.35,"bands":"harm","shimmer":0.6393878629614542,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":69,"hx":0.391,"hy":0.476,"ha":1.0996,"hm":57,"x":0.106,"y":0.379,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"breath","note":81,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.8131553904214666,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":65,"hx":0.935,"hy":0.736,"ha":5.4105,"hm":61,"x":0.565,"y":0.37,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"pluck","note":36,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.2305623353601258,"bright":0.9479388991128368,"rate":5.64,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":78,"hx":0.907,"hy":0.56,"ha":0.9948,"hm":78,"x":0.91,"y":0.147,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":81,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":12,"harmonic":0.7574427480611218,"decay":0.43818666429174447,"attack":0.3447238579135034,"blows":1.01,"sync":0,"detune":48,"hx":0.485,"hy":0.508,"ha":5.0091,"hm":73,"x":0.231,"y":0.1,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":24,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":12,"harmonic":0.4929349019624921,"decay":0.7298280985233505,"attack":0.0690582182579945,"blows":6.44,"sync":0,"detune":99,"hx":0.089,"hy":0.549,"ha":1.9897,"hm":60,"x":0.296,"y":0.808,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"lines","note":36,"tone":0.8235215049346544,"glide":0.629667183677511,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":66,"hx":0.293,"hy":0.498,"ha":1.885,"hm":52,"x":0.623,"y":0.459,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"spectral","note":69,"tone":0.15,"glide":0.35,"bands":"scale","shimmer":0.678931677191952,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":70,"hx":0.497,"hy":0.552,"ha":2.3562,"hm":31,"x":0.214,"y":0.773,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"breath","note":57,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.6943014726481873,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":47,"hx":0.871,"hy":0.409,"ha":5.236,"hm":65,"x":0.164,"y":0.838,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"pluck","note":36,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.011127943550761764,"bright":0.9352552216198552,"rate":9.82,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":82,"hx":0.868,"hy":0.665,"ha":3.2289,"hm":49,"x":0.562,"y":0.422,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":24,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":12,"harmonic":0.2484184034394186,"decay":0.31767462441589434,"attack":0.14709289024914282,"blows":11.98,"sync":0,"detune":93,"hx":0.75,"hy":0.488,"ha":5.3058,"hm":79,"x":0.615,"y":0.008,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":69,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":12,"harmonic":0.4650419542868817,"decay":0.8720879897345266,"attack":0.3330534103946078,"blows":0,"sync":0,"detune":36,"hx":0.473,"hy":0.228,"ha":6.2483,"hm":42,"x":0.566,"y":0.604,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false}]}}]
+[{"name":"1 Calm.json","data":{"app":"Clinamen","schema":2,"mode":"pads","version":"0.2.0","settings":{"speed":0.8,"reach":225,"pitchMin":-12,"pitchMax":12,"grid":"scale","scale":"minpenta","plate":0.35,"plateSize":0.75,"plateRing":0.75},"backgroundColor":"#ffffff","vol":0.8,"bounce":true,"freeze":false,"pads":[{"source":"lines","note":45,"tone":0.1,"glide":0.8,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":0,"hx":0.18,"hy":0.7,"ha":-0.4363,"hm":45,"x":0.4,"y":0.62,"sx":1,"sy":1,"volDb":0,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"lines","note":57,"tone":0.05,"glide":0.85,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":6,"hx":0.78,"hy":0.3,"ha":2.618,"hm":38,"x":0.62,"y":0.42,"sx":1,"sy":1,"volDb":-3,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"breath","note":57,"tone":0.15,"glide":0.35,"bands":"scale","shimmer":0.3,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":0,"hx":0.5,"hy":0.14,"ha":1.1345,"hm":42,"x":0.55,"y":0.28,"sx":1,"sy":1,"volDb":-5,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"spectral","note":45,"tone":0.15,"glide":0.35,"bands":"harm","shimmer":0.15,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":0,"hx":0.32,"hy":0.36,"ha":0.3491,"hm":34,"x":0.34,"y":0.45,"sx":1,"sy":1,"volDb":-4,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":45,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":6,"harmonic":0.3,"decay":0.9,"attack":0.3,"blows":0,"sync":0,"detune":0,"hx":0.66,"hy":0.76,"ha":-1.9199,"hm":60,"x":0.52,"y":0.7,"sx":1,"sy":1,"volDb":0,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":57,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":5,"harmonic":0.6,"decay":0.95,"attack":0.1,"blows":0,"sync":0,"detune":0,"hx":0.86,"hy":0.58,"ha":3.4034,"hm":72,"x":0.7,"y":0.6,"sx":1,"sy":1,"volDb":-2,"reverse":false,"loopXfade":false,"muted":false,"locked":false}]}},
+{"name":"2 Rhythm.json","data":{"app":"Clinamen","schema":2,"mode":"pads","version":"0.2.0","settings":{"speed":0.5,"reach":460,"pitchMin":-5,"pitchMax":7,"grid":"scale","scale":"minpenta","plate":0.4,"plateSize":0.4,"plateRing":0.25},"backgroundColor":"#ffffff","vol":0.8,"bounce":true,"freeze":false,"pads":[{"source":"pluck","note":33,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.35,"bright":0.4,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":1,"detune":0,"hx":0.3,"hy":0.74,"ha":0.2618,"hm":36,"x":0.44,"y":0.52,"sx":1,"sy":1,"volDb":0,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":33,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":4,"harmonic":0,"decay":0.3,"attack":0,"blows":1,"sync":1,"detune":0,"hx":0.52,"hy":0.86,"ha":-1.3963,"hm":24,"x":0.5,"y":0.6,"sx":1,"sy":1,"volDb":-1.4,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"pluck","note":45,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.3,"bright":0.75,"rate":4,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":1,"detune":0,"hx":0.7,"hy":0.66,"ha":3.4907,"hm":48,"x":0.56,"y":0.45,"sx":1,"sy":1,"volDb":-4,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":81,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":12,"harmonic":0,"decay":0.12,"attack":0,"blows":4,"sync":1,"detune":0,"hx":0.84,"hy":0.26,"ha":2.0944,"hm":42,"x":0.66,"y":0.34,"sx":1,"sy":1,"volDb":-10,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":69,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":6,"harmonic":1,"decay":0.3,"attack":0,"blows":3,"sync":1,"detune":0,"hx":0.62,"hy":0.16,"ha":1.0472,"hm":54,"x":0.48,"y":0.36,"sx":1,"sy":1,"volDb":-7,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"pluck","note":57,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.45,"bright":0.55,"rate":1.5,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":1,"detune":0,"hx":0.16,"hy":0.3,"ha":-0.3491,"hm":50,"x":0.36,"y":0.4,"sx":1,"sy":1,"volDb":-5,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":57,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":9,"harmonic":0,"decay":0.2,"attack":0,"blows":0.5,"sync":1,"detune":0,"hx":0.36,"hy":0.18,"ha":-1.0472,"hm":40,"x":0.4,"y":0.62,"sx":1,"sy":1,"volDb":-6,"reverse":false,"loopXfade":false,"muted":false,"locked":false}]}},
+{"name":"3 Melody.json","data":{"app":"Clinamen","schema":2,"mode":"pads","version":"0.2.0","settings":{"speed":2.2,"reach":260,"pitchMin":-12,"pitchMax":12,"grid":"scale","scale":"penta","plate":0.3,"plateSize":0.35,"plateRing":0.5},"backgroundColor":"#ffffff","vol":0.8,"bounce":true,"freeze":false,"pads":[{"source":"pluck","note":60,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.5,"bright":0.6,"rate":3,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":1,"detune":0,"hx":0.42,"hy":0.86,"ha":-1.5708,"hm":72,"x":0.44,"y":0.7,"sx":1,"sy":1,"volDb":-1.4,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"pluck","note":60,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.45,"rate":3,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":1,"detune":0,"hx":0.56,"hy":0.12,"ha":1.5708,"hm":54,"x":0.54,"y":0.25,"sx":1,"sy":1,"volDb":-3,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"pluck","note":72,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.4,"bright":0.7,"rate":1.5,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":1,"detune":0,"hx":0.72,"hy":0.8,"ha":-1.5708,"hm":80,"x":0.62,"y":0.6,"sx":1,"sy":1,"volDb":-5,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":60,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":6,"harmonic":1,"decay":0.6,"attack":0,"blows":0.75,"sync":1,"detune":0,"hx":0.24,"hy":0.26,"ha":1.5708,"hm":34,"x":0.36,"y":0.4,"sx":1,"sy":1,"volDb":-4,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"lines","note":48,"tone":0.2,"glide":0.25,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":0,"hx":0.14,"hy":0.62,"ha":-1.5708,"hm":22,"x":0.48,"y":0.5,"sx":1,"sy":1,"volDb":-6,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"lines","note":60,"tone":0.08,"glide":0.3,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":0,"hx":0.88,"hy":0.4,"ha":1.5708,"hm":16,"x":0.68,"y":0.35,"sx":1,"sy":1,"volDb":-9,"reverse":false,"loopXfade":false,"muted":false,"locked":false}]}},
+{"name":"4 Extreme.json","data":{"app":"Clinamen","schema":2,"mode":"pads","version":"0.2.0","settings":{"speed":2.8,"reach":170,"pitchMin":-30,"pitchMax":30,"grid":"off","scale":"minpenta","plate":0.85,"plateSize":0.85,"plateRing":0.85},"backgroundColor":"#ffffff","vol":0.8,"bounce":false,"freeze":false,"pads":[{"source":"lines","note":24,"tone":0.8944520928405468,"glide":0.28162185534910383,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":63,"hx":0.453,"hy":0.338,"ha":2.5656,"hm":53,"x":0.045,"y":0.86,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"spectral","note":36,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.8941058450816692,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":36,"hx":0.688,"hy":0.191,"ha":5.2011,"hm":46,"x":0.38,"y":0.588,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"breath","note":57,"tone":0.15,"glide":0.35,"bands":"scale","shimmer":0.8852386155562655,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":44,"hx":0.548,"hy":0.482,"ha":5.0091,"hm":26,"x":0.235,"y":0.308,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"pluck","note":24,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.7211289926996125,"bright":0.7056176133945666,"rate":9.17,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":52,"hx":0.398,"hy":0.833,"ha":3.8397,"hm":78,"x":0.522,"y":0.097,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":69,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":12,"harmonic":0.8005254621619943,"decay":0.5020097896466077,"attack":0.1020197660205978,"blows":1.26,"sync":0,"detune":100,"hx":0.895,"hy":0.317,"ha":5.9516,"hm":65,"x":0.167,"y":0.8,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":81,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":12,"harmonic":0.6792116000685895,"decay":0.5565536469484464,"attack":0.34122529287879605,"blows":11.2,"sync":0,"detune":68,"hx":0.792,"hy":0.372,"ha":4.1888,"hm":77,"x":0.874,"y":0.001,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"lines","note":81,"tone":0.8217808148925104,"glide":0.35077949210572035,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":88,"hx":0.434,"hy":0.768,"ha":0.2967,"hm":28,"x":0.508,"y":0.226,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"spectral","note":57,"tone":0.15,"glide":0.35,"bands":"harm","shimmer":0.6393878629614542,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":69,"hx":0.391,"hy":0.476,"ha":1.0996,"hm":57,"x":0.106,"y":0.379,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"breath","note":81,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.8131553904214666,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":65,"hx":0.935,"hy":0.736,"ha":5.4105,"hm":61,"x":0.565,"y":0.37,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"pluck","note":36,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.2305623353601258,"bright":0.9479388991128368,"rate":5.64,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":78,"hx":0.907,"hy":0.56,"ha":0.9948,"hm":78,"x":0.91,"y":0.147,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":81,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":12,"harmonic":0.7574427480611218,"decay":0.43818666429174447,"attack":0.3447238579135034,"blows":1.01,"sync":0,"detune":48,"hx":0.485,"hy":0.508,"ha":5.0091,"hm":73,"x":0.231,"y":0.1,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":24,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":12,"harmonic":0.4929349019624921,"decay":0.7298280985233505,"attack":0.0690582182579945,"blows":6.44,"sync":0,"detune":99,"hx":0.089,"hy":0.549,"ha":1.9897,"hm":60,"x":0.296,"y":0.808,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"lines","note":36,"tone":0.8235215049346544,"glide":0.629667183677511,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":66,"hx":0.293,"hy":0.498,"ha":1.885,"hm":52,"x":0.623,"y":0.459,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"spectral","note":69,"tone":0.15,"glide":0.35,"bands":"scale","shimmer":0.678931677191952,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":70,"hx":0.497,"hy":0.552,"ha":2.3562,"hm":31,"x":0.214,"y":0.773,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"breath","note":57,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.6943014726481873,"ringTime":0.55,"bright":0.55,"rate":2,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":47,"hx":0.871,"hy":0.409,"ha":5.236,"hm":65,"x":0.164,"y":0.838,"sx":1,"sy":1,"volDb":-18,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"pluck","note":36,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.011127943550761764,"bright":0.9352552216198552,"rate":9.82,"partials":8,"harmonic":0,"decay":0.5,"attack":0,"blows":0,"sync":0,"detune":82,"hx":0.868,"hy":0.665,"ha":3.2289,"hm":49,"x":0.562,"y":0.422,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":24,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":12,"harmonic":0.2484184034394186,"decay":0.31767462441589434,"attack":0.14709289024914282,"blows":11.98,"sync":0,"detune":93,"hx":0.75,"hy":0.488,"ha":5.3058,"hm":79,"x":0.615,"y":0.008,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false},{"source":"klang","note":69,"tone":0.15,"glide":0.35,"bands":"cont","shimmer":0.2,"ringTime":0.55,"bright":0.55,"rate":2,"partials":12,"harmonic":0.4650419542868817,"decay":0.8720879897345266,"attack":0.3330534103946078,"blows":0,"sync":0,"detune":36,"hx":0.473,"hy":0.228,"ha":6.2483,"hm":42,"x":0.566,"y":0.604,"sx":1,"sy":1,"volDb":-14,"reverse":false,"loopXfade":false,"muted":false,"locked":false}]}}]
 </script>
 <script id="pitchgrid">
 'use strict';
@@ -570,7 +594,7 @@ function snapToHarmonic (st, lo, hi) {
   const sa = harmonicSemitones(lo, a), sb = harmonicSemitones(lo, b);
   return Math.abs(sb - st) < Math.abs(sa - st) ? sb : sa;
 }
-// The pitch that sounds. In Circles nothing is dropped on the pitch axis (the circles travel),
+// The pitch that sounds. In Clinamen nothing is dropped on the pitch axis (the circles travel),
 // so Cents also acts on the sounding pitch: it rounds it to the ruler's tick (10 or 50 cents).
 // Numbered pitch references always in view (shared rule, from SpinDrum): the widest step of 12, 6, 3,
 // 1 or 0.5 semitones that leaves minLabels inside the field, else 10 cents. margin: semitones kept clear
@@ -1282,7 +1306,7 @@ class Sampler {
     const c = this.chunk; c.l[c.n] = l; c.r[c.n] = r; c.n++; this.frames++;
     if (c.n === c.l.length) { port.postMessage({ type: 'samp', l: c.l, r: c.r }, [c.l.buffer, c.r.buffer]); this.newChunk(); }
   }
-  // source: 0 = input (mono), 1 = Circles output, 2 = input + output
+  // source: 0 = input (mono), 1 = Clinamen output, 2 = input + output
   run (inL, inR, outL, outR, n, port) {
     for (let i = 0; i < n; i++) {
       const im = inL ? (inR ? (inL[i] + inR[i]) * 0.5 : inL[i]) : 0;
@@ -1387,10 +1411,14 @@ registerProcessor('circles-engine', CirclesProcessor);
 <script>
 'use strict';
 const VERSION = '0.2.0';
+// The sessions of before the new name (Dec 2026) say "Circles": they open as always. The keys of the browser's storage and
+// the name of the worklet keep the old word, which nobody sees, so that nothing kept there is lost.
+const APP = 'Clinamen', ourApp = a => a === APP || a === 'Circles';
 const MAX_PADS = 32, UNITS_H = 600, BOX = 24, SNAP = 9;
 const CIRCLE_K = 0.6;                    // HANDLE_K of the engine
 const HANDLE_R0 = 20, HANDLE_MAX = 80;   // units: the handle's ring (speed 0) and its longest reach past it
-const COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#be123c', '#0891b2', '#65a30d', '#db2777'];
+const COLORS = ['#2167e8', '#00b984', '#ff991c', '#8a48e4', '#f02b62', '#00b7d4', '#8bc900', '#e8309a'];
+const PAD_INK = '#20262e', INKS = ['#fff', PAD_INK, PAD_INK, '#fff', '#fff', PAD_INK, PAD_INK, '#fff'];      // what is drawn inside a pad: what reads best on its colour
 const DEFAULTS = { speed:1, reach:200, pitchMin:-12, pitchMax:12, grid:GRID_OFF, scale:DEFAULT_SCALE,
                    background:'#ffffff', plate:0.5, plateSize:0.5, plateRing:0.5, plateDamp:0.5 };
 const MAX_SAMPLE_SECONDS = 30 * 60, MAX_SAMPLE_BYTES = 2e9;   // as Slicer: longer files are refused
@@ -1404,17 +1432,17 @@ const SOUND_SRC = [
   ['pluck',    'Pluck',    'A string, plucked while the circles meet.'],
   ['klang',    'Klang',    'A bell or a piece of metal, struck when the circles meet.'],
 ];
-// One icon per source: on the pad, in its circle and on the buttons of SOUND SOURCE. Strokes in a 16 x 12 box around 0, 0.
+// One icon per source: on the pad, in its circle and on the buttons of SOUND SOURCE. Strokes in a 18 x 16 box around 0, 0; the pads draw them again, changed by their control.
 const SRC_ICONS = [
-  'M-6 -2V2M-3 -4V4M0 -5.5V5.5M3 -3V3M6 -1.5V1.5',                          // Sample: a waveform in bars
-  'M-7 0C-5 -7 -2.5 -7 0 0S5 7 7 0',                                        // Lines: a sine
-  'M-3 -4.8H3M-7 -1.6H7M-5 1.6H5M-2 4.8H2',                                 // Spectral: rows of frequency
-  'M-6.5 .5h.01M-4 -3.5h.01M-3.5 4h.01M-1 -.5h.01M1.5 -4.8h.01M1.5 3.5h.01M4 -1.5h.01M6.8 -4h.01M6 2.5h.01',   // Breath: grains of noise
-  'M-7 0L-5.2 -5.5L-2.6 4.5L-.2 -3L2 2L4 -1L5.5 .4H7',                      // Pluck: a vibration that dies away
-  'M-5.7 -3.6L-4.5 4.8L5.7 6.9L3.3 -6.6Z',                                    // Klang: the figure of FishTank
+  'M-7.4 -4.2V4.2M-2.6 -7.2V7.2M2.4 -8V8M7.4 -5.5V5.5',                       // Sample: a waveform in bars
+  'M-8 0C-5.5 -8.5 -3 -8.5 0 0S5.5 8.5 8 0',                                // Lines: a sine
+  'M-6.2 -5.8H6.2M-9.3 0H9.3M-4.2 5.8H4.2',                                 // Spectral: rows of frequency
+  'M-3.8 -6.7h.01M5 -4.6h.01M-7.9 0h.01M0 0h.01M7.7 2.4h.01M-1.7 6.7h.01',   // Breath: grains of noise
+  'M-7.9 .5H-3.8L-1.9 -7.2L1.4 6L4.1 -1.7L5.8 2.9L8.9 .2',                  // Pluck: a vibration that dies away
+  'M-6.7 -4.8L3.4 -7.4L7.9 -.5L3.4 7.7L-5 6.2Z',                              // Klang: a piece of metal
 ];
-const iconWidth = src => src === 3 ? 2.1 : 1.5;
-const srcIcon = src => `<svg viewBox="-8 -7 16 14" width="19" height="16" fill="none" stroke="currentColor" stroke-width="${iconWidth(src)}" stroke-linecap="round" stroke-linejoin="round"><path d="${SRC_ICONS[src]}"/></svg>`;
+const iconWidth = src => src === 3 ? 3.6 : 2.2;
+const srcIcon = src => `<svg viewBox="-11 -9.5 22 19" width="21" height="18" fill="none" stroke="currentColor" stroke-width="${iconWidth(src)}" stroke-linecap="round" stroke-linejoin="round"><path d="${SRC_ICONS[src]}"/></svg>`;
 const BANDS = [['cont', 'Continuous'], ['scale', 'Scale notes'], ['harm', 'Harmonic series']];
 const SYNTH = {                        // key: [min, max, default], per pad
   note: [24, 84, 57], tone: [0, 1, .15], glide: [0, 1, .35], bands: [0, 2, 0], shimmer: [0, 1, .2], ringTime: [0, 1, .55], bright: [0, 1, .55], rate: [0, 12, 2],
@@ -1427,10 +1455,11 @@ const noteName = m => NOTE_NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1
 const $ = id => document.getElementById(id);
 
 // ---------------------------------------------------------------- state
+const OPEN = { pad: true, src: true, ctl: true, motion: true, plate: true, smp: false, sess: false, set: true };      // every card folds; the first time, these are open
 const st = {
-  settings: { ...DEFAULTS }, image: null, vol: 0.8, bounce: false, freeze: false, solo: false, guides: true, panel: true, anim: true, sand: true,
+  settings: { ...DEFAULTS }, image: null, vol: 0.8, bounce: false, freeze: false, solo: false, guides: true, panel: true, anim: true, outline: false, sand: true,
   sessions: [], session: -1,
-  open: { smp: false, sess: false, set: true },     // the cards that fold; kept in the browser, not in the sessions
+  open: { ...OPEN },     // the cards that are open; kept in the browser, not in the sessions
 };
 let pads = [];                     // [{id, slot, sampleId, pending, hx, hy, x, y, sx, sy, volDb, reverse, muted, locked, t0, t1, loopXfade, ...}]
 let library = [];                  // [{id, name, data (mono), sr, peaks}]
@@ -1451,7 +1480,7 @@ const isStruck = p => p.src >= 4;           // Pluck and Klang: they sound by bl
 const hasSound = p => p.src > 0 || !!p.sampleId;
 const synthOf = p => Object.fromEntries(Object.keys(SYNTH).map(k => [k, p[k]]));
 const soundName = p => p.src ? SOUND_SRC[p.src][1] : getSample(p.sampleId) ? getSample(p.sampleId).name : p.pending || '';
-const colorOf = p => COLORS[(p.id - 1) % COLORS.length];
+const colorOf = p => COLORS[(p.id - 1) % COLORS.length], inkOf = p => INKS[(p.id - 1) % INKS.length];
 
 // ---------------------------------------------------------------- built-in sounds (loopable)
 function builtInSounds () {
@@ -1569,17 +1598,19 @@ function setPadSample (p, id, link) {       // the pad plays its sample from now
 // The pads that get a sound given to `pad`: the whole selection when it is part of it (guide §3).
 const soundTargets = pad => !pad ? [] : pad.selected ? selectedPads() : [pad];
 const padsText = list => list.length === 1 ? 'pad ' + padNum(list[0]) : list.length + ' pads';
-function copySound (from, list) {          // sample, region, reverse and crossfade; not the place, the volume or the circle
-  list = list.filter(p => p !== from);
+// Two things (guide §3): the sound is the sample, its region, Reverse and Loop crossfade; all is every setting of the pad, with the direction and speed of its circle.
+// The other pad keeps its place and that of its circle, its number, Mute and Lock, and whether it is selected. A pad without a sample has only "all".
+const hasSample = p => p.src === 0 && !!(getSample(p.sampleId) || p.pending);
+function copyPad (from, list, all) {
+  list = list.filter(p => p !== from); all = all || !hasSample(from);
   if (!list.length) return;
-  const s = from.src || getSample(from.sampleId);
-  if (!s && !from.pending) { toast('Pad ' + padNum(from) + ' has no sound to copy.'); return; }
   for (const p of list) {
-    const f = { src: from.src, ...synthOf(from), sampleId: from.sampleId, pending: from.pending, t0: from.t0, t1: from.t1, loopXfade: from.loopXfade };
+    const f = { src: from.src, sampleId: from.sampleId, pending: from.pending, t0: from.t0, t1: from.t1, loopXfade: from.loopXfade };
     if (p.reverse !== from.reverse) f.reverse = from.reverse;
-    padField(p, f); if (s) p.flash = p.ring = 1;
+    if (all) Object.assign(f, synthOf(from), { volDb: from.volDb, ha: from.ha, hm: from.hm, sx: 1, sy: 1 });
+    padField(p, f); if (hasSound(from)) p.flash = p.ring = 1;
   }
-  toast('Sound of pad ' + padNum(from) + ' (' + soundName(from) + ') copied to ' + padsText(list) + '.');
+  toast((all ? 'Pad ' + padNum(from) : 'Sound of pad ' + padNum(from) + ' (' + soundName(from) + ')') + ' copied to ' + padsText(list) + '.');
   refreshPanel();
 }
 function killPads (list) {
@@ -1615,7 +1646,10 @@ function defaultPads () {
 // the icons of IxiUiKit.h (playIcon, stopIcon, panelIcon)
 const PLAY_ICON = '<svg viewBox="0 0 12 12"><path d="M2 1v10l9-5z" fill="currentColor"/></svg>';
 const STOP_ICON = '<svg viewBox="0 0 12 12"><path d="M2 2h8v8H2z" fill="currentColor"/></svg>';
-const PANEL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>';
+// Panel and Full Screen: only the icon (guide, IxiUiKit.h: drawPanelIcon, fullScreenIcon; 24 x 24, a 2 px line). The right part is filled while the panel is shown.
+const BAR_ICON = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' + d + '</svg>';
+const PANEL_ICON = shown => BAR_ICON('<rect x="3" y="4" width="18" height="16" rx="2"/>' + (shown ? '<path d="M14 5h6v14h-6z" fill="currentColor" stroke="none"/>' : '<path d="M15 4v16"/>'));
+const FULL_ICON = BAR_ICON('<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>');
 let ac = null, node = null, audioStarting = null, micNode = null;
 function post (m, transfer) { if (node) node.port.postMessage(m, transfer || []); }
 function postSample (s) { post({ type: 'sample', id: s.id, data: s.data, sr: s.sr }); }
@@ -1709,7 +1743,7 @@ async function toggleRec () {
   if (!recording) {
     if (!(await ensureAudio())) return;
     recChunks = []; recording = true; post({ type: 'rec', on: true });
-    recName = 'circles_' + stamp('_') + '.wav';
+    recName = 'clinamen_' + stamp('_') + '.wav';
     $('rec').className = 'btn recording'; $('rec').innerHTML = '<span class="dot">●</span> Stop Rec';
     toast('Recording to ' + recName);
   } else {
@@ -2058,14 +2092,10 @@ function stepPulses (dt) {
     }
   }
 }
-// The outline of a pad tells its sound: Lines, a sine above and below (Tone: deeper); Spectral, smooth, or steps for the notes of a scale or
-// the harmonics; Breath, dots (Shimmer: more scattered); Pluck, a pick (Brightness: sharper); Klang, FishTank's
-// quadrilateral (Partials: it turns; Harmonic: its skew); Sample, a square with the wave of its region. Around 0, 0; made again only when something of it changes.
+// The shape of a pad tells its sound, and one control deforms it. Sample: a square with the wave of its region in four bars. Lines, a round shape with a sine: more uneven and
+// deeper with Tone. Spectral, a barrel with rows: more unequal with Shimmer. Breath, a shape with lobes and grains: deeper and more scattered with Shimmer. Pluck, a rhombus: sharper with
+// Brightness. Klang, an irregular pentagon, another one in each pad: Partials turns it. Around 0, 0; made again only when something of it changes.
 const chance = i => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
-function edgePoint (t, out) {              // of the square: t 0..1 around it, pushed out
-  const h = BOX / 2, k = t * 4, side = Math.floor(k) % 4, a = ((k - Math.floor(k)) * 2 - 1) * h;
-  return side === 0 ? [a, -h - out] : side === 1 ? [h + out, a] : side === 2 ? [-a, h + out] : [-h - out, -a];
-}
 function edgeOf (pts, c, s) {               // how far the outline is from 0, 0 in the direction c, s
   let e = 0;
   pts.forEach(([ax, ay], i) => {
@@ -2080,16 +2110,14 @@ function rounded (path, pts, r) {
   pts.forEach((q, i) => { const m = pts[(i + 1) % n]; path.arcTo(q[0], q[1], (q[0] + m[0]) / 2, (q[1] + m[1]) / 2, r); });
   path.closePath();
 }
-// Klang: the figures of FishTank, made as there: one quadrilateral, its vertices from the Director original, with a random flip, skew and angle.
-// Skew within the part of FishTank's range (+-0.35) that has no right angle and no equal sides. Partials turns the figure.
-const FISH = [[-19, -12], [-15, 16], [19, 23], [11, -22]];
-function klangFigure (p) {
-  const flip = chance(p.id + 40) > 0.5 ? -1 : 1, skew = flip * (-0.1 + 0.14 * chance(p.id + 80));
-  const angle = (chance(p.id) + p.partials / 24) * 2 * Math.PI, c = Math.cos(angle), s = Math.sin(angle), k = 0.62;
-  return FISH.map(([x, y]) => { const u = k * (flip * (x + 1) + skew * (y - 1)), v = k * (y - 1); return [c * u - s * v, s * u + c * v]; });
+const PENTAGON = [[-13, -7.2], [5.3, -13], [13.2, -.5], [7.7, 13], [-9.8, 9.6]], CORE = [[-6.7, -4.8], [3.4, -7.4], [7.9, -.5], [3.4, 7.7], [-5, 6.2]];
+function klangFigure (p) {                 // [outline, inside]
+  const flip = chance(p.id + 40) > 0.5 ? -1 : 1, skew = flip * (-0.06 + 0.12 * chance(p.id + 80));
+  const angle = (chance(p.id) + p.partials / 24) * 2 * Math.PI, c = Math.cos(angle), s = Math.sin(angle);
+  return [PENTAGON, CORE].map(f => f.map(([x, y]) => { const u = flip * x + skew * y; return [c * u - s * y, s * u + c * y]; }));
 }
+const GRAINS = [[-3.8, -6.7, 1.9], [5, -4.6, 1.6], [-7.6, 0, 1.6], [0, 0, 1.8], [7.4, 2.4, 1.4], [-1.7, 6.7, 1.8]];     // Breath: x, y, radius
 // One shape per source, and one control that deforms it: Tone, Shimmer (Spectral and Breath), Brightness, Partials; a Sample shows its wave. The rest is read in the panel.
-const SPIKES = [0.7, -0.9, 0.45, -0.55, 1, -0.75, 0.3];        // Spectral: how far Shimmer sends each line of its sides out (+) or in (-)
 const padShapes = new WeakMap();
 function padShape (p) {
   const sample = p.src ? null : getSample(p.sampleId);
@@ -2097,54 +2125,55 @@ function padShape (p) {
             : p.src === 3 ? 'n' + p.shimmer : p.src === 4 ? 'p' + p.bright : 'k' + p.partials;
   let q = padShapes.get(p);
   if (q && q.key === key) return q;
-  const h = BOX / 2, path = new Path2D(); let marks = null, frame = 3, pts = null, reach = 18;
+  const h = BOX / 2, path = new Path2D(), ink = new Path2D(), grains = new Path2D(); let pts = [[-h, -h], [h, -h], [h, h], [-h, h]], inkWidth = 2.2, peak = 1e-3;
+  const blob = (r, f) => { pts = Array.from({ length: 72 }, (_, i) => { const a = i / 72 * 2 * Math.PI, k = r * (1 + f(a)); return [k * Math.cos(a), k * Math.sin(a)]; }); pts.forEach(q => path.lineTo(q[0], q[1])); path.closePath(); };
   if (key === 'empty' || p.src === 0) {
-    path.rect(-h, -h, BOX, BOX);
-    if (sample) {                            // the wave as in Region, never mirrored: with Reverse the playhead goes back, and a mark says it
-      marks = new Path2D(); const pk = sample.peaks, N = 11, bars = []; let top = 1e-4;
+    rounded(path, pts, 2.2);
+    if (sample) {                            // the wave of its region in four bars, never mirrored: with Reverse the playhead goes back, and a mark beside the pad says it
+      const pk = sample.peaks, N = 4, bars = []; let top = 1e-4;
       for (let i = 0; i < N; i++) {
         const a = Math.floor((p.t0 + (p.t1 - p.t0) * i / N) * pk.length), e = Math.max(a + 1, Math.floor((p.t0 + (p.t1 - p.t0) * (i + 1) / N) * pk.length));
-        let m = 0; for (let j = a; j < e && j < pk.length; j++) m = Math.max(m, pk[j]);
+        let m = 0; for (let j = a; j < e && j < pk.length; j++) { m += pk[j] / (e - a); peak = Math.max(peak, pk[j]); }
         bars.push(m); top = Math.max(top, m);
       }
-      bars.forEach((m, i) => { const a = Math.max(0.5, m / top * 4.8); marks.rect(-h + 1.4 + i * 2, 5.4 - a, 1.2, 2 * a); });
-      if (p.reverse) { marks.moveTo(-h + 2, -h + 4.5); marks.lineTo(-h + 5, -h + 2); marks.lineTo(-h + 5, -h + 7); marks.closePath(); }
+      bars.forEach((m, i) => { const a = Math.max(0.6, m / top * 7.6), x = -7.4 + i * 4.93; ink.moveTo(x, -a); ink.lineTo(x, a); });
     }
   } else if (p.src === 1) {
-    const edge = f => (1 + 1.2 * p.tone) * Math.sin(f * 2 * Math.PI), n = 48;      // one sine, the same above and below
-    for (let i = 0; i <= n; i++) path.lineTo(-h + BOX * i / n, -h - edge(i / n));
-    for (let i = n; i >= 0; i--) path.lineTo(-h + BOX * i / n, h - edge(i / n));
-    path.closePath(); frame = 5;
+    const u = 0.008 + 0.075 * p.tone, a = 2.4 + 6.6 * p.tone;
+    blob(12.8, t => u * Math.cos(2 * t + 0.9) + 0.7 * u * Math.cos(3 * t - 1));
+    ink.moveTo(-7.6, 0); for (let i = 1; i <= 32; i++) ink.lineTo(-7.6 + 15.2 * i / 32, -a * 0.8 * Math.sin(i / 32 * 2 * Math.PI));
   } else if (p.src === 2) {
-    rounded(path, [[1 - h, -h], [h - 1, -h], [h - 1, h], [1 - h, h]], 3);
-    marks = new Path2D(); frame = 6;                             // lines of frequency out of both sides, as uneven as Shimmer; its pulse leaves by the other two
-    SPIKES.forEach((k, i) => {
-      const w = Math.max(0.5, 1.4 + p.shimmer * (1.6 + 2.6 * k)), y = -h + 2.4 + i * 3.2;
-      marks.rect(h - 1, y - 0.65, w, 1.3); marks.rect(1 - h - w, y - 0.65, w, 1.3);
-    });
+    const w = 11.6 + 2.6 * p.shimmer, v = p.shimmer;
+    rounded(path, pts = [[-9.8, -h], [9.8, -h], [w, -5], [w, 5], [9.8, h], [-9.8, h], [-w, 5], [-w, -5]], 3);
+    [[-5.8, 7 - 1.6 * v], [0, 7 + 3.6 * v], [5.8, 7 - 5.4 * v]].forEach(([y, l]) => { ink.moveTo(-l, y); ink.lineTo(l, y); });
   } else if (p.src === 3) {
-    rounded(path, [[1 - h, 1 - h], [h - 1, 1 - h], [h - 1, h - 1], [1 - h, h - 1]], 5);
-    marks = new Path2D(); frame = 5;
-    for (let i = 0; i < 44; i++) { const [a, b] = edgePoint(i / 44, p.shimmer * (4.5 * chance(i) - 1.2) - 0.6); marks.moveTo(a + 0.85, b); marks.arc(a, b, 0.85, 0, 2 * Math.PI); }
+    blob(12.4, t => (0.015 + 0.15 * p.shimmer) * Math.cos(6 * (t + Math.PI / 2)));
+    GRAINS.forEach(([x, y, r], i) => {                               // from an even ring to scattered
+      const k = 2 * p.shimmer, b = i === 3 ? 0 : 6.6, t = [0, 1, 4, 0, 2, 3][i] * 2 * Math.PI / 5 - 2.1, X = b * Math.cos(t), Y = b * Math.sin(t), gx = X + (x - X) * k * 0.75, gy = Y + (y - Y) * k * 0.75, z = 1.7 + (r - 1.7) * k;
+      grains.moveTo(gx + z, gy); grains.arc(gx, gy, z, 0, 2 * Math.PI);
+    });
   } else if (p.src === 4) {
-    const d = h * 1.38; rounded(path, [[0, -d], [d, 0], [0, d], [-d, 0]], 9 * (1 - p.bright) + 0.01); frame = 7;
+    const c = 0.8 + 9 * (1 - p.bright), v = h * 1.25, d = v + c * 0.414, t = c * 0.707;      // as wide with round corners as with sharp ones
+    rounded(path, [[0, -d], [d, 0], [0, d], [-d, 0]], c);
+    pts = [[0, -v], [t, t - d], [d - t, -t], [v, 0], [d - t, t], [t, d - t], [0, v], [-t, d - t], [t - d, t], [-v, 0], [t - d, -t], [-t, t - d]];
+    ink.moveTo(-7.9, .5); [[-3.8, .5], [-1.9, -7.2], [1.4, 6], [4.1, -1.7], [5.8, 2.9], [8.6, .2]].forEach(q => ink.lineTo(q[0], q[1])); inkWidth = 2;
   } else {
-    pts = klangFigure(p);
-    for (const [a, b] of pts) path.lineTo(a, b);
-    path.closePath(); reach = Math.max(...pts.map(q => Math.hypot(q[0], q[1]))); frame = Math.ceil(Math.max(...pts.flat().map(Math.abs)) - h) + 3;
+    const [out, core] = klangFigure(p); rounded(path, pts = out, 1.6);
+    core.forEach(q => ink.lineTo(q[0], q[1])); ink.closePath(); inkWidth = 2;
   }
-  padShapes.set(p, q = { key, path, marks, frame, pts, reach });
+  const reach = Math.max(...pts.map(q => Math.hypot(q[0], q[1]))), frame = Math.max(3, Math.ceil(Math.max(...pts.flat().map(Math.abs)) - h) + 3);
+  padShapes.set(p, q = { key, path, ink, inkWidth, grains, pts, peak, reach, right: Math.max(...pts.map(q => q[0])), left: -Math.min(...pts.map(q => q[0])), frame });
   return q;
 }
 function drawPulse (p, x, y) {
-  const h = BOX / 2, big = pulseSize(p, p.pg), loud = 0.15 + 0.85 * big, T = 2 * Math.PI;
+  const h = BOX / 2, shape = padShape(p), big = pulseSize(p, p.pg), loud = 0.15 + 0.85 * big, T = 2 * Math.PI;
   ctx.strokeStyle = ctx.fillStyle = colorOf(p); ctx.lineCap = 'round'; ctx.lineWidth = 1;
-  if (p.src === 0) {                         // Sample: bars around the square, a small level meter
-    ctx.globalAlpha = loud * 0.9; ctx.lineWidth = 1; ctx.beginPath();
-    [0.45, 0.8, 1, 0.65, 0.35].forEach((k, i) => {
-      const o = (i - 2) * 5, a = h + 3, b = a + 16 * k * p.lev * big;
-      ctx.moveTo(x + o, y - a); ctx.lineTo(x + o, y - b); ctx.moveTo(x - o, y + a); ctx.lineTo(x - o, y + b);
-      ctx.moveTo(x + a, y + o); ctx.lineTo(x + b, y + o); ctx.moveTo(x - a, y - o); ctx.lineTo(x - b, y - o);
+  if (p.src === 0) {                         // Sample: its four bars go out, up and down, with the level at the playhead (against the peak of its region)
+    const lev = Math.min(1, Math.sqrt(p.lev / shape.peak));
+    ctx.globalAlpha = loud; ctx.lineWidth = 2.2; ctx.beginPath();
+    [0.65, 1, 0.8, 0.5].forEach((k, i) => {
+      const o = x - 7.4 + i * 4.93, a = h + 4, b = a + 26 * k * lev * big;
+      ctx.moveTo(o, y - a); ctx.lineTo(o, y - b); ctx.moveTo(o, y + a); ctx.lineTo(o, y + b);
     });
     ctx.stroke();
   } else if (p.src === 1) {                  // Lines: its outline, opening
@@ -2154,13 +2183,13 @@ function drawPulse (p, x, y) {
     }
   } else if (p.src === 2) {                  // Spectral: rows that leave upwards and downwards
     for (let i = 0; i < 4; i++) {
-      const q = (p.beat + i / 4) % 1, d = h + 3 + 24 * q * big, w = h * (1 - 0.75 * q);
+      const q = (p.beat + i / 4) % 1, d = h + 3 + 24 * q * big, w = 9.8 * (1 - 0.75 * q);
       ctx.globalAlpha = loud * (1 - q); ctx.beginPath();
       ctx.moveTo(x - w, y - d); ctx.lineTo(x + w, y - d); ctx.moveTo(x - w, y + d); ctx.lineTo(x + w, y + d); ctx.stroke();
     }
   } else if (p.src === 3) {                  // Breath: grains blown away
     for (let i = 0; i < 26; i++) {
-      const q = (p.beat + i * 0.75488) % 1, a = i * 2.39996 + 0.5 * q, d = h + 1 + 26 * q * big * (0.7 + 0.3 * Math.sin(i * 7.3));
+      const q = (p.beat + i * 0.75488) % 1, a = i * 2.39996 + 0.5 * q, d = edgeOf(shape.pts, Math.cos(a), Math.sin(a)) + 1.5 + 25 * q * big * (0.7 + 0.3 * Math.sin(i * 7.3));       // from the edge of its lobes
       ctx.globalAlpha = loud * (1 - q); ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, (0.8 + big) * (1 - 0.4 * q), 0, T); ctx.fill();
     }
   }
@@ -2201,7 +2230,7 @@ function draw () {
     if (hasSound(p)) { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fill(); }
     if (p.turn > 0.5) { ctx.fillStyle = colorOf(p); ctx.globalAlpha = (2 * p.turn - 1) * (0.3 + 0.7 * p.turnBy); ctx.fill(); }
     ctx.globalAlpha = unheard(p) ? .4 : 1; ctx.stroke();
-    if (hasSound(p)) drawIcon(p.src, cx, cy, unheard(p) ? '#94a3b8' : colorOf(p), 0.62);
+    if (hasSound(p)) drawIcon(p.src, cx, cy, unheard(p) ? '#94a3b8' : colorOf(p), 0.5);
     ctx.globalAlpha = 1;
     if (p.selected) {                                  // the same mark as its square, round
       const m = (hasSound(p) ? 7 : 4.5) + 3;
@@ -2220,43 +2249,45 @@ function draw () {
     if (p.ring > 0) {
       const k = 1 - p.ring, hit = isStruck(p) ? p.hit : 1, s = b * (1 + (isStruck(p) ? 1.5 * hit : 0.75) * k);     // Pluck: as hard as it was plucked
       ctx.strokeStyle = col; ctx.globalAlpha = p.ring * (0.15 + 0.65 * hit); ctx.lineWidth = 1;
+      ctx.lineJoin = 'round';
       if (p.src === 5) for (const q of [k, k - 0.3]) { if (q > 0) { const z = 1.15 + 1.6 * hit * q; ctx.save(); ctx.translate(x, y); ctx.scale(z, z); ctx.lineWidth = 1 / z; ctx.stroke(shape.path); ctx.restore(); } }
       else { ctx.save(); ctx.translate(x, y); ctx.scale(s / b, s / b); ctx.lineWidth *= b / s; ctx.stroke(shape.path); ctx.restore(); }
       ctx.globalAlpha = 1; ctx.lineWidth = 1;
     }
     ctx.save(); ctx.translate(cx, cy); ctx.lineJoin = 'round';
     ctx.fillStyle = '#fff'; ctx.fill(shape.path);
-    if (hasSound(p)) {
-      ctx.fillStyle = col;
-      ctx.globalAlpha = unheard(p) ? 0.15 : 0.65; ctx.fill(shape.path);
-      ctx.globalAlpha = 1;
+    if (hasSound(p)) {                               // flat colour, and its sound drawn inside
+      ctx.globalAlpha = unheard(p) ? 0.35 : 1; ctx.fillStyle = col; ctx.fill(shape.path);
       if (p.flash > 0) { ctx.fillStyle = '#fff'; ctx.globalAlpha = p.flash * 0.7 * (isStruck(p) ? p.hit : 1); ctx.fill(shape.path); ctx.globalAlpha = 1; }
-      if (!p.src) { ctx.fillStyle = unheard(p) ? '#94a3b8' : '#0f172a'; ctx.fill(shape.marks); }
-      if (st.anim && playing && !p.src) {                              // red playhead: it moves also while the pad is silent
-        ctx.fillStyle = '#ef4444'; ctx.fillRect(Math.round(p.phase * (b - 1)) - b / 2, -b / 2, 1.5, b);
+      ctx.lineCap = 'round'; ctx.lineWidth = shape.inkWidth; ctx.strokeStyle = ctx.fillStyle = unheard(p) ? PAD_INK : inkOf(p); ctx.stroke(shape.ink); ctx.fill(shape.grains);
+      ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+      if (st.anim && playing && !p.src) {                              // playhead: it moves also while the pad is silent
+        ctx.fillStyle = inkOf(p) === '#fff' ? PAD_INK : '#fff'; ctx.fillRect(Math.round(p.phase * (b - 1)) - b / 2, -b / 2, 1.5, b);
       }
-    }
-    // border: green while it sounds, dashed when it has no sample
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = sounding ? '#059669' : unheard(p) ? '#94a3b8' : '#1f242d';
-    if (!hasSound(p)) { ctx.setLineDash([3, 2]); ctx.strokeStyle = '#94a3b8'; }
-    if (p.src === 2 || p.src === 3) { ctx.fillStyle = ctx.strokeStyle; ctx.fill(shape.marks); }
-    if (p.src !== 3) ctx.stroke(shape.path);
+      if (st.outline) { ctx.strokeStyle = PAD_INK; ctx.lineWidth = 1; ctx.globalAlpha = unheard(p) ? 0.4 : 1; ctx.stroke(shape.path); ctx.globalAlpha = 1; }
+      if (sounding && !st.anim) { const z = 1 + 3 / shape.reach; ctx.scale(z, z); ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.stroke(shape.path); }        // no pulses: a still ring tells that it sounds
+    } else { ctx.setLineDash([3, 2]); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.stroke(shape.path); }
     ctx.restore(); ctx.setLineDash([]); ctx.lineWidth = 1;
     if (p.selected) {                                  // selection mark (guide §3): blue 1 px frame + white inner line
       const f = shape.frame;                           // 3 px out, more where the shape goes past the square
       ctx.strokeStyle = '#2563eb'; ctx.strokeRect(x0 - f, y0 - f, b + 2 * f, b + 2 * f);
       ctx.strokeStyle = '#fff'; ctx.strokeRect(x0 - f + 1, y0 - f + 1, b + 2 * f - 2, b + 2 * f - 2);
     }
-    ctx.fillStyle = unheard(p) || !hasSound(p) ? '#94a3b8' : '#0f172a';
-    // the number, and under it the icon of its sound source
-    ctx.font = 'bold ' + (hasSound(p) ? 9 : 10) + 'px ' + mono;
-    ctx.fillText(String(padNum(p)), x + .5, p.src === 5 ? y + .5 : hasSound(p) ? y - 5.5 : y + 1);
-    if (p.src && p.src !== 5) drawIcon(p.src, x + .5, y + 5, unheard(p) ? '#94a3b8' : '#0f172a');      // a Sample shows its wave, and a Klang pad is its own figure
-    if (p.locked) { ctx.fillStyle = '#64748b'; if (isStruck(p)) ctx.fillRect(cx + 7, cy - 5, 4, 4); else ctx.fillRect(x0 + b - 6, y0 + 2, 4, 4); }       // lock mark
-    if (p.muted) { ctx.strokeStyle = '#94a3b8'; const m = isStruck(p) ? 7 : 9; ctx.beginPath(); ctx.moveTo(cx - m, cy + m); ctx.lineTo(cx + m, cy - m); ctx.stroke(); }
+    // beside the pad: its number, and under it a lock and an arrow (Reverse). On the right, lower or higher when the handle goes out that way; on the left at the end of the field
+    const orbit = isStruck(p) ? shape.reach + 4 : 0, away = 5 + (p.selected ? shape.frame - 2 : 0), side = x > W - 40 ? -1 : 1, by = side * Math.cos(p.ha) > 0.5 ? (Math.sin(p.ha) > 0 ? -9 : 9) : 0;
+    const nx = cx + side * (Math.max(orbit ? orbit + 1 : 0, side > 0 ? shape.right : shape.left) + away), marks = p.locked || (!p.src && p.reverse), dark = fieldDark();
+    const num = String(padNum(p)), ly = cy + by, ny = marks ? ly - 5 : ly + .5;
+    ctx.font = '11px ' + mono; ctx.textAlign = side > 0 ? 'left' : 'right'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = st.settings.background; ctx.globalAlpha = 0.7; ctx.lineWidth = 3; ctx.strokeText(num, nx, ny); ctx.lineWidth = 1;
+    ctx.fillStyle = dark ? '#fff' : PAD_INK; ctx.globalAlpha = unheard(p) || !hasSound(p) ? 0.55 : 1; ctx.fillText(num, nx, ny); ctx.globalAlpha = 1; ctx.textAlign = 'center';
+    if (marks) {
+      let mx = nx + side * 3.5;
+      if (p.locked) { ctx.strokeStyle = ctx.fillStyle = dark ? '#fff' : PAD_INK; ctx.lineWidth = 1.2; ctx.fillRect(mx - 3.5, ly + 4, 7, 5.5); ctx.beginPath(); ctx.arc(mx, ly + 4, 2.1, Math.PI, 0); ctx.stroke(); ctx.lineWidth = 1; mx += side * 9; }
+      if (!p.src && p.reverse) { ctx.fillStyle = dark ? '#fff' : PAD_INK; ctx.beginPath(); ctx.moveTo(mx - 3, ly + 6.5); ctx.lineTo(mx + 2.5, ly + 3.5); ctx.lineTo(mx + 2.5, ly + 9.5); ctx.fill(); }
+    }
+    if (p.muted) { ctx.strokeStyle = dark ? '#fff' : PAD_INK; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(cx - 13, cy + 13); ctx.lineTo(cx + 13, cy - 13); ctx.stroke(); ctx.lineWidth = 1; }
     if (st.anim && playing && isStruck(p) && !unheard(p) && p.phase >= 0) {      // Repeat: a dot goes round once per blow, at the top when it strikes
-      const a = p.phase * 2 * Math.PI - Math.PI / 2, ro = p.src === 5 ? shape.reach + 4 : 20, ox = cx + Math.cos(a) * ro, oy = cy + Math.sin(a) * ro;
+      const a = p.phase * 2 * Math.PI - Math.PI / 2, ro = orbit, ox = cx + Math.cos(a) * ro, oy = cy + Math.sin(a) * ro;
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ox, oy, 3, 0, 2 * Math.PI); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(ox, oy, 2.1, 0, 2 * Math.PI); ctx.fill();
     }
   }
@@ -2265,7 +2296,7 @@ function draw () {
   const held = st.freeze || st.settings.speed <= 0;
   for (const p of pads) {
     const x = p.hx * W, y = p.hy * H, c = Math.cos(p.ha), s = Math.sin(p.ha), L = (HANDLE_R0 + p.hm) * u, hx = x + c * L, hy = y + s * L;
-    const e = p.src === 4 ? 17 / (Math.abs(c) + Math.abs(s)) : p.src === 5 ? edgeOf(padShape(p).pts, c, s) : BOX / 2 / Math.max(Math.abs(c), Math.abs(s));           // where the stalk leaves the pad
+    const e = edgeOf(padShape(p).pts, c, s);           // where the stalk leaves the pad
     const active = gesture && gesture.handle === p, zero = p.hm <= 0, moves = !zero && !held, r = active ? 6.5 : moves ? 5.5 : 4.5;
     if (!zero) {
       const line = () => { ctx.beginPath(); ctx.moveTo(x + c * e, y + s * e); ctx.lineTo(hx, hy); ctx.stroke(); };
@@ -2303,6 +2334,10 @@ function draw () {
       ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(endX, endY); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(sx, sy, 2.5, 0, 2 * Math.PI); ctx.fill();
     }
+    const t = gesture.all ? 'copy all' : 'copy sound'; ctx.font = '11px ' + mono;
+    const tw = ctx.measureText(t).width + 12, lx = endX + 16 + tw > W - 4 ? endX - tw - 10 : endX + 16, ly = Math.max(4, Math.min(H - 22, endY + 14));
+    ctx.fillStyle = 'rgba(15,23,42,.88)'; ctx.beginPath(); ctx.roundRect(lx, ly, tw, 18, 3); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, lx + 6, ly + 9.5);
   }
   if (dropPad) ringPads(soundTargets(dropPad));
   if (gesture && !gesture.target && !gesture.handle && !gesture.circle && !gesture.sound && gesture.moved) {
@@ -2384,6 +2419,10 @@ function pointed (x, y) {              // what is under the pointer: { circle | 
   const target = hit(x, y); if (target) return { target };
   return { circle: hitCircle(x, y) };
 }
+// What a right-button drag copies: the sound or, with Shift, all; a pad without a sample, always all. The label by the pointer says it, and counts at the release.
+function copyKey (shift) { const g = gesture; if (g && g.sound) { g.all = shift || !hasSample(g.sound); needDraw = true; } }
+window.addEventListener('keydown', e => { if (e.key === 'Shift') copyKey(true); });
+window.addEventListener('keyup', e => { if (e.key === 'Shift') copyKey(false); });
 let soundDragEnd = -1e9;               // Windows sends contextmenu at mouse up, maybe outside the field
 window.addEventListener('contextmenu', e => { if ($('field').contains(e.target) || performance.now() - soundDragEnd < 300) e.preventDefault(); });
 canvas.addEventListener('pointerdown', e => {
@@ -2449,7 +2488,7 @@ canvas.addEventListener('pointermove', e => {
   const g = gesture; needDraw = true;
   if (!g.moved && Math.hypot(x - g.x, y - g.y) < (g.sound ? 4 : 3)) return;
   g.endX = x; g.endY = y; g.moved = true;
-  if (g.sound) { const o = hit(x, y); g.over = o === g.sound ? null : o || null; canvas.style.cursor = 'copy'; return; }
+  if (g.sound) { copyKey(e.shiftKey); const o = hit(x, y); g.over = o === g.sound ? null : o || null; canvas.style.cursor = 'copy'; return; }
   if (g.handle) { aimHandle(g.handle, x, y); return; }
   if (g.circle) {
     if (g.circle.locked) { if (!g.warned) { toast('Pad ' + padNum(g.circle) + ' is locked'); g.warned = true; } return; }
@@ -2496,7 +2535,7 @@ canvas.addEventListener('pointerup', e => {
   if (!g.moved) { openMenu(g.sound, g.x, g.y); return; }
   soundDragEnd = performance.now();
   const [x, y] = point(e), to = hit(x, y);
-  if (to && to !== g.sound) copySound(g.sound, soundTargets(to));      // on itself or on the field: nothing
+  if (to && to !== g.sound) copyPad(g.sound, soundTargets(to), g.all);      // on itself or on the field: nothing
 });
 canvas.addEventListener('lostpointercapture', e => { if (gesture && gesture.id === e.pointerId) endGesture(); });
 
@@ -2528,6 +2567,7 @@ function openMenu (p, x, y) {
   const head = document.createElement('div'); head.className = 'head';
   head.textContent = many ? list.length + ' pads' : 'Pad ' + padNum(p) + ' · ' + padNote(p) + formatPitch(soundingSemitones(p)) + ' · ' + formatPan(padPan(p));
   m.replaceChildren(head);
+  const copyTo = (text, all) => ({ text, off: pads.length < 2, sub: pads.filter(q => q !== p).map(q => ({ text: 'pad ' + padNum(q), act: () => copyPad(p, [q], all) })) });
   const giveSample = s => { lastSampleId = s.id; list.forEach(q => setPadSample(q, s.id)); };
   fillMenu(m, [
     // the sound: the same items, words and order in every ixi app
@@ -2537,14 +2577,13 @@ function openMenu (p, x, y) {
     { text: 'import sound…', act: () => { importTargets = list; $('fileSample').click(); } },
     { text: 'sound', off: !library.length, sub: library.map(s => ({ text: s.name, on: s.id === p.sampleId, act: () => giveSample(s) })) },
     ]),
-    { text: 'copy sound to', off: pads.length < 2 || !(hasSound(p) || p.pending),
-      sub: pads.filter(q => q !== p).map(q => ({ text: 'pad ' + padNum(q), act: () => copySound(p, [q]) })) },
+    ...(hasSample(p) ? [copyTo('copy sound to', false)] : []), copyTo('copy all to', true),
     null,
     { text: 'lock position', on: p.locked, act: () => { const v = !p.locked; list.forEach(q => { q.locked = v; }); dirty = true; } },
     { text: many ? 'clone pads' : 'clone pad', off: pads.length >= MAX_PADS, act: () => clonePads(list) },
     { text: many ? 'delete pads' : 'delete pad', danger: true, act: () => killPads(list) },
     null,
-    { text: 'stop all sounds', off: !playing, act: () => setPlaying(false) },
+    { text: playing ? 'stop' : 'play', act: () => setPlaying(!playing) },
     { text: 'freeze circles', on: st.freeze, act: () => setFreeze(!st.freeze) },
   ]);
   m.style.display = 'block';
@@ -2581,13 +2620,61 @@ function paintSliders () {                // Chrome has no style for the part of
 }
 document.addEventListener('input', e => { if (e.target.type === 'range') paintSliders(); });
 // Cards that fold: a click on the title line opens or closes them.
+function foldTags () {                     // what MOTION and PLATE tell when they are closed (the other cards: their own badges)
+  const S = st.settings;
+  $('motionTag').textContent = st.freeze ? 'Frozen' : S.speed > 0 ? S.speed.toFixed(2) + '×' : 'Speed 0'; $('motionTag').classList.toggle('info', st.freeze);
+  $('plateTag').textContent = S.plate > 0 ? Math.round(S.plate * 100) + '%' : 'Off'; $('plateTag').title = 'Amount';
+}
 function foldCards () {
   document.querySelectorAll('[data-fold]').forEach(c => {
     const on = st.open[c.dataset.fold];
     c.classList.toggle('folded', !on); c.querySelector('.fold').setAttribute('aria-expanded', on);
   });
+  foldTags(); needDraw = true; if (st.open.src) refreshPanel();         // the wave of Region has no size while its card is closed
 }
-document.querySelectorAll('[data-fold]').forEach(c => { c.querySelector('.foldhead').onclick = () => { st.open[c.dataset.fold] = !st.open[c.dataset.fold]; foldCards(); dirty = true; }; });
+const foldCard = c => { st.open[c.dataset.fold] = !st.open[c.dataset.fold]; foldCards(); dirty = true; };
+document.querySelectorAll('[data-fold]').forEach(c => { c.querySelector('.foldhead').onclick = () => foldCard(c); });
+// The cards of the panel are dragged by the small bar at the top. The app remembers the order (not the sessions), and only when it is not the one of the app: who never
+// moved a card gets a new order of a later version. A card that the saved order does not know goes after the one it follows in the app; an unknown name is left out.
+const panel = $('panel'), CARDS = [...panel.querySelectorAll('[data-card]')].map(c => c.dataset.card), cardLine = document.createElement('div');
+cardLine.id = 'cardLine'; panel.append(cardLine);
+const cardEl = k => panel.querySelector(`[data-card="${k}"]`), cardOrder = () => [...panel.querySelectorAll('[data-card]')].map(c => c.dataset.card);
+function orderCards (saved) {
+  const list = Array.isArray(saved) ? saved.filter((k, i) => CARDS.includes(k) && saved.indexOf(k) === i) : [];
+  CARDS.forEach((k, i) => { if (!list.includes(k)) list.splice(i ? list.indexOf(CARDS[i - 1]) + 1 : 0, 0, k); });
+  if (list.join() !== cardOrder().join()) list.forEach(k => panel.insertBefore(cardEl(k), cardLine));
+}
+const movedCards = () => { const o = cardOrder(); return o.join() === CARDS.join() ? null : o; };
+let cardDrag = null;
+function placeCard () {                    // where it would fall: before the first card whose middle is under the pointer
+  const d = cardDrag, box = panel.getBoundingClientRect(), all = [...panel.querySelectorAll('[data-card]')];
+  if (d.y < box.top + 30) panel.scrollTop -= 8; else if (d.y > box.bottom - 30) panel.scrollTop += 8;
+  d.before = all.find(c => { const q = c.getBoundingClientRect(); return d.y < q.top + q.height / 2; }) || null;
+  const i = all.indexOf(d.card), stays = d.before === d.card || d.before === (all[i + 1] || null), at = d.before ? d.before.offsetTop - 4 : all[all.length - 1].offsetTop + all[all.length - 1].offsetHeight + 2;
+  cardLine.style.display = stays ? 'none' : 'block'; cardLine.style.top = Math.max(0, at) + 'px'; d.stays = stays;
+  d.frame = requestAnimationFrame(placeCard);                          // it goes on scrolling while the pointer waits at an end
+}
+function endCard (drop) {
+  const d = cardDrag; cardDrag = null; if (!d || !d.on) return;
+  cancelAnimationFrame(d.frame); cardLine.style.display = 'none'; panel.classList.remove('moving'); d.card.classList.remove('moved');
+  if (drop && !d.stays) { panel.insertBefore(d.card, d.before || cardLine); dirty = true; }
+}
+for (const k of CARDS) {
+  const card = cardEl(k), grip = document.createElement('div');
+  grip.className = 'grip'; grip.title = 'Drag to move this card. Double-click to open or close it'; card.prepend(grip);
+  grip.ondblclick = () => foldCard(card);
+  grip.addEventListener('pointerdown', e => { if (!e.button && !cardDrag) cardDrag = { card, grip, id: e.pointerId, y0: e.clientY, y: e.clientY }; });
+}
+window.addEventListener('pointermove', e => {                            // on the window: a quick hand leaves the bar before the 4 px
+  const d = cardDrag; if (!d || d.id !== e.pointerId) return;
+  if (!e.buttons) { endCard(false); return; }
+  d.y = e.clientY; if (d.on || Math.abs(d.y - d.y0) < 4) return;
+  d.on = true; d.grip.setPointerCapture(d.id); panel.classList.add('moving'); d.card.classList.add('moved'); placeCard();
+});
+window.addEventListener('pointerup', e => { if (cardDrag && cardDrag.id === e.pointerId) endCard(true); });
+window.addEventListener('pointercancel', () => endCard(false));
+window.addEventListener('blur', () => endCard(false));
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && cardDrag && cardDrag.on) { e.stopImmediatePropagation(); e.preventDefault(); endCard(false); } }, true);
 function confirmButton (b, action) {          // first click: "Sure?" for 3 s, second click confirms
   const text = b.textContent, cls = b.className; let timer = null;
   b.onclick = () => {
@@ -2602,10 +2689,11 @@ function refresh () {
   controls.forEach(f => f());
   $('vol').value = st.vol;
   $('sessDel').disabled = st.session < 0;
+  foldTags();
   const ses = st.sessions[st.session], grid = st.settings.grid;      // what the closed cards tell: the session and the grid
   $('sessTag').textContent = ses ? ses.name.replace(/\.json$/i, '') : st.sessions.length ? 'None selected' : 'No sessions'; $('sessTag').title = ses ? ses.name : '';
   $('setTag').textContent = grid === 2 ? SCALES[st.settings.scale][1] : PITCH_GRIDS[grid][1]; $('setTag').style.display = grid ? '' : 'none';
-  $('panelBtn').innerHTML = PANEL_ICON + (st.panel ? 'Hide Panel' : 'Show Panel');
+  $('panelBtn').innerHTML = PANEL_ICON(st.panel); $('panelBtn').title = st.panel ? 'Hide the panel' : 'Show the panel'; $('panelBtn').setAttribute('aria-label', st.panel ? 'Hide Panel' : 'Show Panel');
   $('app').classList.toggle('nopanel', !st.panel);
   refreshPanel();
 }
@@ -2872,6 +2960,12 @@ function scramble (squares, circles) {
 $('scrPads').onclick = () => scramble(true, false);
 $('scrCircles').onclick = () => scramble(false, true);
 $('scrBoth').onclick = () => scramble(true, true);
+$('scrVectors').onclick = () => {          // from slow to three quarters of the longest handle: with all of it, the circles only flash by
+  const sel = targets(), list = (sel.length ? sel : pads).filter(p => !p.locked);
+  if (!list.length) { toast(pads.length ? 'All those pads are locked' : 'No pads'); return; }
+  list.forEach(p => padField(p, { ha: (Math.random() * 2 - 1) * Math.PI, hm: HANDLE_MAX * (0.08 + 0.67 * Math.random()), sx: 1, sy: 1 }));
+  toast('Vectors scrambled · ' + (sel.length ? padsText(list) : 'every pad') + (st.freeze ? ' (Freeze is on)' : st.settings.speed <= 0 ? ' (Speed is 0)' : ''));
+};
 $('resetPosBtn').onclick = () => {
   const sel = targets(), list = sel.length ? sel : pads;
   list.forEach(p => { if (p.locked) return; const [hx, hy] = clusterPos(pads.indexOf(p), view.aspect); padField(p, { hx, hy, x: hx, y: hy, sx: 1, sy: 1 }); });
@@ -2894,7 +2988,7 @@ function setBounce (v) { st.bounce = v; post({ type: 'set', key: 'bounce', value
 function setFreeze (v) { st.freeze = v; post({ type: 'set', key: 'freeze', value: v }); dirty = true; refresh(); }
 
 // ---------------------------------------------------------------- SAMPLING
-const SOURCES = ['Input', 'Circles output', 'Input + Circles output'];
+const SOURCES = ['Input', 'Clinamen output', 'Input + Clinamen output'];
 const REC_GAIN = [0, 12.4, 12.4];            // dB per source: a pad plays its sample ~12 dB lower (pan law, headroom, volumes)
 const sampler = { source: 1, gain: [...REC_GAIN], thr: -61, into: false, state: 'idle', frames: 0, l: -Infinity, r: -Infinity };
 let sampChunks = [];
@@ -3009,6 +3103,7 @@ seg($('soloSeg'), [['OFF', false], ['ON', true]], () => st.solo, v => {
 });
 seg($('sandSeg'), [['OFF', false], ['ON', true]], () => st.sand, v => { st.sand = v; dirty = needDraw = true; });
 seg($('animSeg'), [['OFF', false], ['ON', true]], () => st.anim, v => { st.anim = v; dirty = true; });
+seg($('outlineSeg'), [['OFF', false], ['ON', true]], () => st.outline, v => { st.outline = v; dirty = needDraw = true; });
 
 $('vol').oninput = e => { st.vol = +e.target.value; pushParams(); dirty = true; };
 $('play').onclick = () => setPlaying(!playing);
@@ -3017,7 +3112,7 @@ $('helpBtn').onclick = () => { cancelGesture(); $('help').classList.add('show');
 $('help').onclick = e => { if (e.target === $('help')) $('help').classList.remove('show'); };
 // Full screen: only the field. Where the browser refuses it (or in a plugin window), the field still fills the window.
 // Not in the sessions nor kept between visits. The browser leaves its full screen with Esc by itself, and may
-// or may not also send the key: `fullLeft` keeps that Esc from stopping the sound.
+// or may not also send the key: `fullLeft` keeps that Esc from clearing the selection.
 let full = false, fullLeft = -1e9;
 function setFull (v) {
   if (v === full) return;
@@ -3193,7 +3288,7 @@ function storedImages () { try { return JSON.parse(localStorage.getItem(IMAGE_ST
 // ---------------------------------------------------------------- sessions
 function sessionData () {
   const { background, ...rest } = st.settings;
-  return { app: 'Circles', schema: 2, mode: 'pads', version: VERSION,
+  return { app: APP, schema: 2, mode: 'pads', version: VERSION,
            settings: { ...rest, grid: PITCH_GRIDS[rest.grid][0], scale: SCALES[rest.scale][0] },
            backgroundColor: background, ...(st.image ? { image: { name: st.image.name, id: st.image.id, amount: st.image.amount, fit: st.image.fit, data: st.image.data } } : {}), vol: st.vol, bounce: st.bounce, freeze: st.freeze,
            samples: library.map(s => ({ name: s.name })),
@@ -3265,7 +3360,7 @@ $('sessDel').onclick = () => {
 };
 $('sessSave').onclick = () => {
   const data = sessionData(), p = primary(), sname = p && p.src ? soundName(p).toLowerCase() : p && getSample(p.sampleId) ? getSample(p.sampleId).name : library[0] ? library[0].name : 'none';
-  const name = 'circles-' + sname.replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '_') + '-' + stamp() + '.json';
+  const name = 'clinamen-' + sname.replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '_') + '-' + stamp() + '.json';
   download(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), name);
   st.sessions.push({ name, data }); st.session = st.sessions.length - 1; refreshSessionMenu(); toast('Saved ' + name); dirty = true;
 };
@@ -3274,12 +3369,12 @@ $('fileSession').onchange = e => { importSessions([...e.target.files]); e.target
 async function importSessions (files) {
   const bad = []; let first = -1;
   for (const f of files) {
-    try { const d = JSON.parse(await f.text()); if (d.app && d.app !== 'Circles') throw 0; st.sessions = st.sessions.filter(s => !(s.preset && s.name === f.name)); st.sessions.push({ name: f.name, data: d }); if (first < 0) first = st.sessions.length - 1; }
+    try { const d = JSON.parse(await f.text()); if (d.app && !ourApp(d.app)) throw 0; st.sessions = st.sessions.filter(s => !(s.preset && s.name === f.name)); st.sessions.push({ name: f.name, data: d }); if (first < 0) first = st.sessions.length - 1; }
     catch { bad.push(f.name); }
   }
   if (first >= 0) { st.session = first; applySession(st.sessions[first].data); }
   refreshSessionMenu();
-  if (bad.length) toast('Not Circles sessions: ' + bad.join(', '), true);
+  if (bad.length) toast('Not Clinamen sessions: ' + bad.join(', '), true);
   dirty = true;
 }
 confirmButton($('sessNew'), () => {             // Lauki: empty pads and default settings; the library stays
@@ -3292,6 +3387,8 @@ confirmButton($('sessNew'), () => {             // Lauki: empty pads and default
   st.session = -1; refreshSessionMenu(); pushAll(); localProximity(); toast('New session: every pad plays Lines'); dirty = true;
 });
 confirmButton($('sessReset'), () => {           // parameters, settings and pad layout back; sounds and samples stay
+  orderCards(null); for (const k in OPEN) if (OPEN[k]) st.open[k] = true;          // it opens cards, and closes none
+  foldCards(); dirty = true;
   setImage(null);
   st.settings = { ...DEFAULTS }; st.bounce = false; st.freeze = false; st.solo = false;
   pads.forEach((p, k) => { const [hx, hy] = clusterPos(k, view.aspect); padField(p, { hx, hy, x: hx, y: hy, sx: 1, sy: 1, ...startHandle(hx, hy, view.aspect), volDb: DEFAULT_VOL_DB, reverse: false, loopXfade: false, muted: false }); p.locked = false; });
@@ -3303,14 +3400,16 @@ window.addEventListener('keydown', e => {
   if (e.target.matches('input[type=text], textarea')) return;
   const k = e.key;
   if (k === ' ') { e.preventDefault(); if (!e.repeat) setBounce(!st.bounce); return; }
+  if (k === 'Escape' && e.target.matches('select')) { e.target.blur(); return; }
   if (e.target.matches('select') || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (k === 'Escape' && gesture && gesture.sound) { cancelGesture(); return; }
-  if (k === 'Escape' || k === 'h' || k === 'H' || k === '?') cancelGesture();
-  if (k === 'Escape') {
-    if ($('menu').style.display === 'block') closeMenu();
+  if (k === 'h' || k === 'H' || k === '?') cancelGesture();
+  if (k === 'Escape') {                                    // never stops the sound (guide §3); one press, one step back: held down, only the first
+    if (e.repeat) return;
+    if (gesture) cancelGesture();
+    else if ($('menu').style.display === 'block') closeMenu();
     else if ($('help').classList.contains('show')) $('help').classList.remove('show');
-    else if (full) setFull(false);                        // the first Esc only comes back; the next one stops
-    else if (performance.now() - fullLeft > 400) setPlaying(false);
+    else if (full) setFull(false);
+    else if (performance.now() - fullLeft > 400 && selectedPads().length) { pads.forEach(p => { p.selected = false; }); refreshPanel(); needDraw = true; }
   }
   else if (k === 'F11' || k === 'v' || k === 'V') { e.preventDefault(); if (!e.repeat) setFull(!full); }
   else if (k === 'h' || k === 'H' || k === '?') $('help').classList.toggle('show');
@@ -3338,8 +3437,8 @@ function toast (text, error = false) {
 let dirty = false;
 function persist () {
   try {
-    localStorage.setItem('circles.pads.state', JSON.stringify({ ...lightImage(sessionData()), guides: st.guides, panel: st.panel, anim: st.anim, sand: st.sand,
-      sessions: st.sessions.filter(s => !s.preset).map(s => s.data.image ? { ...s, data: lightImage(s.data) } : s), session: st.sessions[st.session] ? st.sessions[st.session].name : null, removedPresets, sampler: { source: sampler.source, gain: sampler.gain, thr: sampler.thr, into: sampler.into }, open: st.open }));
+    localStorage.setItem('circles.pads.state', JSON.stringify({ ...lightImage(sessionData()), guides: st.guides, panel: st.panel, anim: st.anim, outline: st.outline, sand: st.sand,
+      sessions: st.sessions.filter(s => !s.preset).map(s => s.data.image ? { ...s, data: lightImage(s.data) } : s), session: st.sessions[st.session] ? st.sessions[st.session].name : null, removedPresets, sampler: { source: sampler.source, gain: sampler.gain, thr: sampler.thr, into: sampler.into }, open: st.open, cards: movedCards() }));
   } catch {}
   keepImages(); dirty = false;
 }
@@ -3354,18 +3453,19 @@ defaultPads();
 st.sessions = withPresets([]);
 try {
   const saved = JSON.parse(localStorage.getItem('circles.pads.state') || 'null');
-  if (saved && saved.app === 'Circles' && Array.isArray(saved.pads)) {
+  if (saved && ourApp(saved.app) && Array.isArray(saved.pads)) {
     const kept = storedImages(); for (const d of [saved, ...(saved.sessions || []).map(s => s.data)]) if (d && d.image) d.image.data = kept[d.image.id];
     applySession(saved, true);
-    st.guides = saved.guides !== false; st.panel = saved.panel !== false; st.anim = saved.anim !== false; st.sand = saved.sand !== false;
+    st.guides = saved.guides !== false; st.panel = saved.panel !== false; st.anim = saved.anim !== false; st.outline = saved.outline === true; st.sand = saved.sand !== false;
     const mine = Array.isArray(saved.sessions) ? saved.sessions : [], sel = typeof saved.session === 'number' ? (mine[saved.session] || {}).name : saved.session;      // a number: before the presets
     if (Array.isArray(saved.removedPresets)) removedPresets = saved.removedPresets.filter(n => typeof n === 'string');
     st.sessions = withPresets(mine); st.session = st.sessions.findLastIndex(s => s.name === sel);
     if (saved.sampler) Object.assign(sampler, { source: saved.sampler.source ?? 1, gain: REC_GAIN.map((d, i) => { const g = (saved.sampler.gain || [])[i]; return Number.isFinite(g) ? Math.max(-24, Math.min(24, g)) : d; }), thr: saved.sampler.thr ?? -61, into: !!saved.sampler.into });
+    orderCards(saved.cards);
     for (const k in st.open) if (saved.open && typeof saved.open[k] === 'boolean') st.open[k] = saved.open[k];
   }
 } catch {}
-$('play').innerHTML = PLAY_ICON + 'Play';
+$('play').innerHTML = PLAY_ICON + 'Play'; $('fullBtnTop').innerHTML = FULL_ICON;
 refreshSessionMenu(); foldCards(); refreshSampler(); localProximity();
 requestAnimationFrame(resize);
 new ResizeObserver(resize).observe($('field'));

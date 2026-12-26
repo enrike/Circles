@@ -1,4 +1,6 @@
-# Circles — working rules
+# Clinamen — working rules
+
+The app was called Circles until 26 Dec 2026; the repository, the guide and the older notes still say so.
 
 - Everything in the project (code, comments, docs, commit messages) is in English; the chat with the owner is in Spanish.
 - For now the app is a web prototype (`web/index.html`); it will be ported to C++/JUCE. Keep the engine free
