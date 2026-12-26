@@ -1,4 +1,4 @@
-// Clinamen — editor: top bar, field, toasts, keys and files (the panel, the help and full screen come in stage 3b).
+// Clinamen — editor: top bar, field, panel, help, full screen, toasts, keys and files.
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
@@ -7,6 +7,8 @@
 #include "ui/FieldComponent.h"
 #include "ui/CardStack.h"
 #include "ui/PanelCards.h"
+#include "ui/HelpOverlay.h"
+#include "ixi/standalone/FullScreen.h"
 #include "ixi/standalone/MaximiseButton.h"
 #include "ixi/ui/Toast.h"
 
@@ -35,6 +37,9 @@ public:
     clinamen::FieldComponent& getField() { return field; }
     ixi::Toast& getToast() { return toastView; }
     clinamen::CardPanel& getPanel() { return panel; }
+    clinamen::HelpOverlay& getHelp() { return help; }
+    bool isFull() const { return full; }
+    void setFull (bool);                                        // only the field (guide §3, "Full screen"). Not saved anywhere
 
     static constexpr int MIN_W = 820, MIN_H = 560;
 
@@ -45,6 +50,7 @@ private:
     void settingsChanged() override;
     void syncPanel()                { for (auto* c : panel.stack.getCards()) static_cast<clinamen::ModelCard*> (c)->sync(); }
     void addCards();
+    void showHelp (bool);
     void toast (const juce::String& s, bool isError) override { toastView.show (s, isError); toastView.toFront (false); }
     void importSound (std::optional<std::vector<int>> toPads);
     void showDrop (bool on, int pad);
@@ -55,8 +61,12 @@ private:
     clinamen::TopBar topBar;
     clinamen::FieldComponent field;
     clinamen::CardPanel panel;
-    bool shownPlaying = false;
+    bool shownPlaying = false, shownPanel = false;
+    ixi::ui::StyledButton exitFullBtn { "Exit Full Screen", ixi::ui::StyledButton::dark(), 12.0f };
     ixi::Toast toastView;
+    clinamen::HelpOverlay help;
+    bool full = false;
+    int fullKey = 0;                                            // the key that entered or left it, until it is released (auto-repeat)
     ixi::MaximiseButton maximise;
     juce::TooltipWindow tooltips { this, 600 };
     std::unique_ptr<juce::FileChooser> chooser;

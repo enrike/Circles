@@ -107,6 +107,13 @@ TopBar::TopBar (ClinamenProcessor& p)
     masterVol.onValueChange = [this] { volValue.setText (formatDb ((float) masterVol.getValue())); };
     masterVol.onValueChange();
 
+    helpBtn.setTooltip ("Quick help (H or ?)");
+    helpBtn.onClick = [this] { if (onHelp) onHelp(); };
+    setPanelButton (panelBtn, true);
+    panelBtn.onClick = [this] { if (onPanel) onPanel(); };
+    setFullScreenButton (fullBtn);
+    fullBtn.onClick = [this] { if (onFullScreen) onFullScreen(); };
+    for (auto* b : { &helpBtn, &panelBtn, &fullBtn }) addAndMakeVisible (*b);
     updatePeakButtons();
 }
 
@@ -157,6 +164,12 @@ void TopBar::paint (Graphics& g)
     g.drawText ("v" + String (CLINAMEN_VERSION), 92, 0, 50, getHeight(), Justification::centredLeft);
     g.setColour (Colours::white); g.fillRoundedRectangle (masterBox.toFloat(), 4.0f);
     g.setColour (line); g.drawRoundedRectangle (masterBox.toFloat().reduced (0.5f), 4.0f, 1.0f);
+    if (! hintsArea.isEmpty())
+    {
+        g.setColour (muted);
+        g.setFont (sans (11.0f));
+        g.drawText (u8 ("Drag Move \xc2\xb7 Right-click Menu \xc2\xb7 Space Wrap / Bounce \xc2\xb7 F Freeze \xc2\xb7 G Guides \xc2\xb7 Del Kill \xc2\xb7 H Help"), hintsArea, Justification::centredLeft, true);
+    }
 }
 
 void TopBar::resized()
@@ -165,7 +178,7 @@ void TopBar::resized()
     auto place = [&] (Component& c, int w, int ch = 26) { c.setBounds (r.removeFromRight (w).withSizeKeepingCentre (w, ch)); r.removeFromRight (8); };
     int mw = 124 + 2 * 66 + 22 + 76 + 54 + 7 * 6;   // 5 gaps and the two sides
     // in a narrow window the buttons stay and the numbers go, one after the other: the peaks, the Vol value
-    const int room = getWidth() - (134 + logo.idealWidth() + 8 + 78 + 2 * 8 + 14);
+    const int room = getWidth() - (134 + logo.idealWidth() + 8 + 78 + 52 + 2 * kIconButtonWidth + 5 * 8 + 14);
     auto showIfRoom = [&] (int w, std::initializer_list<Component*> cs)
     {
         const bool fits = mw <= room;
@@ -174,6 +187,9 @@ void TopBar::resized()
     };
     showIfRoom (2 * (66 + 6), { &peakL, &peakR });
     showIfRoom (54 + 6, { &volValue });
+    place (fullBtn, kIconButtonWidth);
+    place (panelBtn, kIconButtonWidth);
+    place (helpBtn, 52);
     masterBox = r.removeFromRight (mw).withSizeKeepingCentre (mw, 32);
     r.removeFromRight (8);
     auto m = masterBox.reduced (6, 0);
@@ -188,6 +204,8 @@ void TopBar::resized()
     auto left = getLocalBounds().withTrimmedLeft (134);
     const int logoW = logo.idealWidth();
     logo.setBounds (left.removeFromLeft (logoW).withSizeKeepingCentre (logoW, ixi::ui::LogoLink::kHeight));
+    hintsArea = left.withRight (r.getRight()).withTrimmedLeft (12);
+    if (hintsArea.getWidth() < 440) hintsArea = {};
 }
 
 } // namespace clinamen

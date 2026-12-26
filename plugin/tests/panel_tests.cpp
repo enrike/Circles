@@ -379,6 +379,40 @@ void controls (Desk& d)
             if (k->isVisible()) inside = inside && c->getLocalBounds().contains (k->getBounds());
     d.check (inside && d.editor.getPanel().getWidth() == 300, "everything fits in the narrowest panel");
 }
+
+void window (Desk& d)
+{
+    auto& e = d.editor;
+    e.setSize (1280, 990);
+    const auto press = [&e] (const KeyPress& k) { const bool taken = e.keyPressed (k); e.keyStateChanged (false); return taken; };
+    const KeyPress esc (KeyPress::escapeKey), h ('h', {}, 'h'), v ('v', {}, 'v'), f ('f', {}, 'f');
+    auto& m = d.model;
+    m.setPanelShown (true);
+    const int narrow = e.getField().getWidth();
+    m.setPanelShown (false);
+    d.check (! e.getPanel().isVisible() && e.getField().getWidth() == 1280 && narrow == 960, "without the panel, the field takes its place");
+    m.setPanelShown (true);
+
+    m.selectOnly (m.pads.front().id);
+    d.check (press (h) && e.getHelp().isVisible(), "H: the help");
+    press (f);
+    d.check (! m.isFrozen(), "with the help open, the keys of the field do nothing");
+    d.check (press (esc) && ! e.getHelp().isVisible() && m.selectedIds().size() == 1, "Esc closes it, and only that");
+    d.check (press (v) && e.isFull() && ! e.getPanel().isVisible() && e.getField().getBounds() == e.getLocalBounds() && e.getToast().isVisible(), "V: full screen, only the field");
+    d.check (press (f) && m.isFrozen() && press (f), "where the keys go on working");
+    d.check (press (esc) && ! e.isFull() && e.getPanel().isVisible() && e.getField().getWidth() == 960 && m.selectedIds().size() == 1, "Esc comes back, and only that");
+    d.check (press (esc) && m.selectedIds().empty(), "and then it clears the selection");
+    d.check (press (KeyPress (KeyPress::F11Key)) && e.isFull() && press (v) && ! e.isFull(), "F11 too, and either of them comes back");
+
+    bool taken = false;                                        // guide §10: a click on them must not give the keyboard to a menu
+    const std::function<void (Component&)> look = [&] (Component& c)
+    {
+        for (auto* k : c.getChildren())
+            if (dynamic_cast<ComboBox*> (k) == nullptr) { taken = taken || k->getWantsKeyboardFocus() || k->getMouseClickGrabsKeyboardFocus(); look (*k); }
+    };
+    look (e);
+    d.check (! taken, "only the menus take the keyboard");
+}
 } // namespace
 
 void panelTests (const Check& check, const File&)
@@ -388,6 +422,7 @@ void panelTests (const Check& check, const File&)
         folding (d);
         ordering (d);
         controls (d);
+        window (d);
     }
     Rig r (check);
     parameters (r);

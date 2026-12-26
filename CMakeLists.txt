@@ -75,6 +75,7 @@ set(CLINAMEN_SOURCES
     plugin/Source/ui/Card.cpp
     plugin/Source/ui/CardStack.cpp
     plugin/Source/ui/PanelCards.cpp
+    plugin/Source/ui/HelpOverlay.cpp
     plugin/Source/ixi/standalone/FullScreen.cpp)
 # own Standalone app (Options menu = Audio/MIDI Settings only); compiles to nothing outside the Standalone
 target_sources(Clinamen PRIVATE ${CLINAMEN_SOURCES} plugin/Source/StandaloneApp.cpp)

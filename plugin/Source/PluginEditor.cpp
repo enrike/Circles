@@ -6,9 +6,9 @@ using namespace juce;
 using clinamen::isKeyReallyDown;
 
 #if JUCE_LINUX || JUCE_BSD
-static constexpr int ESC_KEY = 0xff1b;              // its X keysym (HeldKeys.h)
+static constexpr int ESC_KEY = 0xff1b, F11_KEY = 0xffc8;       // their X keysyms (HeldKeys.h)
 #else
-static const int ESC_KEY = KeyPress::escapeKey;
+static const int ESC_KEY = KeyPress::escapeKey, F11_KEY = KeyPress::F11Key;
 #endif
 
 /** Only the menus take the keyboard when they are clicked. A click on a label or a button goes up to the container, and JUCE would give the focus to its first menu:
@@ -32,7 +32,14 @@ ClinamenEditor::ClinamenEditor (ClinamenProcessor& p)
     addAndMakeVisible (field);
     addCards();
     addChildComponent (panel);
+    exitFullBtn.setTooltip ("Back to the top bar and the panel (Esc, V or F11)");
+    exitFullBtn.onClick = [this] { setFull (false); };
+    addChildComponent (exitFullBtn);
     addChildComponent (toastView);
+    addChildComponent (help);
+    topBar.onHelp = [this] { showHelp (! help.isVisible()); };
+    topBar.onPanel = [&m = p.model] { m.setPanelShown (! m.panelShown); };
+    topBar.onFullScreen = [this] { setFull (true); };
     toastView.relayout = [this] { toastView.placeIn (field.getBounds()); };
     field.circlesFirst = [this] { return cDown; };
     field.onImportSound = [this] (std::vector<int> pads) { importSound (std::move (pads)); };
@@ -76,11 +83,44 @@ void ClinamenEditor::settingsChanged()
     panel.stack.setOrder (model.cardOrder);
     for (auto* c : panel.stack.getCards()) c->setOpen (model.isCardOpen (c->name));
     syncPanel();
-    if (panel.isVisible() != model.panelShown)
+    if (shownPanel != model.panelShown)
     {
-        panel.setVisible (model.panelShown);
+        shownPanel = model.panelShown;
+        topBar.setPanelShown (shownPanel);
+        panel.setVisible (shownPanel && ! full);
         resized();
     }
+}
+
+void ClinamenEditor::showHelp (bool on)
+{
+    field.cancelDrag();
+    panel.stack.cancelDrag();
+    help.setVisible (on);
+    if (on) help.toFront (false);
+    else grabKeyboardFocus();
+}
+
+void ClinamenEditor::setFull (bool on)
+{
+    if (full == on) return;
+    field.cancelDrag();
+    panel.stack.cancelDrag();
+    full = on;
+    topBar.setVisible (! full);
+    panel.setVisible (shownPanel && ! full);
+    exitFullBtn.setVisible (false);
+    ixi::setWindowFullScreen (*this, proc.wrapperType, full);   // the real one; in a plugin the window is the host's
+    if (proc.wrapperType == AudioProcessor::wrapperType_Standalone)
+        if (auto* window = findParentComponentOfClass<DocumentWindow>())
+        {
+            for (auto* c : window->getChildren())               // the title bar's Options button
+                if (auto* options = dynamic_cast<TextButton*> (c)) options->setVisible (! full);
+            window->resized();                                  // with or without the title bar, also when the size is the same
+        }
+    resized();
+    grabKeyboardFocus();
+    if (full) toast (String::fromUTF8 ("Full screen \xc2\xb7 Esc or V: back"), false);
 }
 
 ClinamenEditor::~ClinamenEditor()
@@ -92,9 +132,11 @@ ClinamenEditor::~ClinamenEditor()
 void ClinamenEditor::resized()
 {
     auto r = getLocalBounds();
-    topBar.setBounds (r.removeFromTop (44));
+    if (! full) topBar.setBounds (r.removeFromTop (44));
     if (panel.isVisible()) panel.setBounds (r.removeFromRight (jlimit (300, 350, getWidth() / 4)));
     field.setBounds (r);
+    help.setBounds (getLocalBounds());
+    exitFullBtn.setBounds (getWidth() - 132 - 12, 12, 132, 26);
     if (toastView.isVisible()) toastView.placeIn (field.getBounds());
 }
 
@@ -102,6 +144,11 @@ void ClinamenEditor::timerCallback()
 {
     topBar.tick();
     maximise.remember (*this);
+    if (shownPlaying != proc.model.isPlaying()) { shownPlaying = ! shownPlaying; syncPanel(); }
+    // full screen: the way out shows while the pointer is near the top and nothing is being dragged
+    const auto mouse = getMouseXYRelative();
+    const bool nearTop = full && ! help.isVisible() && ! field.isDragging() && getLocalBounds().contains (mouse) && mouse.y < 60;
+    if (exitFullBtn.isVisible() != nearTop) { exitFullBtn.setVisible (nearTop); if (nearTop) exitFullBtn.toFront (false); }
     checkHeldKeys();
     // an Esc that something else took (it closed a menu): its auto-repeat must not come here as a new press
     if (escDown || ! isKeyReallyDown (ESC_KEY)) escTicks = 0;
@@ -119,6 +166,7 @@ void ClinamenEditor::checkHeldKeys()
     if (escDown && ! isKeyReallyDown (ESC_KEY)) escDown = false;
     if (spaceDown && ! isKeyReallyDown (' ')) spaceDown = false;
     if (cDown && ! isKeyReallyDown ('c')) cDown = false;
+    if (fullKey != 0 && ! isKeyReallyDown (fullKey)) fullKey = 0;
 }
 
 bool ClinamenEditor::keyStateChanged (bool)
@@ -138,13 +186,24 @@ bool ClinamenEditor::keyPressed (const KeyPress& k)
         escDown = true;
         if (field.cancelDrag() || panel.stack.cancelDrag()) return true;
         if (Desktop::getInstance().getMainMouseSource().isDragging()) return true;      // a control in use: without the selection it would act on every pad
+        if (help.isVisible()) { showHelp (false); return true; }
         const bool inMenu = dynamic_cast<ComboBox*> (getCurrentlyFocusedComponent()) != nullptr;
         grabKeyboardFocus();   // never unfocusAllComponents(): with no focus at all the keys would not get here (guide §10)
         if (inMenu) return true;
+        if (full) { setFull (false); return true; }
         model.select ([] (const clinamen::PadItem&) { return false; });
         return true;
     }
     if (mods.isCommandDown() || mods.isCtrlDown() || mods.isAltDown()) return false;
+    const auto ch = CharacterFunctions::toLowerCase (k.getTextCharacter());
+    if (ch == 'h' || ch == '?') { showHelp (! help.isVisible()); return true; }
+    if (help.isVisible()) return false;             // the field is behind it
+    if (ch == 'v' || k.isKeyCode (KeyPress::F11Key))
+    {
+        const int key = ch == 'v' ? 'v' : F11_KEY;
+        if (fullKey != key) { fullKey = key; setFull (! full); }
+        return true;
+    }
     if (k.isKeyCode (KeyPress::spaceKey))           // bounce / wrap, the original's key; not Play (docs/DECISIONS.md)
     {
         if (! spaceDown) model.setBounce (! model.isBouncing());
@@ -152,7 +211,7 @@ bool ClinamenEditor::keyPressed (const KeyPress& k)
         return true;
     }
     if (k.isKeyCode (KeyPress::deleteKey) || k.isKeyCode (KeyPress::backspaceKey)) { model.removePads (model.selectedIds()); return true; }
-    switch (CharacterFunctions::toLowerCase (k.getTextCharacter()))
+    switch (ch)
     {
         case 'c': cDown = true; return true;
         case 'f': model.setFreeze (! model.isFrozen()); return true;

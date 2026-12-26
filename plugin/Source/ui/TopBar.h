@@ -1,5 +1,5 @@
-// Clinamen — top bar: title, version, ixi logo (the site link), Play / Stop and the master box (L/R meters, Vol).
-// Rec WAV, Help, Panel, Full Screen and the hints come with what they open. SPDX-License-Identifier: GPL-3.0-or-later
+// Clinamen — top bar: title, version, ixi logo (the site link), Play / Stop, the master box (L/R meters, Vol),
+// Help, Panel, Full Screen and the hints. Rec WAV comes in stage 5. SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 #include <JuceHeader.h>
@@ -31,6 +31,8 @@ public:
     ~TopBar() override;
     void tick();                       // ~15 Hz from the editor
     void updatePlay();                 // text, style and icon, only when the play state changes
+    void setPanelShown (bool on)       { ixi::ui::setPanelButton (panelBtn, on); }
+    std::function<void()> onHelp, onPanel, onFullScreen;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -49,8 +51,9 @@ private:
                       volValue { ixi::ui::mono (10.0f), ixi::ui::slate700, juce::Justification::centredRight };
     juce::Slider masterVol { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> volAttach;
+    ixi::ui::StyledButton helpBtn { "Help" }, panelBtn, fullBtn;
     double lastTick = 0;
-    juce::Rectangle<int> masterBox;
+    juce::Rectangle<int> masterBox, hintsArea;
     juce::String shownL, shownR;
 };
 
