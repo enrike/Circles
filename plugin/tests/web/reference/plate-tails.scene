@@ -1,0 +1,51 @@
+rate 48000
+blocks 1800
+keep 12
+pads 7
+synth 1
+plate 1
+0 sample 1 0
+0 sample 2 1
+0 sample 3 2
+0 sample 4 3
+0 sample 5 4
+0 sample 6 5
+0 set playing 1
+0 params plate 0.8 plateSize 0.5 plateRing 0.9 plateDamp 0.5 reach 300
+0 pad 0 active 1 held 0 hx 0.1 hy 0.8 ha 0 hm 0 x 0.35 y 0.3 sx 1 sy 1 sample 1 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0 src 0 note 57 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 0.55 bright 0.55 rate 2 partials 8 harmonic 0 decay 0.5 attack 0 blows 1 sync 0
+0 pad 1 active 1 held 0 hx 0.23 hy 0.7000000000000001 ha 0 hm 0 x 0.38999999999999996 y 0.35 sx 1 sy 1 sample 2 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0 src 1 note 57 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 0.55 bright 0.55 rate 2 partials 8 harmonic 0 decay 0.5 attack 0 blows 1 sync 0
+0 pad 2 active 1 held 0 hx 0.36 hy 0.6000000000000001 ha 0 hm 0 x 0.43 y 0.4 sx 1 sy 1 sample 3 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0 src 2 note 57 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 0.55 bright 0.55 rate 2 partials 8 harmonic 0 decay 0.5 attack 0 blows 1 sync 0
+0 pad 3 active 1 held 0 hx 0.49 hy 0.5 ha 0 hm 0 x 0.47 y 0.45 sx 1 sy 1 sample 4 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0 src 3 note 57 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 0.55 bright 0.55 rate 2 partials 8 harmonic 0 decay 0.5 attack 0 blows 1 sync 0
+0 pad 4 active 1 held 0 hx 0.62 hy 0.4 ha 0 hm 0 x 0.51 y 0.5 sx 1 sy 1 sample 5 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0 src 4 note 57 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 0.55 bright 0.55 rate 2 partials 8 harmonic 0 decay 0.5 attack 0 blows 1 sync 0
+0 pad 5 active 1 held 0 hx 0.75 hy 0.30000000000000004 ha 0 hm 0 x 0.55 y 0.55 sx 1 sy 1 sample 6 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0 src 5 note 57 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 0.55 bright 0.55 rate 2 partials 8 harmonic 0 decay 0.5 attack 0 blows 1 sync 0
+0 pad 6 active 1 held 0 hx 0.88 hy 0.19999999999999996 ha 0 hm 0 x 0.59 y 0.6000000000000001 sx 1 sy 1 sample 1 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0 src 0 note 57 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 0.55 bright 0.55 rate 2 partials 8 harmonic 0 decay 0.5 attack 0 blows 1 sync 0
+200 pad 1 muted 1
+210 pad 4 muted 1
+230 pad 2 active 0
+240 pad 5 active 0
+241 pad 5 active 1 held 0 hx 0.9 hy 0.9 ha 0 hm 0 x 0.5 y 0.5 sx 1 sy 1 sample 0 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0 src 1 note 57 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 0.55 bright 0.55 rate 2 partials 8 harmonic 0 decay 0.5 attack 0 blows 0 sync 0
+500 pad 1 muted 0
+520 pad 4 muted 0 hx 0.3
+600 pad 3 src 4
+650 pad 0 sample 5
+700 pad 6 sample 0
+760 pad 2 active 1 held 0 hx 0.5 hy 0.5 ha 0 hm 0 x 0.45 y 0.4 sx 1 sy 1 sample 0 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0 src 5 note 57 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 0.55 bright 0.55 rate 2 partials 8 harmonic 0 decay 0.5 attack 0 blows 5 sync 0
+900 pad 0 held 1 tx 0.05 ty 0.95
+900 pad 1 held 1 tx 0.2 ty 0.05
+900 pad 2 held 1 tx 0.35 ty 0.95
+900 pad 3 held 1 tx 0.49999999999999994 ty 0.05
+900 pad 4 held 1 tx 0.65 ty 0.95
+900 pad 5 held 1 tx 0.8 ty 0.05
+900 pad 6 held 1 tx 0.95 ty 0.95
+1150 pad 0 tx 0.5 ty 0.5
+1150 pad 1 tx 0.5 ty 0.5
+1150 pad 2 tx 0.5 ty 0.5
+1150 pad 3 tx 0.5 ty 0.5
+1150 pad 4 tx 0.5 ty 0.5
+1150 pad 5 tx 0.5 ty 0.5
+1150 pad 6 tx 0.5 ty 0.5
+1300 set playing 0
+1304 set playing 1
+1450 set playing 0
+1500 set playing 1
+1600 params plateRing 0

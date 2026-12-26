@@ -5,7 +5,8 @@
 // Run it again only when a scene is added or changed: the web's engine does not change, and the same scene gives the same bytes.
 // From `lib.js` of the branch `tests`. What it writes:
 //   <scene>.scene   text: what is told to the engine and at which block, one order per line; the C++ test reads the same file
-//   <scene>.ref     float32 little endian: of one block in every `keep`, the output (2 x 128) and the state of each pad (STATE; with `synth`, SYNTH_STATE too)
+//   <scene>.ref     float32 little endian: of one block in every `keep`, the output (2 x 128) and the state of each pad (STATE; with `synth`, SYNTH_STATE too;
+//                   with `plate`, PLATE_STATE as well, and after the pads how much each mode of the plate rings)
 //   sounds.ref (float32), grid.ref (float64)      pieces on their own, see below
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -13,7 +14,7 @@ const out = path.join(__dirname, 'reference');
 const html = fs.readFileSync(path.join(__dirname, '../../../web/index.html'), 'utf8').replace(/\r\n/g, '\n');
 const script = id => html.match(new RegExp('<script[^>]*id="' + id + '"[^>]*>([\\s\\S]*?)</script>'))[1];
 const engineAt = sr => new Function('sampleRate', 'AudioWorkletProcessor', 'registerProcessor',
-  script('pitchgrid') + script('worklet') + ';return { CirclesProcessor, Limiter, travelPitch, SCALES };')(sr, class { constructor () { this.port = { postMessage () {} }; } }, () => {});
+  script('pitchgrid') + script('worklet') + ';return { CirclesProcessor, Limiter, travelPitch, SCALES, PLATE, plateShapes };')(sr, class { constructor () { this.port = { postMessage () {} }; } }, () => {});
 const sounds = new Function(html.match(/function builtInSounds \(\) \{[\s\S]*?\n\}/)[0] + ';return builtInSounds();')();
 
 const BLOCK = 128;
@@ -22,6 +23,7 @@ const SYNTH_STATE = {              // the scenes with other sources than Sample
   src: (e, k) => e.pads[k].src, level: (e, k) => e.pads[k].level,
   beat: (e, k) => e.pads[k].src >= 4 ? e.beat(k) : 0,                       // how far the next blow of Repeat is: only of Pluck and Klang
 };
+const PLATE_STATE = ['rings', 'gain', 'rough'];      // the plate's own arrays: does the pad ring in it, the gain that keeps its volume, its rub
 const BOOLS = ['active', 'reverse', 'loopXfade', 'muted', 'bounce', 'freeze', 'playing'];
 const DEFAULT_VOL = Math.pow(10, -1.4 / 20);
 
@@ -35,12 +37,12 @@ const save = (name, values, Type = Float32Array) => fs.writeFileSync(path.join(o
 // ---------------------------------------------------------------- the scenes
 // A scene is a list of orders, [block, what, ...]: pad <slot> <fields>, params <fields>, set <key> <value>, sample <id> <number of the sound>, unsample <id>.
 class Scene {
-  constructor (name, { sr = 48000, blocks, keep = 1, pads, synth = false }) { Object.assign(this, { name, sr, blocks, keep, pads, synth, orders: [] }); }
+  constructor (name, { sr = 48000, blocks, keep = 1, pads, synth = false, plate = false }) { Object.assign(this, { name, sr, blocks, keep, pads, synth: synth || plate, plate, orders: [] }); }
   at (block, what, ...rest) { this.orders.push([block, what, ...rest]); return this; }
   begin (sampleIds = [1, 2, 3, 4, 5, 6]) { for (const id of sampleIds) this.at(0, 'sample', id, id - 1); return this.at(0, 'set', 'playing', true); }
   text () {
     const n = v => typeof v === 'boolean' ? +v : v, fields = f => Object.entries(f).map(([k, v]) => k + ' ' + n(v)).join(' ');
-    return [`rate ${this.sr}`, `blocks ${this.blocks}`, `keep ${this.keep}`, `pads ${this.pads}`, ...(this.synth ? ['synth 1'] : []),
+    return [`rate ${this.sr}`, `blocks ${this.blocks}`, `keep ${this.keep}`, `pads ${this.pads}`, ...(this.synth ? ['synth 1'] : []), ...(this.plate ? ['plate 1'] : []),
             ...this.orders.map(([b, what, ...r]) => [b, what, ...r.map(v => typeof v === 'object' ? fields(v) : n(v))].join(' '))].join('\n') + '\n';
   }
   run () {
@@ -64,7 +66,9 @@ class Scene {
       for (let k = 0; k < this.pads; k++) {
         for (const s of STATE) kept.push(+p.e.pads[k][s]);
         if (this.synth) for (const s in SYNTH_STATE) kept.push(SYNTH_STATE[s](p.e, k));
+        if (this.plate) for (const s of PLATE_STATE) kept.push(p.e.plate[s][k]);
       }
+      if (this.plate) kept.push(...p.e.plate.level);
     }
     if (kept.some(v => !Number.isFinite(v))) throw new Error(this.name + ': not finite');
     const db = x => (20 * Math.log10(Math.max(1e-9, x))).toFixed(1);
@@ -253,6 +257,60 @@ for (const sr of [44100, 48000, 96000]) {
   }
 }
 
+// ---------------------------------------------------------------- the plate
+const PLATE_ON = { plate: .5, plateSize: .5, plateRing: .5, plateDamp: .5 };          // the app's defaults
+
+// Held and struck sources at once, their circles on their way, and the squares dragged, one after another and all together.
+{
+  const r = random(61), s = scene('plate', { blocks: 2400, keep: 20, pads: 9, plate: true }).begin().at(0, 'params', { ...PLATE_ON, reach: 450, speed: 1.5, grid: 2 });
+  for (let k = 0; k < 9; k++) s.at(0, 'pad', k, synth(k % 6, .15 + .08 * k, r.u(), { hx: r.u(), hy: r.u(), sample: 1 + k % 6, note: 45 + 4 * k, rate: 3, blows: 2, ha: r.u(-3, 3), hm: r.u(0, 60), vol: .3 + .07 * k }));
+  for (let i = 0; i < 300; i++) s.at(400 + 3 * i, 'pad', i / 34 | 0, { hx: .5 + .5 * Math.sin(i / 9), hy: .5 + .5 * Math.cos(i / 13) });
+  for (let i = 0; i < 60; i++) for (let k = 0; k < 9; k++) s.at(1500 + 5 * i, 'pad', k, { hx: Math.abs(Math.sin(k + i / 20)), hy: Math.abs(Math.cos(2 * k + i / 20)) });
+}
+
+// Amount, Size, Ring and Damp from end to end and in jumps; the plate comes in and goes out while everything sounds, also with Stop.
+{
+  const r = random(62), s = scene('plate-controls', { blocks: 3000, keep: 24, pads: 8, plate: true }).begin().at(0, 'params', { reach: 450 });
+  for (let k = 0; k < 8; k++) s.at(0, 'pad', k, synth(k % 6, .2 + .08 * k, r.u(.1, .9), { hx: r.u(), hy: r.u(), sample: 1 + k % 6, note: 45 + 5 * k, rate: 4, blows: 4, ha: r.u(-3, 3), hm: 30 }));
+  s.at(100, 'params', { plate: .5 }).at(300, 'params', { plate: 1 }).at(500, 'params', { plate: 0 }).at(560, 'params', { plate: .001 }).at(620, 'params', { plate: .7 });
+  for (let i = 0; i <= 100; i++) s.at(700 + 4 * i, 'params', { plateSize: .35 + i / 200 }).at(1150 + 4 * i, 'params', { plateRing: i / 100 }).at(1600 + 4 * i, 'params', { plateDamp: i / 100 });
+  s.at(2050, 'params', { plateSize: .35, plateRing: .1, plateDamp: 0 }).at(2200, 'params', { plateSize: .6, plateRing: 1 }).at(2400, 'set', 'playing', false).at(2430, 'params', { plate: 0 }).at(2450, 'params', { plate: .8 })
+   .at(2480, 'set', 'playing', true).at(2700, 'params', { plate: 0 }).at(2703, 'params', { plate: 1 });
+}
+
+// What rings when its pad does not sound any more: Mute, removed, another one in its place, another source, circles that part, Stop. A long Ring.
+{
+  const s = scene('plate-tails', { blocks: 1800, keep: 12, pads: 7, plate: true }).begin().at(0, 'params', { ...PLATE_ON, plateRing: .9, plate: .8, reach: 300 });
+  for (let k = 0; k < 7; k++) s.at(0, 'pad', k, synth(k % 6, .35 + .04 * k, .3 + .05 * k, { hx: .1 + .13 * k, hy: .8 - .1 * k, sample: 1 + k % 6, rate: 2, blows: 1 }));
+  s.at(200, 'pad', 1, { muted: true }).at(210, 'pad', 4, { muted: true }).at(230, 'pad', 2, { active: false }).at(240, 'pad', 5, { active: false }).at(241, 'pad', 5, synth(LINES, .5, .5, { hx: .9, hy: .9 }))
+   .at(500, 'pad', 1, { muted: false }).at(520, 'pad', 4, { muted: false, hx: .3 }).at(600, 'pad', 3, { src: PLUCK }).at(650, 'pad', 0, { sample: 5 }).at(700, 'pad', 6, { sample: 0 }).at(760, 'pad', 2, synth(KLANG, .45, .4, { hx: .5, hy: .5, blows: 5 }));
+  for (let k = 0; k < 7; k++) s.at(900, 'pad', k, { held: 1, tx: .05 + .15 * k, ty: k % 2 ? .05 : .95 }).at(1150, 'pad', k, { tx: .5, ty: .5 });
+  s.at(1300, 'set', 'playing', false).at(1304, 'set', 'playing', true).at(1450, 'set', 'playing', false).at(1500, 'set', 'playing', true).at(1600, 'params', { plateRing: 0 });
+}
+
+// Everything at random through the plate, at three sample rates: all the pads at once.
+for (const sr of [44100, 48000, 96000]) {
+  const r = random(sr + 2), s = scene('plates-' + sr, { sr, blocks: 5000, keep: 60, pads: 32, plate: true }).begin(), on = new Set();
+  const sound = () => ({ src: r.i(6), sample: 1 + r.i(6), note: 24 + r.i(61), tone: r.u(), shimmer: r.u(), bands: r.i(3), ringTime: r.u(), bright: r.u(), decay: r.u(), partials: 2 + r.i(11), rate: r.u(0, 8), blows: r.u(0, 8), detune: r.yes(.3) ? r.u(0, 100) : 0 });
+  const spot = () => ({ ha: r.u(-Math.PI, Math.PI), hm: r.yes(.3) ? 0 : r.u(0, 80) }), square = () => ({ hx: r.u(), hy: r.u() });
+  const add = (b, k) => { on.add(k); s.at(b, 'pad', k, synth(0, r.u(), r.u(), { ...sound(), ...spot(), ...square(), vol: r.u(.2, .9) })); };
+  for (let k = 0; k < 14; k++) add(0, k);
+  s.at(0, 'params', { ...PLATE_ON, reach: 300, speed: 1.5 });
+  for (let b = 5; b < 5000; b += 1 + r.i(20)) {
+    const k = r.i(32), what = r.i(12);
+    if (!on.has(k)) add(b, k);
+    else if (what === 0) { on.delete(k); s.at(b, 'pad', k, { active: false }); }
+    else if (what < 3) s.at(b, 'pad', k, sound());
+    else if (what < 6) s.at(b, 'pad', k, square());
+    else if (what === 6) s.at(b, 'pad', k, { muted: r.yes(.4) });
+    else if (what === 7) s.at(b, 'pad', k, spot());
+    else if (what === 8) s.at(b, 'params', { [['plateRing', 'plateDamp', 'plateRing'][r.i(3)]]: r.u() });
+    else if (what === 9) s.at(b, 'params', r.yes(.5) ? { plate: r.yes(.25) ? 0 : r.u() } : { plateSize: r.u(.35, .85) });
+    else if (what === 10) s.at(b, 'params', r.yes(.5) ? { reach: r.u(60, 600), speed: r.u(0, 4) } : { grid: r.i(4), scale: r.i(16), pitchMin: -r.i(37), pitchMax: r.i(37) });
+    else if (r.yes(.4)) s.at(b, 'set', 'playing', false).at(b + 5 + r.i(60), 'set', 'playing', true);
+  }
+}
+
 // ---------------------------------------------------------------- all of it
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out);
@@ -278,5 +336,11 @@ for (const s of scenes) { const kept = s.run(); fs.writeFileSync(path.join(out, 
     }
   }
   save('grid.ref', v, Float64Array);
+}
+// The plate: its modes (m, n, sign, pitch over the lowest), and then rows of x, y and the 40 modes there.
+{
+  const { PLATE, plateShapes } = engineAt(48000), r = random(9), v = PLATE.flat(), out = new Float64Array(PLATE.length);
+  for (let i = 0; i < 60; i++) { const x = i < 4 ? i & 1 : r.u(), y = i < 4 ? i >> 1 : r.u(); plateShapes(x, y, out, 0); v.push(x, y, ...out); }
+  save('shapes.ref', v, Float64Array);
 }
 console.log('total', (fs.readdirSync(out).reduce((a, f) => a + fs.statSync(path.join(out, f)).size, 0) / 1024).toFixed(0), 'KB');
