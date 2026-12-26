@@ -252,5 +252,5 @@ void referenceTests (double sampleRate)
     gridTest();
     for (const char* name : { "still", "motion-wrap", "motion-bounce", "held", "grids", "sample", "detune", "loud", "soft", "lines", "spectral", "breath", "pluck", "klang", "changes",
                               "everything-44100", "everything-48000", "everything-96000",
-                              "sources-44100", "sources-48000", "sources-96000" }) sceneTest (name, sampleRate);
+                              "edges-44100", "edges-96000", "sources-44100", "sources-48000", "sources-96000" }) sceneTest (name, sampleRate);
 }
