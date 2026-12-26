@@ -538,6 +538,6 @@ The last two buttons of the top bar, 32 px wide, with the drawings of `IxiUiKit.
 ## Copy sound and copy all (owner, 26 Dec 2026; common rule, guide §3)
 - *Copy sound*: the sample, its region, Reverse and Loop crossfade; only from a pad with a sample. Before, it took the synthesis settings and the Detune along.
 - *Copy all*: the source with every setting, the volume, and the direction and speed of the circle. The other pad keeps its place, number, Mute, Lock and selection. On a pad without a sample, the only one of the two.
-- **The circle of the other pad stays where it is**, as its square does (ours: the guide says "the circle", and its place is a place): on the same point both circles would be one, at full volume.
+- **The circle of the other pad stays where it is**, as its square does (owner, 26 Dec 2026): on the same point both circles would be one, at full volume.
 - Right-button drag: the sound; with Shift, all. A label by the pointer says which, live, and what it says at the release counts. Firefox opens its own menu with Shift + right button: there, press Shift once the drag has started (not tried).
 - "stop all sounds" is now "stop" / "play", the same as the button of the top bar.
