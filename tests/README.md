@@ -37,3 +37,5 @@ A copy of the working scripts (25 Dec 2026), kept so that they are not lost. The
 `esc.js` Esc never stops the sound: what each press does. `gd.js` and `t5.js` ask for the same. They need the branch `card-order`.
 
 `copy.js` Copy sound and copy all, in the menu and dragging with Shift; stop / play in the menu. It needs the branch `card-order`.
+
+`bar.js` The bar keeps its buttons in narrow windows; Esc does nothing with a control of the panel held.

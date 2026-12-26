@@ -1,0 +1,8 @@
+// The top bar in narrow windows keeps its buttons; Esc does nothing with the mouse down on the panel (guide §3).
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:860}}),er=[];p.on('pageerror',e=>er.push(''+e));await p.goto('file:///home/user/circles/web/index.html');const W=t=>p.waitForTimeout(t),ok=(v,n,x='')=>console.log(v?'[ok]':'[FAIL]',n,v?'':JSON.stringify(x));await W(300);
+await p.evaluate(()=>{pads[0].selected=true;primaryId=pads[0].id;refreshPanel()});const sel=()=>p.evaluate(()=>selectedPads().length);
+const r=await p.evaluate(()=>{const q=$('padVol').getBoundingClientRect();return[q.left+q.width/2,q.top+q.height/2]});await p.mouse.move(...r);await p.mouse.down();await p.mouse.move(r[0]-20,r[1]);await p.keyboard.press('Escape');ok(await sel()===1,'Esc with a slider held: the selection stays');await p.mouse.up();
+ok(await p.evaluate(()=>pads.filter(q=>Math.abs(q.volDb+1.4)>.01).length)===1,'only that pad changed');await p.keyboard.press('Escape');ok(await sel()===0,'released: Esc clears it');
+await p.click('#play');await W(500);await p.click('#rec');await W(200);
+for(const w of [1280,900,820,809,790,750]){await p.setViewportSize({width:w,height:700});await W(80);const o=await p.evaluate(()=>{const h=document.querySelector('header');return[h.scrollWidth-h.clientWidth,['play','rec','helpBtn','panelBtn','fullBtnTop'].every(i=>$(i).offsetWidth&&$(i).getBoundingClientRect().right<=innerWidth)]});ok(o[0]<=0&&o[1],'bar at '+w+': every button',o)}
+ok(!er.length,'no errors',er);await b.close()})()
