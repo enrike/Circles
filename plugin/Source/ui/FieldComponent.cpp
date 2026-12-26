@@ -15,7 +15,7 @@ static Colour padColour (size_t slot)            // the web's COLORS
 FieldComponent::FieldComponent (Model& m) : model (m)
 {
     setOpaque (true);
-    startTimerHz (30);
+    startTimerHz (15);                              // as in every app (guide §3)
 }
 
 void FieldComponent::resized()
