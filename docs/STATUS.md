@@ -33,7 +33,7 @@ Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-promp
 - **For 5**, what stage 4 leaves ready:
   - The image: `Model::image` is the object of the session as it came (from the web, with `data`); it is saved again but not drawn. Another image is another object: never change it in place (`Model::getListXml` looks at which object it is).
     `applySessionJson`, `newSession` and `resetToDefault` already set it or remove it. From the template, `BackImage` (`unpack` for the web's `data`); the help and the text of the drop ("Drop audio files or Clinamen sessions") have to name it.
-  - SAMPLING: the card is called `smp`, after `src` as in the web, closed the first time (`Model::isCardOpenAtFirst` knows it already). Recorded files need a path, or a session cannot find them again: only the six sounds of the app may have none.
+  - SAMPLING: the card is called `smp`, between `plate` and `sess` as in the web, closed the first time (`Model::isCardOpenAtFirst` knows it already). Recorded files need a path, or a session cannot find them again: only the six sounds of the app may have none.
   - `Model::loadFiles` and `LoadFor` say what files are for; a recording comes in by `addToLibrary` and then `linkPending`.
   - Rec WAV goes in the top bar, with its line in the help.
 
