@@ -21,7 +21,7 @@ const n=await names();ok('one selected: only it',n[0]=='wind.wav'&&n.slice(1).ev
 if(process.env.XF){
  ok('xfade off by default',await p.evaluate(()=>pads.every(q=>!q.loopXfade)));
  await p.click('#xfadeSeg button:nth-child(2)');ok('xfade only pad 1',await p.evaluate(()=>pads.map(q=>+q.loopXfade).join(''))=='10000000');
- await p.evaluate(()=>copySound(pads[0],[pads[1]]));ok('copied',await p.evaluate(()=>pads[1].loopXfade));
+ await p.evaluate(()=>copyPad(pads[0],[pads[1]],false));ok('copied',await p.evaluate(()=>pads[1].loopXfade));
  await p.evaluate(()=>clonePads([pads[0]]));ok('cloned',await p.evaluate(()=>pads[8].loopXfade));
  const d=await p.evaluate(()=>sessionData());ok('session per pad',d.pads.map(q=>+q.loopXfade).join('')=='110000001'&&!('loopXfade' in d.settings));
  ok('round trip',await p.evaluate(d=>{applySession(d);return pads.map(q=>+q.loopXfade).join('')},d)=='110000001');
