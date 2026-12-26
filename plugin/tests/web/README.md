@@ -7,3 +7,16 @@ told to it (`.scene`, text) and what it gave (`.ref`). `clinamen_engine_tests` r
 
 Run it only when a scene is added or changed. It always writes the same bytes: with nothing changed, `git status` shows nothing.
 Nothing is compared as exactly equal: JavaScript and C++ round `sin`, `cos` and `pow` in their own way.
+
+# Sessions of the web
+
+`make-sessions.js` runs the page itself in Chromium (Playwright) and writes `reference/sessions.json`: sessions saved by the web and by its versions of
+before (from the history of the repository, so it needs a whole clone), and what the frozen web makes of each one when it opens it and saves it again.
+`clinamen_plugin_tests` opens the same ones and has to save the same. It always writes the same bytes too.
+
+    node plugin/tests/web/make-sessions.js
+
+The other way round, the web opening what the C++ saves:
+
+    scripts/run-gui-tests.sh <build>/clinamen_plugin_tests <folder>
+    node plugin/tests/web/make-sessions.js <folder>/sessions

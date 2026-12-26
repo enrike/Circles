@@ -3,7 +3,7 @@
 Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `docs/DECISIONS.md` (the why of everything), then this.
 The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it to others: keep them up to date. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
 
-Guide: ba097c8 (the guide commit this app is up to date with).
+Guide: 2567af8 (the guide commit this app is up to date with).
 
 ## The port to JUCE (26 Dec 2026; go on from here)
 Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-prompt.md`; the plan, what was decided and where each file comes from, the last section of `docs/DECISIONS.md`.
@@ -17,8 +17,9 @@ Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-promp
 | 2c The plate | done and pushed on 26 Dec 2026; the owner tried the Linux build ("todo ok"). The same samples as the web's in six more scenes |
 | 3a The field: pads, circles, arrows, sand, mouse and menu | done and pushed on 26 Dec 2026; the owner tried the Linux build ("todo ok"). Drawn as the web's |
 | 3b The panel, the top bar, the help and the cards that move and fold | done and pushed on 26 Dec 2026; not tried by the owner yet. The same as the web's, but SAMPLING, SESSIONS and Image |
-| 4 Sessions, presets and the plugin's whole state | **next**, high effort |
-| 5 SAMPLING, Rec WAV, the background image; 6 MIDI; 7 final review | later (`docs/port-prompt.md`) |
+| 4 Sessions, presets and the plugin's whole state | done on 26 Dec 2026, **not pushed**, not tried by the owner yet. It opens the web's sessions, the old ones too, and the web opens its |
+| 5 SAMPLING, Rec WAV, the background image | **next**, medium effort |
+| 6 MIDI; 7 final review | later (`docs/port-prompt.md`) |
 
 - **Seen by hand in 3b** (the real Standalone, with a pretended mouse and keyboard on Linux): moving and folding cards, Esc, the help, full screen, F after a click on the panel.
 - **Tests**: `clinamen_engine_tests <rate>`, `clinamen_plugin_tests`, `clinamen_host_tests` (VST3 and LV2), pluginval 5 (VST3): all pass on Linux. ASan + UBSan: the three of them. TSan: only the engine, with two threads.
@@ -27,13 +28,14 @@ Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-promp
 - **What it opens with**: the web's eight still pads with Lines. The field and the panel are whole, with mouse, menu and keys (H, V, F11, Space, F, G, C, Del, Esc).
 - **CPU** of the engine alone, in this container, 32 pads of the six sources with the plate: 16 to 30 % of a core at 48 kHz, 30 to 40 % at 96. The rest, and the peaks of small blocks, in DECISIONS.
 - **Build**: `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release [-DJUCE_DIR=<JUCE 9.0.6>]`, `cmake --build build`, `scripts/run-gui-tests.sh ctest --test-dir build`. A new container needs the apt packages of `.github/workflows/build.yml`.
-- **For 4**: from the web, `sessionData`, `applySession`, `ourApp`, `withPresets`, the script `presets` and the SESSIONS card; from the templates, `session/SessionRow.h`, `SessionStore` and `ui/ReselectComboBox.h`; from SpinDrum, how the processor saves its state.
-  - `Model::toValueTree / fromValueTree` have only what the app remembers of its interface (panel, cards, guides, sand, animation, outline, background): the pads and the library are missing, so a DAW does not get its pads back yet.
-  - The host may ask for the state from another thread: see `refreshStateCache` in the processor. The state goes at once with the whole model, or a session half loaded could be saved.
-  - Solo is off after a session is loaded. `PadItem` has no `pending` yet (the name of a sample that is missing): PAD says "missing: name" in the web, and a file loaded with that name links by itself.
-  - The card: a class in `ui/PanelCards.*` called `sess`, before `set`, closed the first time: `Model::isCardOpen` opens the ones it does not know, and `resetToDefault` opens all of them: both have to leave `sess` (and `smp`) out.
-  - "reset to default" is the web's, pads' places included. Whether that changes is the owner's to say.
-  - The help (`ui/HelpOverlay.cpp`) and the top bar's Rec WAV have to get what the web's have, when each thing comes.
+- **Seen by hand in 4** (the real Standalone on Linux): a preset from the menu, Save with its dialog, closed and opened again: everything comes back.
+- **Sessions**: `ModelSessions.cpp`, and the last section of DECISIONS. `node plugin/tests/web/make-sessions.js` makes the sessions of the web that the tests open, and also opens in the web the ones that `clinamen_plugin_tests <folder>` saves.
+- **For 5**, what stage 4 leaves ready:
+  - The image: `Model::image` is the object of the session as it came (from the web, with `data`); it is saved again but not drawn. Another image is another object: never change it in place (`Model::getListXml` looks at which object it is).
+    `applySessionJson`, `newSession` and `resetToDefault` already set it or remove it. From the template, `BackImage` (`unpack` for the web's `data`); the help and the text of the drop ("Drop audio files or Clinamen sessions") have to name it.
+  - SAMPLING: the card is called `smp`, after `src` as in the web, closed the first time (`Model::isCardOpenAtFirst` knows it already). Recorded files need a path, or a session cannot find them again: only the six sounds of the app may have none.
+  - `Model::loadFiles` and `LoadFor` say what files are for; a recording comes in by `addToLibrary` and then `linkPending`.
+  - Rec WAV goes in the top bar, with its line in the help.
 
 ## The web prototype, closed (26 Dec 2026)
 **`web/` is closed** (owner, 26 Dec 2026), at 213b879: next is the port, in a new session that starts from `docs/port-prompt.md`.
@@ -93,7 +95,8 @@ Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-promp
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-1. To hear the port, when there is a build to download (the next "sube"): Play and Stop, the eight pads that move, with the six sources, whether anything clicks. 2. Whether the app opens playing (as the others, as it is now) or stopped (as the web). 3. The last sample of a loop (DECISIONS, last section). 4. The size of the window is heard (the shape of the field changes the distances, as in the web): whether a session keeps the shape it was made with; for stage 4. 5. Before the first public version: a trademark check of the name, and the code of the plugin.
+1. To hear the port, when there is a build to download (the next "sube"): Play and Stop, the eight pads that move, with the six sources, whether anything clicks. 2. Whether the app opens playing (as the others, as it is now) or stopped (as the web). 3. The last sample of a loop (DECISIONS, last section). 4. The mouse wheel over a slider of the panel moves the slider instead of the panel (JUCE's way, in all the ixi apps; not in the web); the panel has a scroll bar more often now. For the guide, if the owner wants it changed.
+5. Before the first public version: a trademark check of the name, and the code of the plugin.
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
 - The questions by ear are closed (25 Dec 2026).

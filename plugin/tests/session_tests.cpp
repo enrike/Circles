@@ -130,6 +130,13 @@ void opening (const Check& check)
     check (std::isfinite (peak) && peak < 1.0f, "and the engine goes on");
     check (! m.applySessionJson (var ("text"), {}) && m.pads.size() == 4, "something else is refused");
 
+    // pads with a sample but no list of samples: neither the web nor the app write it, but a hand may
+    const auto by = [] (const String& name) { return JSON::parse (R"({ "pads": [ { "source": "sample", "sample": ")" + name + R"(" } ] })"); };
+    m.applySessionJson (by ("bells.wav"), {});
+    check (m.library.size() == 6 && m.getSample (m.pads[0].sampleId) != nullptr && m.getSample (m.pads[0].sampleId)->name == "bells.wav", "pads that name a sample, without a list of them: from the library");
+    m.applySessionJson (by ("nothing.wav"), {});
+    check (m.pads[0].pending && ! m.pads[0].pending->loading, "or it is missing");
+
     // more than there is room for
     Array<var> many;
     for (int k = 0; k < 50; ++k) many.add (session["pads"][0]);
@@ -398,6 +405,7 @@ bool loaded (const Check& check)
             auto& b = *f.moved;
             check (near (plays (b, 0), 0.125f) && near (plays (b, 1), 0.25f) && regionsKept (b), "a state asked while the samples loaded is whole, and knows where they were found");
             check (! b.model.pads[1].pending && b.model.pads[2].pending && b.model.library.size() == 8, "the missing one is still missing");
+            check (b.told.error && b.told.last == "Missing: three.wav (they link when you load them)", "and it is told: " + b.told.last);
             const auto again = b.model.toSessionJson();
             check (again["samples"].size() == 9 && again["pads"][2]["sample"].toString() == "three.wav", "saved again, the missing ones are not lost");
             b.model.selectSession (b.preset ("1 Calm"));

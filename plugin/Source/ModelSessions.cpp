@@ -24,6 +24,8 @@ static const SynthKey SYNTH_KEYS[] = {
 /** The parameters that are numbers in `settings`, with the same name. */
 static constexpr const char* NUMBER_SETTINGS[] = { "speed", "reach", "plate", "plateSize", "plateRing", "plateDamp", "pitchMin", "pitchMax" };
 
+static const char* const LINK_LATER = " (they link when you load them)";
+
 static double rounded (double v, int decimals) { const double k = std::pow (10.0, decimals); return std::round (v * k) / k; }
 
 /** A number of the file, within its limits; the fallback when it is something else. */
@@ -299,10 +301,11 @@ void Model::readPads (const var& d, const File& sessionFile)
             }
             addPad (p);
         }
-    if (keepSounds) return;
-
-    awaited.clear();
-    awaitedActive.reset();
+    if (! keepSounds)
+    {
+        awaited.clear();
+        awaitedActive.reset();
+    }
     for (auto& w : wanted)
         if (w.id == 0)
         {
@@ -315,7 +318,7 @@ void Model::readPads (const var& d, const File& sessionFile)
             {
                 if (w.id != 0) lastSampleId = w.id; else awaitedActive = w.ref;
             }
-    if (restoring)                                             // the state has the whole library: what is not in it had been deleted
+    if (restoring && ! keepSounds)                             // the state has the whole library: what is not in it had been deleted
     {
         std::vector<int> gone;
         for (auto& s : library) if (std::none_of (wanted.begin(), wanted.end(), [&s] (auto& w) { return w.ref.name == s->name; })) gone.push_back (s->id);
@@ -323,8 +326,8 @@ void Model::readPads (const var& d, const File& sessionFile)
     }
     outcome.loading = toLoad.size();
     LoadFor what;
-    what.session = ++sessionLoads;                             // the ones that the session before was loading are not wanted any more
-    if (what.session == 0) what.session = ++sessionLoads;
+    if (! keepSounds || sessionLoads == 0) ++sessionLoads;     // the ones that the session before was loading are not wanted any more. A preset: they are, its pads wait for them
+    what.session = sessionLoads;
     if (! toLoad.isEmpty()) loadFiles (toLoad, what);
 }
 
@@ -362,7 +365,7 @@ String Model::selectSession (int index)
     if (outcome.noPads) return text + "it is from the granular version: only its settings were applied.";
     text << (int) pads.size() << (pads.size() == 1 ? " pad" : " pads");
     if (outcome.loading > 0) text << dot << "loading " << outcome.loading << (outcome.loading == 1 ? " sample" : " samples");
-    if (! outcome.missing.isEmpty()) text << dot << "missing: " << outcome.missing.joinIntoString (", ") << " (they link when you load them)";
+    if (! outcome.missing.isEmpty()) text << dot << "missing: " << outcome.missing.joinIntoString (", ") << LINK_LATER;
     store.messageIsError = ! outcome.missing.isEmpty();
     return text + ".";
 }
@@ -453,6 +456,7 @@ void Model::fromValueTree (const ValueTree& v, const ValueTree& list)
         if (list.hasProperty ("image")) session.getDynamicObject()->setProperty ("image", JSON::parse (list["image"].toString()));
         const ScopedValueSetter<bool> svs (restoring, true);
         applySessionJson (session, {});
+        if (! outcome.missing.isEmpty()) notifyToast ("Missing: " + outcome.missing.joinIntoString (", ") + LINK_LATER, true);
     }
     else                                                       // from before the sessions
     {

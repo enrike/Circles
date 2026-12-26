@@ -47,7 +47,7 @@ ClinamenEditor::ClinamenEditor (ClinamenProcessor& p)
     setWantsKeyboardFocus (true);
     setResizable (true, true);
     setResizeLimits (MIN_W, MIN_H, 4000, 3000);
-    // tall enough for the whole right panel to come without a scroll bar, never bigger than the screen
+    // tall enough for nearly all of the panel, never bigger than the screen
     int w = 1280, h = 990;
     if (auto* d = Desktop::getInstance().getDisplays().getPrimaryDisplay())
     {

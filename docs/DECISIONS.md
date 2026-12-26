@@ -646,10 +646,33 @@ Plan approved by the owner on 26 Dec 2026.
 - **The six cards of the web but SAMPLING and SESSIONS**, and without the Image row: no empty cards nor buttons that do nothing (owner). The help leaves them out too.
 - **Compared with the web side by side**, the panel with each source: the same rows and heights (1 or 2 px of difference: the guide's 24 px per row of switches, the web has 25). The sliders begin a little further in, as in every JUCE app of ixi.
 - **What the app remembers** (`Model::toValueTree`, inside the plugin's state, so per instance in a host): the panel shown or not, the cards that are open, their order (only when it is not the one of the app), guides, sand, pad animation and outline, and the background.
-  In the web the background goes with the session: to be moved with stage 4. Full screen and Solo are never remembered.
+  In the web the background goes with the session: moved in stage 4. Full screen and Solo are never remembered.
 - **Volume in dB**: the double-click of Vol. in the PAD card gives -1.4 dB to every pad of the card, as the web.
 - **Region** acts on the selected pads and shows the last one clicked. The template has no playhead over the wave, the web draws one: the field shows it on the pad, and the template is not changed here.
 - **The colour picker is JUCE's**, in a bubble over the panel, as SpinDrum.
 - **Esc**: a drag (of the field or of a card), a control in use (nothing), the help, a menu that has the keyboard (only lets it go), full screen, the selection. One press, one of them.
 - **Files dropped or loaded** now as in the web: on a pad, it and its selection; one file elsewhere, the selected pads and the next pad that is clicked; several, in order to the empty pads.
 - **It starts as the web's**: eight still pads with Lines, together in the middle. It sounds at once, and nothing moves until somebody pulls a handle or presses Vectors (the owner was told).
+
+## Stage 4 of the port: sessions, presets and the plugin's state (26 Dec 2026; branch `juce-port`)
+Plan approved by the owner on 26 Dec 2026, with the four points marked (plan).
+- **Files**: `ModelSessions.cpp` (all of it but the loading of files, that is in `Model.cpp`), `SessionsCard` in `ui/PanelCards.*`. From the templates, unchanged: `SessionRow.h`, `ReselectComboBox.h` (4a5d071) and `SessionStore.h` (2567af8). From SpinDrum
+  53d59bd: how a missing sample waits (`pending`), the dialogs of the editor and the message after an import. The presets are the files of `presets/`, in the binary; they are the ones inside the web, checked.
+- **The format is the web's** (schema 2), with three things more, that the web ignores: the `path` of each sample, `activeSample`, and `builtin:<name>` as the path of a sound that the app makes itself, so that a file of the user with the same name is not taken
+  for it. The pads call their sample by its name, unique in the library, as in the web: each one opens the files of the other. Tested both ways: sessions of the web and of seven of its older versions, opened and saved by both, give the same.
+- **A session file does not keep the shape of the field nor the size of the window** (plan), as in the web; the plugin's state does, because the shape is heard: the distances between circles change with it. With the editor open, the window stays as it is.
+- **Opening a session adds its samples to the library**, and the ones that were there stay (plan), as SpinDrum. The plugin's state is the whole library: a sample that was deleted does not come back.
+- **The background image** of a session is kept and saved again, not seen until stage 5 (plan). "new session" and "reset to default" remove it, as in the web.
+- **The sessions that say "Circles" open** (plan: when the template let them): `olderNames`, asked for from here, is in the guide's `main` since 2567af8.
+- **A missing sample** waits in its pad, with its region. It is looked for at its path, then next to the session file, then by its name in the library and among the sounds of the app. When it is loaded by hand, it links by itself.
+  Three differences with the web, on purpose: there the region goes back to the whole sample when it links; a click on the square of a pad whose sample is missing gives it the last sample; and a preset does the same with that pad. Here the pad goes on waiting
+  (guide, §5: each item keeps the sound it has), as in SpinDrum.
+- **While the samples of a session load**, PAD says "loading: name". Another session opened meanwhile makes the first ones unwanted; what the user was loading goes to the library, not to the pads of the new session. A state asked for at that moment is whole.
+- **Where the circles are**: only the engine knows, and it hears of things a moment later. It publishes how many orders it has taken; until it gets to the last one that placed a circle, the places are the model's. Before, a state asked just after opening a
+  session had the circles of the session before. With no editor open, the processor reads them.
+- **The state given by a host from another thread** stays pending until it has been applied, not until it begins to be: a host that asks for it in between got the old one. The pattern of the guide (SpinDrum too) has that hole: told to its session.
+- **The list of sessions goes into the state as XML that is already made**, and it is made again only when the list or the image change: with images of 600 KB in its sessions, the state took 20 ms (one) to 190 (nine), once a second in the message thread, and the
+  field would have stopped each time. Now 0.3 to 2 ms.
+- **Every pad comes again when a state is given**: its circle grows from nothing in 0.8 s, as when a session is opened in the web.
+- **SESSIONS and SAMPLING are closed the first time** (guide §3), and "reset to default" does not open them. Closed, SESSIONS says which session is open.
+- **The whole panel no longer fits in the window of the start**: SESSIONS takes 36 px more, closed. There is a scroll bar.
