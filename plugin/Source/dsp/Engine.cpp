@@ -9,6 +9,7 @@ namespace clinamen
 
 static constexpr double PI = 3.14159265358979323846;
 static constexpr double HELD_GLIDE = 0.015;     // seconds: a circle held by hand follows it without steps
+static constexpr double DEAD = 1e-3;            // -60 dB: a removed pad is silent
 static constexpr double BIRTH = 0.8;            // seconds that a new circle takes to grow
 static bool same (double a, double b) { return ! (a < b || a > b); }   // exactly: what has settled is a copy of its target
 
@@ -23,13 +24,19 @@ void Engine::prepare (double sampleRate)
     sr = sampleRate;
     fadeStep = 1.0 / (0.03 * sr);
     envStep = 1.0 / (0.008 * sr);                       // 8 ms in when a pad's sound (re)starts
+    cutStep = 1.0 / (0.01 * sr);                        // 10 ms out, before a change that would cut it
     smooth = 1.0 - std::exp (-1.0 / (0.02 * sr));       // circle -> volume and pan, ~20 ms
     volSmooth = 1.0 - std::exp (-1.0 / (0.015 * sr));   // master, 15 ms (guide §6)
     gain = 0.0;
     vol = -1.0;
     limiter.prepare (sr);
     used = QUANTUM;
-    for (auto& pd : pads) pd.env = pd.pg = pd.gl = pd.gr = 0.0;
+    for (int k = 0; k < MAX_PADS; ++k)
+    {
+        auto& pd = pads[(size_t) k];
+        pd.env = pd.pg = pd.gl = pd.gr = 0.0;
+        settle (k, true);                               // nothing sounds: what waited comes now
+    }
 }
 
 void Engine::process (float* outL, float* outR, int n, const EngineParams& params) noexcept
@@ -53,7 +60,12 @@ void Engine::quantum() noexcept
     if (numRemoved > 0) sweep();
     L.fill (0.0f);
     R.fill (0.0f);
-    for (auto& pd : pads) if (pd.active) samplePad (pd);
+    for (int k = 0; k < MAX_PADS; ++k)
+    {
+        settle (k, false);
+        auto& pd = pads[(size_t) k];
+        if (pd.active || pd.dying) samplePad (pd);
+    }
     master();
     if (p.playing || gain > 0 || ! limiter.empty()) limiter.process (L.data(), R.data(), QUANTUM);   // stopped: until its 3 ms are out
 }
@@ -84,7 +96,7 @@ void Engine::sweep() noexcept
         auto& s = samples[(size_t) i];
         if (! s.removed) continue;
         bool wanted = false;
-        for (const auto& pd : pads) wanted = wanted || (pd.active && pd.sample == s.id);
+        for (const auto& pd : pads) wanted = wanted || ((pd.active || pd.dying) && pd.sample == s.id);
         if (wanted || ! released.push (s.id)) continue;
         s = samples[(size_t) --numSamples];
         --numRemoved;
@@ -100,10 +112,35 @@ const SampleData* Engine::findSample (int id) const noexcept
 void Engine::setPad (int slot, const PadChange& f) noexcept
 {
     auto& pd = pads[(size_t) slot];
+    const auto merge = [] (std::optional<PadChange>& to, const PadChange& c) { if (to) to->merge (c); else to = c; };
+    const auto apply = [&pd] (const PadChange& c)
+    {
+        PadChange::forEachField (pd, c, [] (auto& to, const auto& from) { if (from) to = *from; });
+        if ((c.ha || c.hm) && ! c.sx) pd.sx = pd.sy = 1;                         // a new heading
+    };
+    const bool removes = f.active == false;
+    if (pd.dying)                                                               // still fading out: a new pad in its slot waits for the end (< 0.1 s)
+    {
+        if (removes) pd.next.reset();
+        else if (pd.next || f.active) merge (pd.next, f);
+        return;
+    }
+    if (removes && pd.active && pd.pg > DEAD) { pd.active = false; pd.dying = true; return; }
+    if (pd.active && ! removes && (pd.hold || (pd.pg > DEAD && pd.env > 0 && cuts (pd, f))))
+    {
+        PadChange now = f, later;                                               // what would cut the sound waits until it has faded out
+        std::swap (now.sample, later.sample);
+        std::swap (now.reverse, later.reverse);
+        std::swap (now.t0, later.t0);
+        std::swap (now.t1, later.t1);
+        merge (pd.hold, later);
+        apply (now);
+        return;
+    }
+    if (removes) pd.hold.reset();
     const bool wasActive = pd.active;
     const int oldSample = pd.sample;
-    PadChange::forEachField (pd, f, [] (auto& to, const auto& from) { if (from) to = *from; });
-    if ((f.ha || f.hm) && ! f.sx) pd.sx = pd.sy = 1;                             // a new heading
+    apply (f);
     const bool added = pd.active && ! wasActive;
     if (pd.sample != oldSample || added) restart (pd);
     if (added)
@@ -112,6 +149,42 @@ void Engine::setPad (int slot, const PadChange& f) noexcept
         pd.born = p.playing ? 0 : 1;                                            // added while it plays: its circle grows from nothing
     }
     if (pd.active != wasActive || f.reverse) pd.env = 0;                          // softly again, also after a turn
+}
+
+/** Another sample, the other way round, or a region that leaves the playhead out: the wave would jump. */
+bool Engine::cuts (const Pad& pd, const PadChange& f) const noexcept
+{
+    if ((f.sample && *f.sample != pd.sample) || (f.reverse && *f.reverse != pd.reverse)) return true;
+    const auto* s = findSample (pd.sample);
+    if (s == nullptr || (! f.t0 && ! f.t1)) return false;
+    const double n = (double) s->data.size(), a = f.t0.value_or (pd.t0) * n, b = f.t1.value_or (pd.t1) * n;
+    return pd.pos < std::floor (a) || pd.pos >= std::floor (b) - 1;
+}
+
+bool Engine::audible (const Pad& pd) const noexcept { return pd.pg > DEAD && findSample (pd.sample) != nullptr; }
+
+/** Faded out, or nothing to hear: a removed pad leaves its slot, and what waited comes in. */
+void Engine::settle (int slot, bool now) noexcept
+{
+    auto& pd = pads[(size_t) slot];
+    if (pd.dying)
+    {
+        if (! now && audible (pd)) return;
+        const auto next = pd.next;
+        pd.dying = false;
+        pd.next.reset();
+        pd.hold.reset();
+        pd.pg = pd.env = 0;
+        if (next) setPad (slot, *next);
+    }
+    else if (pd.hold)
+    {
+        if (! now && pd.env > 0 && audible (pd)) return;
+        const auto change = *pd.hold;
+        pd.hold.reset();
+        pd.env = 0;
+        setPad (slot, change);
+    }
 }
 
 void Engine::restart (Pad& pd) const noexcept
@@ -182,7 +255,7 @@ void Engine::samplePad (Pad& pd) noexcept
 {
     const auto* sample = findSample (pd.sample);
     if (sample == nullptr || sample->data.size() < 2) { pd.pg = 0; return; }
-    const double target = p.playing ? pd.prox : 0.0;
+    const double target = p.playing && pd.active ? pd.prox : 0.0;
     const float* src = sample->data.data();
     const int len = (int) sample->data.size();
     const int a = std::max (0, std::min (len - 2, (int) std::floor (pd.t0 * len)));
@@ -200,7 +273,7 @@ void Engine::samplePad (Pad& pd) noexcept
     if (same (target, 0.0) && pd.pg < 1e-5)                  // silent: only the playhead goes on, at the same speed
     {
         pd.pg = 0;
-        if (p.playing)
+        if (p.playing && pd.active)
         {
             pd.pos += pd.reverse ? -inc * QUANTUM : inc * QUANTUM;
             if (pd.reverse ? pd.pos < a : pd.pos >= b - 1) again();
@@ -221,12 +294,13 @@ void Engine::samplePad (Pad& pd) noexcept
         return s0 + (s1 - s0) * f;
     };
 
+    const double de = pd.hold ? -cutStep : envStep;
     for (int i = 0; i < QUANTUM; ++i)
     {
         pd.pg += (target - pd.pg) * smooth;
         pd.gl += (tl - pd.gl) * smooth;
         pd.gr += (tr - pd.gr) * smooth;
-        pd.env = std::max (0.0, std::min (1.0, pd.env + envStep));
+        pd.env = std::max (0.0, std::min (1.0, pd.env + de));
         double v = lerp (pd.pos);
         if (! pd.reverse)
         {

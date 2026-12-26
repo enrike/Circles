@@ -69,6 +69,9 @@ struct Pad
     double dr = 0.0;                                   // -1..1: how much of its Detune it has now
     double pos = -1.0, env = 0.0, pg = 0.0, gl = 0.0, gr = 0.0;
     uint32_t starts = 0;                               // +1 each time that its sound starts again
+    bool dying = false;                                // removed, fading out: its slot is not free yet
+    std::optional<PadChange> next;                     // the new pad that waits for the slot of a dying one
+    std::optional<PadChange> hold;                     // a change that would cut the sound: it waits until this has faded out
 };
 
 class Engine
@@ -98,6 +101,9 @@ private:
     void quantum() noexcept;
     void handle (const Command&) noexcept;
     void setPad (int slot, const PadChange&) noexcept;
+    bool cuts (const Pad&, const PadChange&) const noexcept;
+    bool audible (const Pad&) const noexcept;
+    void settle (int slot, bool now) noexcept;
     void restart (Pad&) const noexcept;
     void takeLine (Pad&, std::optional<double> held) const noexcept;
     void move (double dt) noexcept;
@@ -116,7 +122,7 @@ private:
     int numSamples = 0, numRemoved = 0;
 
     double sr = 48000.0;
-    double fadeStep = 0.0, envStep = 0.0, smooth = 0.0, volSmooth = 0.0;
+    double fadeStep = 0.0, envStep = 0.0, cutStep = 0.0, smooth = 0.0, volSmooth = 0.0;
     double gain = 0.0;           // Play / Stop fade, 30 ms
     double vol = -1.0;           // the master as it is now, on its way to EngineParams::vol; < 0 = not taken yet
     Limiter limiter;

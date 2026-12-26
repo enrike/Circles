@@ -251,6 +251,61 @@ int main (int argc, char** argv)
         check (quiet.empty(), "the limiter starts empty");
     }
     {
+        // nothing clicks: each change of a pad that sounds, against the steepest step of its own tone
+        const auto tone = sine (48000, 100, 48000 * 6), other = sine (48000, 80, 48000 * 6);
+        const auto change = [&] (auto&& fill)
+        {
+            OnePad one (sr, tone);
+            Command c;
+            c.type = Command::Type::AddSample;
+            c.index = 2;
+            c.data = &other;
+            one.e.push (c);
+            Out o;
+            render (one.e, o, sec / 2 + 777, { 512 }, on);
+            const double steady = maxStep (o.l, (size_t) sec / 4, o.l.size());
+            PadChange f;
+            fill (f);
+            const size_t from = o.l.size();
+            one.set (0, f);
+            render (one.e, o, sec / 2, { 512 }, on);
+            const double after = rms (o.l, from + (size_t) sec / 4, o.l.size());
+            return std::make_pair (maxStep (o.l, from - 1, o.l.size()) / steady, after);
+        };
+        const auto soft = [&] (const std::string& what, bool sounds, auto&& fill)
+        {
+            const auto [step, after] = change (fill);
+            check (step < 1.1 && (after > 0.05) == sounds, what + ": no click (" + std::to_string (step) + " of its own steepest step)" + (sounds ? ", and it goes on" : ", and then silence"));
+        };
+        soft ("removed", false, [] (PadChange& f) { f.active = false; });
+        soft ("Mute", false, [] (PadChange& f) { f.muted = true; });
+        soft ("another sample", true, [] (PadChange& f) { f.sample = 2; });
+        soft ("Reverse", true, [] (PadChange& f) { f.reverse = true; });
+        soft ("a region that leaves the playhead out", true, [] (PadChange& f) { f.t0 = 0.5; });
+        soft ("its volume", true, [] (PadChange& f) { f.vol = 0.8; f.x = 0.52; });
+    }
+    {
+        // the host starts again (another rate, or only its transport) while a pad was on its way out and another one was changing
+        OnePad one (sr, drone);
+        Out o;
+        render (one.e, o, sec / 2, { 512 }, on);
+        PadChange gone, next, turned;
+        gone.active = false;
+        next.active = true;
+        next.x = 0.5;
+        next.sample = 1;
+        turned.reverse = true;
+        one.set (1, next);
+        render (one.e, o, sec / 2, { 512 }, on);
+        one.set (0, gone);
+        one.set (0, next);
+        one.set (1, turned);
+        render (one.e, o, 128, { 128 }, on);
+        const bool waited = one.e.pad (0).dying && one.e.pad (1).hold.has_value();
+        one.e.prepare (sr);
+        check (waited && one.e.pad (0).active && ! one.e.pad (0).dying && one.e.pad (1).reverse && ! one.e.pad (1).hold, "what waited for silence comes when the host starts again");
+    }
+    {
         // the message thread's side: with no audio running the queue fills up, and nothing is lost
         Engine e;
         EngineControl control (e);

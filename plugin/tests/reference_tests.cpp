@@ -102,7 +102,7 @@ struct Scene
                 orders.push_back ({ std::stoi (word), rest });
             }
         }
-        check (rate > 0 && blocks > 0 && ! orders.empty(), name + ": " + std::to_string (orders.size()) + " orders in " + std::to_string (blocks) + " blocks");
+        if (rate <= 0 || blocks <= 0 || orders.empty()) check (false, name + ".scene is there");
     }
 
     void send (Engine& e, int block)
@@ -184,7 +184,7 @@ struct Scene
 static void sceneTest (const std::string& name, double rate)
 {
     Scene s (name);
-    if (std::abs (s.rate - rate) > 0) return;
+    if (std::abs (s.rate - rate) > 0) return;                    // each one was made at its rate
     const auto ref = readRef<float> (name + ".ref");
     constexpr size_t STATE = 14;                                 // the web's STATE
     const size_t frame = 256 + STATE * (size_t) s.pads;
@@ -215,9 +215,9 @@ static void sceneTest (const std::string& name, double rate)
             const float* w = r + 256 + STATE * (size_t) k;       // active dying x y sx sy line d prox pg env pos dr starts
             const auto& pd = e.pad (k);
             const auto off = [] (double a, float b2) { return std::abs (a - (double) b2); };
-            if (w[0] > 0 || pd.active)
+            if (w[0] > 0 || pd.active || w[1] > 0 || pd.dying)
             {
-                place = std::max ({ place, off (pd.active ? 1 : 0, w[0]), off (pd.x, w[2]), off (pd.y, w[3]), off (pd.sx, w[4]), off (pd.sy, w[5]) });
+                place = std::max ({ place, off (pd.active ? 1 : 0, w[0]), off (pd.dying ? 1 : 0, w[1]), off (pd.x, w[2]), off (pd.y, w[3]), off (pd.sx, w[4]), off (pd.sy, w[5]) });
                 note = std::max (note, off (pd.line, w[6]));
                 level = std::max (level, off (pd.prox, w[8]));
             }
@@ -236,5 +236,6 @@ void referenceTests (double sampleRate)
 {
     soundsTest();
     gridTest();
-    for (const char* name : { "still", "motion-wrap", "motion-bounce", "held", "grids", "sample", "detune", "loud" }) sceneTest (name, sampleRate);
+    for (const char* name : { "still", "motion-wrap", "motion-bounce", "held", "grids", "sample", "detune", "loud", "soft",
+                              "everything-44100", "everything-48000", "everything-96000" }) sceneTest (name, sampleRate);
 }
