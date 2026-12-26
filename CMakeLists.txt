@@ -111,8 +111,10 @@ if(CLINAMEN_BUILD_TESTS)
     enable_testing()
 
     # Engine tests: the pure DSP (no JUCE), at 44.1 / 48 / 96 kHz
-    add_executable(clinamen_engine_tests plugin/tests/engine_tests.cpp plugin/Source/dsp/Engine.cpp)
+    # (the C++ engine against the web's: plugin/tests/web/README.md)
+    add_executable(clinamen_engine_tests plugin/tests/engine_tests.cpp plugin/tests/reference_tests.cpp plugin/Source/dsp/Engine.cpp)
     target_include_directories(clinamen_engine_tests PRIVATE plugin/Source)
+    target_compile_definitions(clinamen_engine_tests PRIVATE CLINAMEN_REFERENCE_DIR="${CMAKE_SOURCE_DIR}/plugin/tests/web/reference")
     add_test(NAME engine_44k COMMAND clinamen_engine_tests 44100)
     add_test(NAME engine_48k COMMAND clinamen_engine_tests 48000)
     add_test(NAME engine_96k COMMAND clinamen_engine_tests 96000)

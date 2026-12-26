@@ -1,5 +1,6 @@
 // Clinamen — engine tests: the pure DSP, without JUCE. Usage: clinamen_engine_tests <sample rate>
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "Checks.h"
 #include "dsp/BuiltInSounds.h"
 #include "dsp/Engine.h"
 
@@ -12,7 +13,7 @@
 using namespace clinamen;
 
 static int failures = 0;
-static void check (bool ok, const std::string& what)
+void check (bool ok, const std::string& what)
 {
     std::printf ("  %s %s\n", ok ? "[ok]  " : "[FAIL]", what.c_str());
     if (! ok) ++failures;
@@ -176,6 +177,7 @@ int main (int argc, char** argv)
                 }
         check (ok, "short regions, Reverse, crossfade and +-36 st: finite, and the playhead stays inside");
     }
+    referenceTests (sr);
     std::printf (failures == 0 ? "ALL OK\n" : "%d FAILURES\n", failures);
     return failures == 0 ? 0 : 1;
 }
