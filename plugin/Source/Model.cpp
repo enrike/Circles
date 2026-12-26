@@ -115,25 +115,22 @@ Model::Model (Engine& e, AudioProcessorValueTreeState& a) : control (e), status 
 
 Model::~Model() { loader.removeAllJobs (true, 5000); }
 
-/** Until there is a panel (stage 3b): eight pads on their way across the field, with the six sources, to hear them, and their squares spread
-    over the plate. The notes, the web's: A minor pentatonic. */
+/** As the web's: eight pads with Lines, together in the middle, and their circles still until somebody pulls a handle. The notes: A minor pentatonic.
+    Each one has already a sound of the library for when Sample is chosen. */
 void Model::startScene()
 {
     for (auto& s : makeBuiltInSounds()) addToLibrary ({ s.name, {}, std::move (s.sample), {} });
     lastSampleId = library.front()->id;
+    constexpr double NOTES[] = { 45, 52, 57, 60, 64, 67, 69, 72 };
     for (int k = 0; k < 8; ++k)
     {
         PadItem p;
-        p.x = 0.5 + (k % 4 - 1.5) * 0.12;
-        p.y = 0.5 + (k / 4 - 0.5) * 0.2;
-        p.hx = 0.1 + 0.8 * ((k * 3) % 8) / 7.0;
-        p.hy = 0.1 + 0.8 * ((k * 5) % 8) / 7.0;
-        p.ha = 0.6 + 2.4 * k;
-        p.hm = 12.0 + 5.0 * k;
-        p.sampleId = library[(size_t) k % library.size()]->id;
-        p.src = (Source) (k % NUM_SOURCES);
-        constexpr double NOTES[] = { 45, 52, 57, 60, 64, 67, 69, 72 };
+        placePad (p, k);
+        p.x = p.hx;
+        p.y = p.hy;
+        p.src = Source::Lines;
         p.synth.note = NOTES[k];
+        p.sampleId = library[(size_t) k % library.size()]->id;
         createPad (p);
     }
 }

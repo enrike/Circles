@@ -182,6 +182,9 @@ struct Runner : private Timer
                     check (std::abs (proc->model.aspect.load() - 960.0 / (990 - 44)) < 1e-9, "the engine knows the shape of the field");
                     const float x = e.status.pads[0].x;
                     render (*proc, 100);
+                    check (approximatelyEqual (x, e.status.pads[0].x.load()) && e.status.pads[7].active, "it starts with eight circles, and they are still");
+                    proc->model.scrambleVectors();
+                    render (*proc, 100);
                     check (e.status.pads[0].active && ! approximatelyEqual (x, e.status.pads[0].x.load()) && ! e.status.pads[9].active, "the circles travel, and the interface can see where");
                 }
                 auto* play = findButton (*editor, "Stop");
