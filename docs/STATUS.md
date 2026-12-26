@@ -12,7 +12,7 @@ Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-promp
 |---|---|
 | 0 Plan | done, approved by the owner on 26 Dec 2026 |
 | 1 Skeleton | done. Pushed on 26 Dec 2026 without building on GitHub (owner), only to go on in a new session; not heard by the owner yet |
-| 2a Engine: motion, distance, grid, Sample, soft in and out, limiter | done, in local commits; not heard by the owner yet. It gives the same samples as the web's in twelve scenes |
+| 2a Engine: motion, distance, grid, Sample, soft in and out, limiter | done, pushed on 26 Dec 2026; not heard by the owner yet. It gives the same samples as the web's in twelve scenes |
 | 2b Lines, Spectral, Breath, Pluck and Klang, each in its file | **next**, high effort |
 
 - **Tests**: `clinamen_engine_tests <rate>`, `clinamen_plugin_tests`, `clinamen_host_tests` (VST3 and LV2), pluginval 5 (VST3): all pass on Linux. ASan + UBSan: the three of them. TSan: only the engine, with two threads.
