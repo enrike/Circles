@@ -44,7 +44,8 @@ public:
     EngineControl control;                       // the pads and the samples go to the engine through it
     explicit Model (Engine& e) : status (e.status), control (e) { startScene(); }
 
-    /** Until there is an interface (stage 3): eight pads with the built-in sounds, on their way across the field. */
+    /** Until there is an interface (stage 3): eight pads on their way across the field, with the six sources, to hear them. The notes, the
+        web's: A minor pentatonic. */
     void startScene()
     {
         std::vector<int> ids;
@@ -58,6 +59,9 @@ public:
             f.ha = 0.6 + 2.4 * k;
             f.hm = 12.0 + 5.0 * k;
             f.sample = ids[(size_t) k % ids.size()];
+            f.src = (Source) (k % NUM_SOURCES);
+            constexpr double NOTES[] = { 45, 52, 57, 60, 64, 67, 69, 72 };
+            f.note = NOTES[k];
             f.vol = 0.8511380382;                      // -1.4 dB, the web's default
             control.setPad (k, f);
         }
