@@ -3,7 +3,7 @@
 Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `docs/DECISIONS.md` (the why of everything), then this.
 The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it to others: keep them up to date. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
 
-Guide: 92612a5 (the guide commit this app is up to date with).
+Guide: ba097c8 (the guide commit this app is up to date with).
 
 ## The port to JUCE (26 Dec 2026; go on from here)
 Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-prompt.md`; the plan, what was decided and where each file comes from, the last section of `docs/DECISIONS.md`.
@@ -30,6 +30,7 @@ Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-promp
   - In the model, `editPads (ids, fn)` changes pads and tells the engine only what is different. Still missing: Solo, New Pad with the last source, the sound armed for the next pad, deleting samples, Scramble.
   - `Model::Listener` says when to look again. `Model::startScene` then becomes the web's `defaultPads`.
   - The field follows by itself `guides`, `padAnimation`, `padOutline`, `sand` and `background` of the model. The image behind it is of stage 5.
+  - From the guide (ba097c8, found in Lauki), for the panel: with nothing selected it says ALL; and no menu of it may take the keyboard when a label or a meter is clicked (§10, `keepFocus`: one recursive pass at the end of the editor's constructor).
 
 ## The web prototype, closed (26 Dec 2026)
 **`web/` is closed** (owner, 26 Dec 2026), at 213b879: next is the port, in a new session that starts from `docs/port-prompt.md`.

@@ -762,7 +762,7 @@ bool FieldComponent::cancelDrag()
 }
 
 // ---------------------------------------------------------------- the menu of a pad (guide §3)
-enum MenuItem { Mute = 1, Reverse, Import, Lock, Clone, Delete, Play, Freeze, SoundBase = 100, CopySoundBase = 10000, CopyAllBase = 20000 };
+enum MenuItem { Mute = 1, Reverse, Import, Lock, Clone, Delete, Stop, Play, Freeze, SoundBase = 100, CopySoundBase = 10000, CopyAllBase = 20000 };
 
 PopupMenu FieldComponent::makeMenu (int id) const
 {
@@ -796,7 +796,7 @@ PopupMenu FieldComponent::makeMenu (int id) const
     m.addItem (Clone, many ? "clone pads" : "clone pad", (int) model.pads.size() < MAX_PADS);
     m.addColouredItem (Delete, many ? "delete pads" : "delete pad", rose);
     m.addSeparator();
-    m.addItem (Play, model.isPlaying() ? "stop" : "play");
+    if (model.isPlaying()) m.addItem (Stop, "stop"); else m.addItem (Play, "play");
     m.addItem (Freeze, "freeze circles", true, model.freeze);
     return m;
 }
@@ -815,7 +815,8 @@ void FieldComponent::menuChosen (int id, int item)
         case Lock:    model.editPads (ids, [&] (PadItem& q) { q.locked = ! p.locked; }); return;
         case Clone:   model.clonePads (ids, (BOX + 6) / std::max (1, getWidth())); return;
         case Delete:  model.removePads (ids); return;
-        case Play:    model.togglePlay(); return;
+        case Stop:
+        case Play:    if (model.isPlaying() == (item == Stop)) model.togglePlay(); return;      // it may have changed while the menu was open
         case Freeze:  model.setFreeze (! model.freeze); return;
         default: break;
     }

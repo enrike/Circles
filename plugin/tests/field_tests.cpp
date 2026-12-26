@@ -304,6 +304,15 @@ void menu (Bench& b)
     b.check (choose (c, "delete pads") && b.model.pads.size() == 1 && b.model.selectedIds().empty() && b.toasts.last == "2 pads removed", "delete, with several selected");
     b.run (30);
     b.check (! b.proc.engine.status.pads[1].active && ! b.proc.engine.status.pads[2].active, "the engine has let them go");
+    {
+        int stop = 0;
+        const auto open = b.field.makeMenu (a);                // kept: the iterator only looks at it
+        for (PopupMenu::MenuItemIterator i (open); i.next();) if (i.getItem().text == "stop") stop = i.getItem().itemID;
+        b.model.togglePlay();                                  // the sound ends with the menu open
+        b.field.menuChosen (a, stop);
+        b.check (stop != 0 && ! b.model.isPlaying(), "stop, when it has already stopped: it does not start");
+        b.model.togglePlay();
+    }
     b.field.menuChosen (c, 1);                                 // a pad that is not there any more: nothing
     while ((int) b.model.pads.size() < MAX_PADS) b.pad (0.5, 0.5, 0.5, 0.5);
     b.check (b.pad (0.5, 0.5, 0.5, 0.5) == 0 && b.toasts.last == "Up to 32 pads", "never more than 32");
