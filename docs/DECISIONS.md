@@ -588,3 +588,18 @@ Plan approved by the owner the same day.
 - **When the host starts again** (another rate, its transport) the pads and circles stay where they are, and what waited for a fade comes at once. The web never does this.
 - **The shape of the field** changes the distances, so also the volumes, as in the web: the size of the window is heard. With the editor closed, the last one stays (4:3 if it was never opened). Not kept in the state yet: stage 4.
 - As in the web, the circles go on travelling while it is stopped.
+
+## Stage 2b of the port: Lines, Spectral, Breath, Pluck and Klang (26 Dec 2026; branch `juce-port`)
+Plan approved by the owner the same day.
+- **The same samples as the web's, bit by bit** (Linux, GCC, x86-64), in eleven new scenes: one per source, the changes between them, two at the ends of the range, and the six at random at 44.1, 48 and 96 kHz. The twelve of 2a give the
+  same bytes as before. What is random (Breath, Shimmer, Detune, the noise of a string) is compared by samples too, not only by level and spectrum: the web takes every number from one series, so the C++ asks in the same order.
+  **Whoever adds something that takes random numbers to the engine changes what comes after it**: give it its own `Random`.
+- Checked that the scenes notice small changes, about twenty made on purpose. The limits (the highest partial, the longest string) are only reached at some rates: hence the two scenes at the ends of the range.
+- **Files**, in `dsp/sources/`: each source in its own, one voice of one pad (Pluck: the 32 strings of all), with numbers in and a buffer out, nothing of pads nor of the engine. Shared: `Tables.h` (sine, reed, pitch of a note), `Bands.h`
+  (Spectral and Breath: in the web a pad has one bank for both, and goes on from it when it changes) and `Blows.h` (when Pluck and Klang are struck). `Random.h` is outside, the engine's.
+- **From SonicPen** (`main` 2cfe533, `SonicEngine`): the shape of it, the tables and the string. The sums are the web's: SonicPen counts in `float` where the web does in `double`.
+- What all share stays in `Engine::synthPad`: volume by distance, pan, soft in and out, Detune. They work in pieces of 32 inside the 128, as in the web.
+- One thing more than in the web: a band of Breath never advances a whole cycle per sample. In the web that would read outside the table (NaN), but only under about 28 kHz with everything at its highest; from 44.1 kHz on it cannot happen.
+- `Status::phase` is, for Pluck and Klang, how far the next blow of Repeat is (-1: none is coming), as in the web's snapshot.
+- CPU of the engine alone in this container, 32 pads of one source, all sounding, at 48 / 96 kHz: Sample 1.0 / 1.9 % of a core, Lines 1.6 / 3.1, Pluck 1.9 / 4.3, Klang 6.2 / 12.2, Spectral 9.0 / 17.9, Breath 11.9 / 20.0.
+- The app opens with the six sources in its eight provisional pads, so that they can be heard before there is a panel (stage 3).
