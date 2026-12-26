@@ -11,7 +11,7 @@ Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-promp
 | Stage | State |
 |---|---|
 | 0 Plan | done, approved by the owner on 26 Dec 2026 |
-| 1 Skeleton | done: it builds, opens and plays one pad (the drone, fixed). Not pushed: waiting for the owner's "sube"; not heard by the owner yet |
+| 1 Skeleton | done: it builds, opens and plays one pad (the drone, fixed). Pushed on 26 Dec 2026 without building on GitHub (owner), only to go on in a new session; not heard by the owner yet |
 | 2a Engine: motion, distance, grid, Sample, soft in and out, limiter | **next**, high effort |
 
 - **Tests**: `clinamen_engine_tests <rate>`, `clinamen_plugin_tests`, `clinamen_host_tests` (VST3 and LV2), pluginval 5: all pass on Linux. ASan + UBSan: only the engine test. Not tried: TSan, Windows, macOS, a real sound card, a DAW.
@@ -78,7 +78,7 @@ Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-promp
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-1. "sube", to try the first build of the port. 2. Whether the app opens playing (as the others, as it is now) or stopped (as the web). 3. The last sample of a loop (DECISIONS, last section). 4. Before the first public version: a trademark check of the name, and the code of the plugin.
+1. To hear the first build of the port, when there is one to download (the next "sube"). 2. Whether the app opens playing (as the others, as it is now) or stopped (as the web). 3. The last sample of a loop (DECISIONS, last section). 4. Before the first public version: a trademark check of the name, and the code of the plugin.
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
 - The questions by ear are closed (25 Dec 2026).
