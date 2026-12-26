@@ -4,10 +4,13 @@
 #include "dsp/BuiltInSounds.h"
 #include "dsp/EngineControl.h"
 
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace clinamen;
@@ -339,6 +342,55 @@ int main (int argc, char** argv)
         const size_t from = o.l.size();
         render (e, o, sec / 4, { 512 }, on);
         check (rms (o.l, from, o.l.size()) > 0.02, "which goes on sounding");
+    }
+    {
+        // the two threads of the app: orders, samples in and out and the state read, while the audio runs (for scripts/tsan-build.sh too)
+        Engine e;
+        EngineControl control (e);
+        e.prepare (sr);
+        std::atomic<bool> stop { false };
+        std::atomic<int> blocks { 0 }, bad { 0 };
+        std::thread audio ([&]
+        {
+            float l[512], r[512];
+            while (! stop)
+            {
+                e.process (l, r, 512, on);
+                for (const float v : l) if (! (std::abs (v) < 0.9f)) ++bad;      // a NaN too
+                ++blocks;
+            }
+        });
+        const auto flat = [] { SampleData s; s.data.assign (20000, 0.3f); return s; };
+        std::vector<int> ids;
+        for (int i = 0; i < 4; ++i) ids.push_back (control.addSample (flat()));
+        const auto end = std::chrono::steady_clock::now() + std::chrono::seconds (1);
+        bool inside = true;
+        for (int n = 1; std::chrono::steady_clock::now() < end; ++n)
+        {
+            PadChange f;
+            f.active = n % 5 != 0;
+            f.x = (n % 97) / 97.0;
+            f.y = (n % 89) / 89.0;
+            f.hm = 50.0;
+            f.sample = ids[(size_t) n % 4];
+            f.reverse = n % 3 == 0;
+            control.setPad (n % MAX_PADS, f);
+            if (n % 40 == 0)
+                if (const int id = control.addSample (flat()); id != 0) { auto& old = ids[(size_t) (n / 40) % 4]; control.removeSample (old); old = id; }
+            control.update();
+            for (const auto& s : e.status.pads) inside = inside && s.x >= 0 && s.x <= 1 && s.level <= 1;
+            if (n % 50 == 0) std::this_thread::sleep_for (std::chrono::milliseconds (1));
+        }
+        stop = true;
+        audio.join();
+        check (bad == 0 && inside && blocks > 100, "a second of orders from one thread while the other one plays: finite and under the ceiling");
+        // with no pad left, nothing of what was removed is kept
+        for (int k = 0; k < MAX_PADS; ++k) { PadChange f; f.active = false; control.setPad (k, f); }
+        for (const int id : ids) control.removeSample (id);
+        Out o;
+        for (int i = 0; i < 40; ++i) { control.update(); render (e, o, 512, { 512 }, on); }
+        control.update();
+        check (control.numKept() == 0, "and every removed sample is freed");
     }
     referenceTests (sr);
     std::printf (failures == 0 ? "ALL OK\n" : "%d FAILURES\n", failures);

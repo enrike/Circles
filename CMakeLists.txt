@@ -116,6 +116,8 @@ if(CLINAMEN_BUILD_TESTS)
     add_executable(clinamen_engine_tests plugin/tests/engine_tests.cpp plugin/tests/reference_tests.cpp
         plugin/Source/dsp/Engine.cpp plugin/Source/dsp/EngineControl.cpp)
     target_include_directories(clinamen_engine_tests PRIVATE plugin/Source)
+    find_package(Threads REQUIRED)
+    target_link_libraries(clinamen_engine_tests PRIVATE Threads::Threads)
     target_compile_definitions(clinamen_engine_tests PRIVATE CLINAMEN_REFERENCE_DIR="${CMAKE_SOURCE_DIR}/plugin/tests/web/reference")
     add_test(NAME engine_44k COMMAND clinamen_engine_tests 44100)
     add_test(NAME engine_48k COMMAND clinamen_engine_tests 48000)
