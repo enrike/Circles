@@ -94,6 +94,29 @@ struct OnePad
     }
 };
 
+/** Pads with the five sources that are not Sample, side by side, struck often. */
+static void addSources (Engine& e, int pads)
+{
+    for (int k = 0; k < pads; ++k)
+    {
+        Command c;
+        c.index = k;
+        c.pad.active = true;
+        c.pad.x = 0.3 + 0.4 * k / pads;
+        c.pad.y = 0.3 + 0.4 * ((k * 7) % pads) / pads;
+        c.pad.ha = 0.7 * k;
+        c.pad.hm = 60.0;
+        c.pad.vol = 0.5;
+        c.pad.src = (Source) (1 + k % 5);
+        c.pad.note = 40.0 + 3 * (k % 12);
+        c.pad.bands = k % 3;
+        c.pad.rate = c.pad.blows = 7.0;
+        c.pad.sync = k % 2 == 0;
+        c.pad.detune = k % 3 == 0 ? 50.0 : 0.0;
+        e.push (c);
+    }
+}
+
 int main (int argc, char** argv)
 {
     const double sr = argc > 1 ? std::atof (argv[1]) : 48000.0;
@@ -135,6 +158,87 @@ int main (int argc, char** argv)
         for (const float v : ref.l) finite = finite && std::isfinite (v);
         check (finite, "no NaN");
         check (rms (ref.l, (size_t) sec / 4, (size_t) sec / 2) > 0.02, "the pad sounds");
+    }
+    {
+        // the same with the other sources, which work in pieces of 32
+        const auto run = [&] (const std::vector<int>& sizes)
+        {
+            Engine e;
+            e.prepare (sr);
+            addSources (e, 10);
+            Out o;
+            render (e, o, 128 * 400, sizes, on);
+            return o;
+        };
+        const auto ref = run ({ 128 });
+        bool equal = true, finite = true;
+        for (const std::vector<int>& sizes : std::vector<std::vector<int>> { { 1 }, { 33 }, { 100, 7, 333 }, { 4096 } })
+        {
+            const auto o = run (sizes);
+            equal = equal && o.l == ref.l && o.r == ref.r;
+        }
+        for (const float v : ref.l) finite = finite && std::isfinite (v);
+        check (equal && finite && rms (ref.l, ref.l.size() / 2, ref.l.size()) > 0.02, "the other sources: the same samples with blocks of 1, 33, 100 + 7 + 333 and 4096");
+    }
+    {
+        // each of them alone: it sounds, at its note where it has one, and the start and the end do not click
+        const char* names[] = { "Sample", "Lines", "Spectral", "Breath", "Pluck", "Klang" };
+        const SampleData none;
+        for (int s = 1; s < NUM_SOURCES; ++s)
+        {
+            PadChange f;
+            f.src = (Source) s;
+            f.note = 69.0;                                       // 440 Hz
+            f.rate = f.blows = 4.0;
+            f.tone = f.shimmer = 0.0;
+            OnePad one (sr, none, f);
+            Out o;
+            render (one.e, o, sec, { 512 }, on);
+            double all = 0, centre = 0;
+            for (double hz = 366; hz <= 530; hz += 2)            // where the energy is, 3 semitones around: Spectral and Breath are a window of bands, not a tone
+            {
+                double c = 0, q = 0;
+                for (int i = sec / 2; i < sec; ++i)
+                {
+                    const double a = 2 * 3.14159265358979323846 * hz * i / sr;
+                    c += o.l[(size_t) i] * std::cos (a);
+                    q += o.l[(size_t) i] * std::sin (a);
+                }
+                all += c * c + q * q;
+                centre += (c * c + q * q) * hz;
+            }
+            centre /= all;
+            const double level = rms (o.l, (size_t) sec / 2, (size_t) sec), steady = maxStep (o.l, (size_t) sec / 4, (size_t) sec);
+            check (level > 0.005 && std::abs (centre - 440) < 13, std::string (names[s]) + " at A4: heard at " + std::to_string ((int) std::lround (centre)) + " Hz, " + std::to_string (20 * std::log10 (level)) + " dB");
+            double worst = 0;
+            for (int to = 0; to < NUM_SOURCES; ++to)             // to every other source and back, removed, muted, stopped
+            {
+                const size_t from = o.l.size();
+                PadChange other;
+                other.src = (Source) to;
+                one.set (0, other);
+                render (one.e, o, 128 * 12, { 128 }, on);        // the way out: 10 ms
+                worst = std::max (worst, maxStep (o.l, from - 1, from + 128 * 4));
+                other.src = (Source) s;
+                one.set (0, other);
+                render (one.e, o, sec / 4, { 512 }, on);
+            }
+            for (int way = 0; way < 3; ++way)
+            {
+                const size_t from = o.l.size();
+                PadChange out, back;
+                if (way == 0) { out.muted = true; back.muted = false; }
+                if (way == 1) { out.active = false; back = f; back.active = true; back.vol = 0.8511380382; }
+                one.set (0, out);
+                render (one.e, o, sec / 4, { 512 }, way == 2 ? off : on);
+                worst = std::max (worst, maxStep (o.l, from - 1, from + (size_t) sec / 8));
+                const double after = rms (o.l, o.l.size() - (size_t) sec / 16, o.l.size());
+                check (after < 1e-5, std::string (names[s]) + (way == 0 ? ", Mute" : way == 1 ? ", removed" : ", Stop") + ": silence");
+                one.set (0, back);
+                render (one.e, o, sec / 2, { 512 }, on);
+            }
+            check (worst < steady * 1.2, std::string (names[s]) + ": no click when it changes or goes (" + std::to_string (worst / steady) + " of its own steepest step)");
+        }
     }
     {
         // the pitch does not depend on the sample rates: 441 Hz, by zero crossings
@@ -374,11 +478,13 @@ int main (int argc, char** argv)
             f.hm = 50.0;
             f.sample = ids[(size_t) n % 4];
             f.reverse = n % 3 == 0;
+            f.src = (Source) (n % NUM_SOURCES);
+            f.rate = f.blows = 9.0;
             control.setPad (n % MAX_PADS, f);
             if (n % 40 == 0)
                 if (const int id = control.addSample (flat()); id != 0) { auto& old = ids[(size_t) (n / 40) % 4]; control.removeSample (old); old = id; }
             control.update();
-            for (const auto& s : e.status.pads) inside = inside && s.x >= 0 && s.x <= 1 && s.level <= 1;
+            for (const auto& s : e.status.pads) inside = inside && s.x >= 0 && s.x <= 1 && s.level <= 1 && s.phase >= -1 && s.phase <= 1;
             if (n % 50 == 0) std::this_thread::sleep_for (std::chrono::milliseconds (1));
         }
         stop = true;
