@@ -122,6 +122,8 @@ void PadCard::sync()
     if (one == nullptr) syncPadsBadge ("The pads this card changes: the selected ones, or all of them when none is selected");
     else if (! sample) setBadge (sourceName (one->src) + dot + noteName (roundToInt (one->synth.note)), Badge::Tone::neutral, "Its sound");
     else if (const auto* s = model.getSample (one->sampleId)) setBadge (s->name + dot + String (s->seconds, 2) + "s", Badge::Tone::neutral, s->name);
+    else if (one->pending && one->pending->loading) setBadge ("loading: " + one->pending->name, Badge::Tone::neutral, one->pending->path);
+    else if (one->pending) setBadge ("missing: " + one->pending->name, Badge::Tone::warn, "The file of this session was not found: load it, and the pad plays it, with its region");
     else setBadge ("no sample", Badge::Tone::neutral, "Its sound");
     if (getWidth() > 0) placeHead();
 

@@ -52,6 +52,9 @@ public:
     /** The loudest of each output channel since the last call, for the meter. */
     void takePeaks (float& l, float& r) { l = peakL.exchange (0.0f); r = peakR.exchange (0.0f); }
 
+    /** The size of the window, for the next time that it opens; empty until it has been open once. The shape of the field is heard (docs/DECISIONS.md). */
+    juce::Point<int> editorSize;
+
 private:
     static BusesProperties makeBuses();
 
@@ -64,6 +67,7 @@ private:
     juce::CriticalSection stateCacheLock;
     juce::MemoryBlock stateCache, pendingState;
     bool hasPendingState = false;
+    uint32_t pendingSerial = 0;                       // which one it is: another may come while this one is applied
 
     std::atomic<float>* pMaster = nullptr;
     std::array<float, clinamen::Engine::QUANTUM> monoL {}, monoR {};

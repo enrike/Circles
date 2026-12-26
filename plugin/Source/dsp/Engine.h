@@ -108,6 +108,7 @@ struct Status
     };
     std::array<Pad, MAX_PADS> pads;
     std::atomic<uint32_t> blocks { 0 };                // +1 every time that all this is written: the engine runs
+    std::atomic<uint32_t> taken { 0 };                 // how many orders had been taken when it was written (Engine::sent)
     std::array<std::atomic<float>, PLATE_MODES> plate {};      // how much each mode of the plate rings; 0 with the plate off
 };
 
@@ -130,6 +131,8 @@ public:
 
     /** From the message thread. False when the queue is full: nothing is sent. */
     bool push (const Command& c) noexcept { return commands.push (c); }
+    /** From the message thread: how many orders have been sent, ever. Once Status::taken gets there, the status is later than all of them. */
+    uint32_t sent() const noexcept { return commands.written(); }
     /** From the message thread: a removed sample that no pad has any more. The engine will not touch it again. */
     bool popReleased (int& id) noexcept { return released.pop (id); }
 

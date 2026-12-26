@@ -1,5 +1,6 @@
 // Clinamen — model. SPDX-License-Identifier: GPL-3.0-or-later
 #include "Model.h"
+#include "BinaryData.h"
 
 namespace clinamen
 {
@@ -110,17 +111,25 @@ Model::Model (Engine& e, AudioProcessorValueTreeState& a) : control (e), status 
     for (size_t i = 0; i < raw.size(); ++i) raw[i] = apvts.getRawParameterValue (PARAMS[i].id);
     takeParams();
     formats.registerBasicFormats();
-    startScene();
+    store.snapshot = [this] { return toSessionJson(); };
+    store.apply = [this] (const var& data, const File& file) { return applySessionJson (data, file); };
+    store.looksValid = [] (const var& v) { return v["pads"].isArray() || v["settings"].isObject(); };       // without pads: the web's first version, granular
+    // the presets (guide §5): their file names are their ids in the saved states, never rename them
+    store.addPreset ("1 Calm.json",    BinaryData::_1_Calm_json,    BinaryData::_1_Calm_jsonSize);
+    store.addPreset ("2 Rhythm.json",  BinaryData::_2_Rhythm_json,  BinaryData::_2_Rhythm_jsonSize);
+    store.addPreset ("3 Melody.json",  BinaryData::_3_Melody_json,  BinaryData::_3_Melody_jsonSize);
+    store.addPreset ("4 Extreme.json", BinaryData::_4_Extreme_json, BinaryData::_4_Extreme_jsonSize);
+    for (auto& s : makeBuiltInSounds()) addToLibrary ({ s.name, {}, std::move (s.sample), {} });
+    lastSampleId = library.front()->id;
+    startPads (true);
 }
 
 Model::~Model() { loader.removeAllJobs (true, 5000); }
 
 /** As the web's: eight pads with Lines, together in the middle, and their circles still until somebody pulls a handle. The notes: A minor pentatonic.
-    Each one has already a sound of the library for when Sample is chosen. */
-void Model::startScene()
+    withSamples: each one has already a sound of the library for when Sample is chosen. */
+void Model::startPads (bool withSamples)
 {
-    for (auto& s : makeBuiltInSounds()) addToLibrary ({ s.name, {}, std::move (s.sample), {} });
-    lastSampleId = library.front()->id;
     constexpr double NOTES[] = { 45, 52, 57, 60, 64, 67, 69, 72 };
     for (int k = 0; k < 8; ++k)
     {
@@ -130,7 +139,7 @@ void Model::startScene()
         p.y = p.hy;
         p.src = Source::Lines;
         p.synth.note = NOTES[k];
-        p.sampleId = library[(size_t) k % library.size()]->id;
+        if (withSamples) p.sampleId = library[(size_t) k % library.size()]->id;
         createPad (p);
     }
 }
@@ -208,7 +217,7 @@ bool Model::readEngine()
         to = (std::remove_reference_t<decltype (to)>) value;
         changed = true;
     };
-    if (worked)
+    if (worked && control.isMarkReached())                     // before, they are still where they were
         for (auto& p : pads)
         {
             const auto& s = status.pads[(size_t) p.slot];
@@ -260,11 +269,18 @@ std::vector<int> Model::selectedIds() const
 
 int Model::createPad (PadItem p)
 {
+    p.sx = p.sy = 1;
+    const int id = addPad (p);
+    if (id != 0) notifyPads();
+    return id;
+}
+
+int Model::addPad (PadItem p)
+{
     if ((int) pads.size() >= MAX_PADS) { notifyToast ("Up to " + String (MAX_PADS) + " pads"); return 0; }
     p.slot = 0;
     while (std::any_of (pads.begin(), pads.end(), [&] (const PadItem& o) { return o.slot == p.slot; })) ++p.slot;
     p.id = nextPadId++;
-    p.sx = p.sy = 1;
     p.d = 0; p.level = p.phase = 0; p.line.reset(); p.starts = 0; p.given = 0;
     auto f = orders (p);
     f.active = true;
@@ -273,7 +289,7 @@ int Model::createPad (PadItem p)
     f.x = p.x; f.y = p.y; f.sx = p.sx; f.sy = p.sy;
     pads.push_back (p);
     control.setPad (p.slot, f);
-    notifyPads();
+    control.mark();
     return p.id;
 }
 
@@ -363,6 +379,7 @@ void Model::holdCircle (int id, double x, double y)
     f.ty = jlimit (0.0, EDGE, y);
     if (! engineRuns) { p->x = *f.tx; p->y = *f.ty; f.x = p->x; f.y = p->y; }      // nothing else moves it
     control.setPad (p->slot, f);
+    if (! engineRuns) control.mark();
     notifyPads();
 }
 
@@ -391,6 +408,7 @@ void Model::straighten (int id)
     f.sx = p->sx = 1;
     f.sy = p->sy = 1;
     control.setPad (p->slot, f);
+    control.mark();
 }
 
 void Model::copyPad (int fromId, const std::vector<int>& to, bool all)
@@ -406,6 +424,7 @@ void Model::copyPad (int fromId, const std::vector<int>& to, bool all)
     {
         p.src = from.src;
         p.sampleId = from.sampleId;
+        p.pending = from.pending;
         p.t0 = from.t0; p.t1 = from.t1;
         p.loopXfade = from.loopXfade;
         p.reverse = from.reverse;
@@ -428,6 +447,7 @@ void Model::setPadSample (const std::vector<int>& ids, int sampleId)
         if (other || p.src != Source::Sample) ++p.given;
         p.src = Source::Sample;
         p.sampleId = sampleId;
+        p.pending.reset();
         if (other) { p.t0 = 0; p.t1 = 1; }
     });
 }
@@ -483,7 +503,7 @@ void Model::setSource (Source src)
     {
         if (p.src == src) return;
         p.src = src;
-        if (src == Source::Sample && p.sampleId == 0) { p.sampleId = sample; p.t0 = 0; p.t1 = 1; }
+        if (src == Source::Sample && p.sampleId == 0 && ! p.pending) { p.sampleId = sample; p.t0 = 0; p.t1 = 1; }
         if (p.hasSound()) ++p.given;
     });
     notifyToast (sourceName (src) + " on " + (cardIsAll() ? String ("every pad") : padsText (ids)) + ".");
@@ -543,6 +563,7 @@ void Model::sendCircle (int id, double x, double y)
     f.x = p->x = x;
     f.y = p->y = y;
     control.setPad (p->slot, f);
+    control.mark();
 }
 
 void Model::newPad()
@@ -621,9 +642,10 @@ void Model::resetToDefault()
 {
     for (const auto& d : PARAMS) if (String (d.id) != "masterVolume") setParam (d.id, d.def);
     background = Colours::white;
+    image = var();
     solo = false;
     cardOrder.clear();
-    for (auto& [name, open] : cardOpen) open = true;           // it opens cards, and closes none
+    for (auto& [name, open] : cardOpen) open = open || isCardOpenAtFirst (name);      // it opens cards, and closes none
     std::vector<int> ids;
     for (auto& p : pads) ids.push_back (p.id);
     editPads (ids, [this] (PadItem& p)
@@ -646,7 +668,7 @@ String Model::soundName (const PadItem& p) const
 {
     if (p.src != Source::Sample) return sourceName (p.src);
     const auto* s = getSample (p.sampleId);
-    return s != nullptr ? s->name : String();
+    return s != nullptr ? s->name : p.pending ? p.pending->name : String();
 }
 
 String Model::padsText (const std::vector<int>& ids) const
@@ -719,6 +741,19 @@ int Model::addToLibrary (Loaded l)
     return id;
 }
 
+void Model::linkPending()
+{
+    std::vector<int> linked;
+    for (auto& p : pads) if (p.pending && findSample (*p.pending) != 0) linked.push_back (p.id);
+    editPads (linked, [this] (PadItem& p)
+    {
+        p.sampleId = findSample (*p.pending);
+        p.pending.reset();
+        if (p.src == Source::Sample) ++p.given;
+    });
+    awaited.erase (std::remove_if (awaited.begin(), awaited.end(), [this] (auto& a) { return findSample (a) != 0; }), awaited.end());
+}
+
 void Model::chooseSample (int id)
 {
     const auto* s = getSample (id);
@@ -726,15 +761,15 @@ void Model::chooseSample (int id)
     lastSampleId = id;
     lastSource = Source::Sample;
     armedSampleId = 0;
+    awaitedActive.reset();
     setPadSample (cardIds(), id);
     if (primary() == nullptr) notifyToast (s->name + (pads.empty() ? " goes to the next new pad." : " on every pad."));
 }
 
-void Model::deleteSample (int id)
+void Model::dropSample (int id)
 {
     const auto it = std::find_if (library.begin(), library.end(), [id] (auto& s) { return s->id == id; });
     if (it == library.end()) return;
-    const String name = (*it)->name;
     library.erase (it);
     std::vector<int> users;
     for (auto& p : pads) if (p.sampleId == id) users.push_back (p.id);
@@ -743,12 +778,21 @@ void Model::deleteSample (int id)
     if (lastSampleId == id) lastSampleId = library.empty() ? 0 : library.front()->id;
     if (armedSampleId == id) armedSampleId = 0;
     listeners.call ([] (Listener& l) { l.libraryChanged(); });
+}
+
+void Model::deleteSample (int id)
+{
+    const auto* s = getSample (id);
+    if (s == nullptr) return;
+    const String name = s->name;
+    dropSample (id);
     notifyToast ("Deleted " + name + " from the library");
 }
 
 void Model::deleteAllSamples()
 {
     while (! library.empty()) deleteSample (library.back()->id);
+    awaited.clear();
     notifyToast ("Library emptied");
 }
 
@@ -759,10 +803,15 @@ void Model::importAudioFiles (const Array<File>& files, std::optional<std::vecto
     Array<File> audio;
     for (auto& f : files) if (isAudioFile (f)) audio.add (f);
     if (audio.isEmpty()) return;
+    // the pads are fixed now: a selection that changes while the files load does not move the sound
+    loadFiles (audio, { std::move (onto), selectedIds(), padsSerial, 0 });
+}
+
+void Model::loadFiles (const Array<File>& audio, LoadFor what)
+{
     ++loading;
     WeakReference<Model> weak (this);
-    // the pads are fixed now: a selection that changes while the files load does not move the sound
-    loader.addJob ([weak, audio, onto, selected = selectedIds(), fmt = &formats]
+    loader.addJob ([weak, audio, what, fmt = &formats, wantedNow = &sessionLoads]
     {
         auto loaded = std::make_shared<std::vector<Loaded>>();
         auto problems = std::make_shared<Problems>();
@@ -771,6 +820,7 @@ void Model::importAudioFiles (const Array<File>& files, std::optional<std::vecto
         for (auto& f : audio)
         {
             if (stopping()) return;
+            if (what.session != 0 && what.session != wantedNow->load()) break;               // another session has been opened meanwhile
             const std::unique_ptr<AudioFormatReader> reader (fmt->createReaderFor (f));
             if (reader == nullptr || reader->lengthInSamples < 2 || reader->sampleRate <= 0 || reader->numChannels == 0) { problems->unread.add (f.getFileName()); continue; }
             if ((double) reader->lengthInSamples > MAX_SAMPLE_MINUTES * 60.0 * reader->sampleRate) { problems->tooLong.add (f.getFileName()); continue; }
@@ -800,22 +850,28 @@ void Model::importAudioFiles (const Array<File>& files, std::optional<std::vecto
             catch (const std::bad_alloc&) { problems->noMemory.add (f.getFileName()); continue; }
             if (ok) loaded->push_back (std::move (l)); else problems->unread.add (f.getFileName());
         }
-        MessageManager::callAsync ([weak, loaded, problems, onto, selected]
+        MessageManager::callAsync ([weak, loaded, problems, what]
         {
-            if (auto* m = weak.get()) m->onFilesLoaded (std::move (*loaded), *problems, onto, selected);
+            auto* m = weak.get();
+            if (m == nullptr) return;
+            --m->loading;
+            if (what.session == 0) m->onFilesLoaded (std::move (*loaded), *problems, what);
+            else if (what.session == m->sessionLoads.load()) m->onSessionLoaded (std::move (*loaded), *problems);
         });
     });
 }
 
-void Model::onFilesLoaded (std::vector<Loaded> files, const Problems& problems, const std::optional<std::vector<int>>& onto, const std::vector<int>& selected)
+void Model::onFilesLoaded (std::vector<Loaded> files, const Problems& problems, const LoadFor& what)
 {
-    --loading;
+    const auto& onto = what.onto;
     std::vector<int> added;
     for (auto& f : files)
         if (const int id = addToLibrary (std::move (f)); id != 0) added.push_back (id);
         else { notifyToast ("The library is full", true); break; }
+    linkPending();
     std::vector<int> ids;                                      // the ones that are still there
-    for (const int id : onto ? *onto : selected) if (getPad (id) != nullptr) ids.push_back (id);
+    if (what.pads == padsSerial)
+        for (const int id : onto ? *onto : what.selected) if (getPad (id) != nullptr) ids.push_back (id);
     if (! added.empty())                                       // the menu of the panel needs them before they are given
         listeners.call ([] (Listener& l) { l.libraryChanged(); });
     const String dot = String::fromUTF8 (" \xc2\xb7 ");
@@ -831,7 +887,7 @@ void Model::onFilesLoaded (std::vector<Loaded> files, const Problems& problems, 
         lastSampleId = added.back();
         size_t k = 0;
         std::vector<int> empty;
-        for (auto& p : pads) if (! p.hasSound()) empty.push_back (p.id);
+        for (auto& p : pads) if (! p.hasSound() && ! (p.pending && p.pending->loading)) empty.push_back (p.id);
         for (const int id : empty) if (k < added.size()) setPadSample ({ id }, added[k++]);
         notifyToast ("Loaded " + String (added.size()) + " samples" + (k > 0 ? dot + String (k) + " given to empty pads" : String()));
     }
@@ -846,45 +902,30 @@ void Model::onFilesLoaded (std::vector<Loaded> files, const Problems& problems, 
         if (added.size() > 1) text << " " << String (added.size() - 1) << " more in the library.";
         notifyToast (text);
     }
+    tellProblems (problems);
+}
+
+/** The samples of a session: nothing is given to anybody but the pads that waited for them. What could not be read stays missing. */
+void Model::onSessionLoaded (std::vector<Loaded> files, const Problems& problems)
+{
+    for (auto& f : files)
+        if (addToLibrary (std::move (f)) == 0) { notifyToast ("The library is full", true); break; }
+    linkPending();
+    for (auto& p : pads) if (p.pending) p.pending->loading = false;
+    if (awaitedActive)
+        if (const int id = findSample (*awaitedActive); id != 0) { lastSampleId = id; awaitedActive.reset(); }
+    listeners.call ([] (Listener& l) { l.libraryChanged(); });
+    notifyPads();
+    tellProblems (problems);
+}
+
+void Model::tellProblems (const Problems& problems)
+{
     StringArray bad;
     if (! problems.tooLong.isEmpty())  bad.add ("Too long (over " + String (MAX_SAMPLE_MINUTES) + " minutes): " + problems.tooLong.joinIntoString (", "));
     if (! problems.noMemory.isEmpty()) bad.add ("Not enough memory for: " + problems.noMemory.joinIntoString (", "));
     if (! problems.unread.isEmpty())   bad.add ("Could not read: " + problems.unread.joinIntoString (", "));
     if (! bad.isEmpty()) notifyToast (bad.joinIntoString (String::fromUTF8 (" \xc2\xb7 ")), true);
-}
-
-// ---------------------------------------------------------------- what the app remembers of its interface
-ValueTree Model::toValueTree() const
-{
-    ValueTree v ("MODEL"), cards ("CARDS");
-    v.setProperty ("panel", panelShown, nullptr);
-    v.setProperty ("guides", guides, nullptr);
-    v.setProperty ("background", background.toString(), nullptr);
-    v.setProperty ("sand", sand, nullptr);
-    v.setProperty ("padAnimation", padAnimation, nullptr);
-    v.setProperty ("padOutline", padOutline, nullptr);
-    if (! cardOrder.isEmpty()) cards.setProperty ("order", cardOrder.joinIntoString (","), nullptr);
-    for (auto& [name, open] : cardOpen) cards.setProperty (name, open, nullptr);
-    v.appendChild (cards, nullptr);
-    return v;
-}
-
-void Model::fromValueTree (const ValueTree& v)
-{
-    panelShown = v.getProperty ("panel", panelShown);
-    guides = v.getProperty ("guides", guides);
-    background = Colour::fromString (v.getProperty ("background", background.toString()).toString()).withAlpha (1.0f);
-    sand = v.getProperty ("sand", sand);
-    padAnimation = v.getProperty ("padAnimation", padAnimation);
-    padOutline = v.getProperty ("padOutline", padOutline);
-    if (const auto cards = v.getChildWithName ("CARDS"); cards.isValid())
-    {
-        cardOrder = StringArray::fromTokens (cards.getProperty ("order").toString(), ",", {});
-        cardOpen.clear();
-        for (int i = 0; i < cards.getNumProperties(); ++i)
-            if (const auto name = cards.getPropertyName (i).toString(); name != "order") cardOpen[name] = (bool) cards.getProperty (name);
-    }
-    notifySettings();
 }
 
 } // namespace clinamen

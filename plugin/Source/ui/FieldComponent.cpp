@@ -631,7 +631,7 @@ void FieldComponent::mouseDown (const MouseEvent& e)
             model.notifyToast ("Pad " + String (model.padNumber (u.id)) + ": " + armed->name);
             model.armedSampleId = 0;
         }
-        else if (! p->hasSound() && model.lastSampleId != 0) model.setPadSample ({ u.id }, model.lastSampleId);      // an empty pad takes the last sound
+        else if (! p->hasSound() && ! p->pending && model.lastSampleId != 0) model.setPadSample ({ u.id }, model.lastSampleId);      // an empty pad takes the last sound
         setMouseCursor (p->locked ? MouseCursor::PointingHandCursor : MouseCursor::DraggingHandCursor);
     }
     setFast (true);

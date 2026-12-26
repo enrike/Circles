@@ -29,6 +29,11 @@ public:
 
     void setPad (int slot, const PadChange&);
 
+    /** After moving circles by an order: until the engine has it, its status still says where they were. */
+    void mark();
+    /** Has the engine taken everything up to the last mark? */
+    bool isMarkReached() const;
+
     /** Often, from a timer: sends what waits and frees the samples that the engine has let go. */
     void update();
 
@@ -44,6 +49,8 @@ private:
     std::vector<Command> waitingAdds, waitingRemoves;            // sent in this order: adds, pads, removes
     std::array<std::optional<PadChange>, MAX_PADS> waitingPads;
     bool waiting = false;
+    uint32_t markAt = 0;
+    bool markWaits = false;                                      // some of it has not even been sent
 };
 
 } // namespace clinamen

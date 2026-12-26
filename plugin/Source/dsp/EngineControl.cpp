@@ -78,7 +78,19 @@ bool EngineControl::flush()
     }
     if (! all (waitingRemoves)) return false;
     waiting = false;
+    if (markWaits) mark();
     return true;
+}
+
+void EngineControl::mark()
+{
+    markWaits = waiting;
+    markAt = engine.sent();
+}
+
+bool EngineControl::isMarkReached() const
+{
+    return ! markWaits && (int32_t) (engine.status.taken.load (std::memory_order_acquire) - markAt) >= 0;       // the counts go round
 }
 
 void EngineControl::update()

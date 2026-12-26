@@ -103,6 +103,9 @@ public:
         return true;
     }
 
+    uint32_t written() const noexcept { return head.load (std::memory_order_relaxed); }      // the writer's side: how many, ever
+    uint32_t taken() const noexcept   { return tail.load (std::memory_order_relaxed); }      // the reader's
+
 private:
     std::vector<T> buf = std::vector<T> (SIZE);        // allocated once, on construction
     std::atomic<uint32_t> head { 0 }, tail { 0 };

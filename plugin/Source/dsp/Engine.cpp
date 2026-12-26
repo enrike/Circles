@@ -84,6 +84,8 @@ void Engine::publish() noexcept
         {
             s.x.store ((float) pd.next->x.value_or (pd.x), relaxed);
             s.y.store ((float) pd.next->y.value_or (pd.y), relaxed);
+            s.sx.store ((float) pd.next->sx.value_or (1), relaxed);
+            s.sy.store ((float) pd.next->sy.value_or (1), relaxed);
             s.d.store (0.0f, relaxed);
             s.level.store (0.0f, relaxed);
             continue;
@@ -106,6 +108,7 @@ void Engine::publish() noexcept
         if (pd.src >= Source::Pluck) phase = beat (k);
         s.phase.store ((float) phase, relaxed);
     }
+    status.taken.store (commands.taken(), std::memory_order_release);
     status.blocks.fetch_add (1, std::memory_order_release);
 }
 

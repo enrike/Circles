@@ -37,6 +37,7 @@ ClinamenProcessor::~ClinamenProcessor()
 void ClinamenProcessor::timerCallback()
 {
     model.control.update();
+    if (getActiveEditor() == nullptr) model.readEngine();     // with the editor open, its field does it
     if (++ticks % 10 == 0) refreshStateCache();       // once a second
 }
 
@@ -103,6 +104,12 @@ void ClinamenProcessor::writeState (MemoryBlock& destData)
 {
     ValueTree root ("CLINAMENSTATE");
     root.setProperty ("version", 1, nullptr);
+    root.setProperty ("aspect", model.aspect.load(), nullptr);
+    if (! editorSize.isOrigin())
+    {
+        root.setProperty ("width", editorSize.x, nullptr);
+        root.setProperty ("height", editorSize.y, nullptr);
+    }
     root.appendChild (apvts.copyState(), nullptr);
     root.appendChild (model.toValueTree(), nullptr);
     if (auto xml = root.createXml()) copyXmlToBinary (*xml, destData);
@@ -116,6 +123,12 @@ void ClinamenProcessor::readState (const void* data, int sizeInBytes)
     if (! root.hasType ("CLINAMENSTATE")) return;
     auto params = root.getChildWithName (apvts.state.getType());
     if (params.isValid()) apvts.replaceState (params);
+    if (getActiveEditor() == nullptr)                         // an open window keeps its size, and so the shape of its field
+    {
+        editorSize = { (int) root.getProperty ("width", 0), (int) root.getProperty ("height", 0) };
+        const double aspect = root.getProperty ("aspect", 0.0);
+        if (aspect > 0.1 && aspect < 10) model.aspect = aspect;
+    }
     auto m = root.getChildWithName ("MODEL");
     if (m.isValid()) model.fromValueTree (m);
 }
@@ -149,24 +162,28 @@ void ClinamenProcessor::setStateInformation (const void* data, int sizeInBytes)
     const auto mm = ixi::TimedMessageLock::ifNeeded();
     if (mm == nullptr || mm->isLocked())
     {
-        { const ScopedLock sl (stateCacheLock); hasPendingState = false; pendingState.reset(); }
+        { const ScopedLock sl (stateCacheLock); hasPendingState = false; pendingState.reset(); ++pendingSerial; }
         readState (data, sizeInBytes);
         refreshStateCache();
         return;
     }
-    { const ScopedLock sl (stateCacheLock); pendingState.replaceAll (data, (size_t) sizeInBytes); hasPendingState = true; }
+    { const ScopedLock sl (stateCacheLock); pendingState.replaceAll (data, (size_t) sizeInBytes); hasPendingState = true; ++pendingSerial; }
     triggerAsyncUpdate();
 }
 
 void ClinamenProcessor::handleAsyncUpdate()
 {
     MemoryBlock mb;
+    uint32_t serial = 0;
     {
         const ScopedLock sl (stateCacheLock);
-        if (hasPendingState) { mb = std::move (pendingState); pendingState.reset(); hasPendingState = false; }
+        if (hasPendingState) mb = pendingState;               // it stays until it has been applied: a host that asks meanwhile must not get the state before it
+        serial = pendingSerial;
     }
     if (mb.getSize() > 0) readState (mb.getData(), (int) mb.getSize());
     refreshStateCache();
+    const ScopedLock sl (stateCacheLock);
+    if (hasPendingState && serial == pendingSerial) { hasPendingState = false; pendingState.reset(); }       // else another one has come, with its own call
 }
 
 AudioProcessorEditor* ClinamenProcessor::createEditor() { return new ClinamenEditor (*this); }

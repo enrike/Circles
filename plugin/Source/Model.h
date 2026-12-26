@@ -1,5 +1,5 @@
 // Clinamen — model (message thread): the pads, the sounds and the selection, with or without an editor, and the way to the engine.
-// It lives in the AudioProcessor. Sessions and the plugin's state come in stage 4. SPDX-License-Identifier: GPL-3.0-or-later
+// It lives in the AudioProcessor. Its sessions and its part of the plugin's state: ModelSessions.cpp. SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 #include <JuceHeader.h>
@@ -9,6 +9,7 @@
 
 #include "dsp/BuiltInSounds.h"
 #include "dsp/EngineControl.h"
+#include "ixi/session/SessionStore.h"
 
 namespace clinamen
 {
@@ -74,16 +75,20 @@ struct Synth
     double detune = 0;                                        // cents, of every source
 };
 
+/** A sample by its name, that is unique in the library, and its file; path: empty when it is not known. */
+struct SampleRef { juce::String name, path; bool loading = false; };
+
 /** A pad as the interface has it. Where its circle is, and what it does, comes from the engine. */
 struct PadItem
 {
-    int id = 0;                                               // 1, 2, 3...: never used twice; its colour
+    int id = 0;                                               // 1, 2, 3...: never used twice until a session brings other pads; its colour
     int slot = -1;                                            // in the engine
     double hx = 0.5, hy = 0.5;                                // its square, 0..1 from the top left
     double ha = 0, hm = 0;                                    // the handle: the direction of its circle (radians) and its speed (units)
     Source src = Source::Sample;
     Synth synth;
     int sampleId = 0;                                         // 0 = none
+    std::optional<SampleRef> pending;                         // the sample of a session that is still loading, or missing: it is linked when it comes
     double t0 = 0, t1 = 1;
     bool reverse = false, loopXfade = false, muted = false, locked = false;
     float volDb = DEFAULT_PAD_DB;
@@ -121,8 +126,10 @@ public:
     {
         virtual ~Listener() = default;
         virtual void padsChanged() {}                         // added, removed, moved, any value, selected
+        virtual void padsReplaced() {}                        // a session is about to change them all: their ids begin again
         virtual void settingsChanged() {}
         virtual void libraryChanged() {}
+        virtual void sessionsChanged() {}                     // the list, or the one that is selected
         virtual void toast (const juce::String&, bool /*isError*/) {}
     };
     void addListener (Listener* l) { listeners.add (l); }
@@ -167,7 +174,9 @@ public:
     bool panelShown = true;
     void setPanelShown (bool on)   { panelShown = on; notifySettings(); }
     std::map<juce::String, bool> cardOpen;                    // by the name of the card; the others, as the first time
-    bool isCardOpen (const juce::String& name) const { const auto it = cardOpen.find (name); return it == cardOpen.end() || it->second; }
+    /** The first time: all but the ones that are used now and then (guide §3). */
+    static bool isCardOpenAtFirst (const juce::String& name) { return name != "sess" && name != "smp"; }
+    bool isCardOpen (const juce::String& name) const { const auto it = cardOpen.find (name); return it != cardOpen.end() ? it->second : isCardOpenAtFirst (name); }
     void setCardOpen (const juce::String& name, bool on) { cardOpen[name] = on; notifySettings(); }
     juce::StringArray cardOrder;                              // empty: that of the app
 
@@ -227,7 +236,8 @@ public:
     void copyPad (int from, const std::vector<int>& to, bool all);
     /** They play that sample from now on. */
     void setPadSample (const std::vector<int>& ids, int sampleId);
-    bool hasSample (const PadItem& p) const { return p.src == Source::Sample && getSample (p.sampleId) != nullptr; }
+    bool hasSample (const PadItem& p) const { return p.src == Source::Sample && (getSample (p.sampleId) != nullptr || p.pending); }
+    /** Also of a sample that has not come. */
     juce::String soundName (const PadItem&) const;
     juce::String padsText (const std::vector<int>& ids) const;      // "pad 3", "4 pads"
 
@@ -259,19 +269,47 @@ public:
     /** Brings what the engine says to the pads; for the editor's timer. True when something has changed. */
     bool readEngine();
 
-    /** What the app remembers of its interface. The pads and the library: stage 4. */
+    // ---- sessions (ModelSessions.cpp): the web's format, with the path of every sample ----
+    ixi::SessionStore store { "Clinamen" };
+    juce::var toSessionJson() const;
+    /** Settings, pads and samples. Without the key `samples` (a preset) the user's sounds and background image stay. It never touches Play. */
+    bool applySessionJson (const juce::var&, const juce::File& sessionFile);
+    /** Applies one of the list. Returns what to say (an error: store.messageIsError). */
+    juce::String selectSession (int index);
+    /** Eight pads with Lines and the settings of the start. The samples and the volume stay. */
+    void newSession();
+    /** For the name of a new file: the sound of the pad that is shown. */
+    juce::String sessionSound() const;
+    void notifySessions() { listeners.call ([] (Listener& l) { l.sessionsChanged(); }); }
+    /** The background image that a session brought, as it came: { name, path or data, amount, fit }. Kept to be saved again; not drawn yet (stage 5). */
+    juce::var image;
+
+    /** Everything but the parameters: the session, the list of sessions and what the app remembers of its interface. */
     juce::ValueTree toValueTree() const;
     void fromValueTree (const juce::ValueTree&);
 
 private:
     struct Loaded { juce::String name, path; SampleData data; std::vector<float> peaks; };
     struct Problems { juce::StringArray tooLong, noMemory, unread; };
-    void onFilesLoaded (std::vector<Loaded>, const Problems&, const std::optional<std::vector<int>>& onto, const std::vector<int>& selected);
+    struct LoadFor                                            // what the files are for, decided when they are asked for
+    {
+        std::optional<std::vector<int>> onto;
+        std::vector<int> selected;
+        uint32_t pads = 0;                                    // padsSerial: other pads have come since when it is not the same
+        uint32_t session = 0;                                 // not 0: the samples of a session, sessionLoads
+    };
+    void loadFiles (const juce::Array<juce::File>&, LoadFor);
+    void onFilesLoaded (std::vector<Loaded>, const Problems&, const LoadFor&);
+    void onSessionLoaded (std::vector<Loaded>, const Problems&);
+    void tellProblems (const Problems&);
     int addToLibrary (Loaded);
-    void startScene();
+    /** The pads that waited for a sample get it, with the region that they had. */
+    void linkPending();
+    void startPads (bool withSamples);
     void measureDistances();
     juce::Point<double> clusterPlace (int index) const;       // 0..1
     void placePad (PadItem&, int index);
+    int addPad (PadItem);                                     // as it is, but its id and its slot
     void sendCircle (int id, double x, double y);
     void straighten (int id);
     std::vector<int> movable();                               // of the card, without the locked ones; says so when there are none
@@ -285,6 +323,25 @@ private:
     std::array<float, NUM_PARAMS> seenParams {};              // the host changes them too: the editor hears of it
     struct Mix { int id; float difference, now; };
     std::vector<Mix> mix;
+
+    // sessions
+    void applySettings (const juce::var& session);
+    void setParams (const std::map<juce::String, float>&);    // one notice for all
+    void clearPads();
+    struct Wanted { SampleRef ref; int id = 0; bool used = false; };
+    Wanted findWanted (SampleRef, const juce::File& sessionFile, juce::Array<juce::File>& toLoad);
+    int findSample (const SampleRef&) const;                  // 0: it is not in the library
+    int addBuiltIn (const juce::String& name);                // 0: there is none with that name
+    void dropSample (int id);
+    void readPads (const juce::var& session, const juce::File& sessionFile);
+    struct Circle { double x, y, sx, sy; };
+    Circle circleNow (const PadItem&) const;                  // also with nobody reading the engine
+    struct Outcome { int loading = 0; juce::StringArray missing; bool noPads = false; } outcome;    // of the last session applied
+    bool restoring = false;                                   // the plugin's state: the parameters come from the host's part of it
+    std::vector<SampleRef> awaited;                           // samples of the session that are not in the library: loading, or missing
+    std::optional<SampleRef> awaitedActive;                   // the one for new pads, when it is among them
+    uint32_t padsSerial = 0;                                  // +1 when a session changes all the pads
+    std::atomic<uint32_t> sessionLoads { 0 };                 // +1 with every session that brings samples: the ones of the session before are not wanted any more
 
     juce::ListenerList<Listener> listeners;
     int nextPadId = 1;

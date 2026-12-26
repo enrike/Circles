@@ -53,6 +53,11 @@ ClinamenEditor::ClinamenEditor (ClinamenProcessor& p)
     {
         w = jmin (w, (int) d->userBounds.getWidth() - 40);
         h = jmin (h, (int) d->userBounds.getHeight() - 60);
+        if (! p.editorSize.isOrigin())                 // as it was left
+        {
+            w = jmin (p.editorSize.x, (int) d->userBounds.getWidth());
+            h = jmin (p.editorSize.y, (int) d->userBounds.getHeight());
+        }
     }
     setSize (jmax (MIN_W, w), jmax (MIN_H, h));
     settingsChanged();
@@ -144,6 +149,9 @@ void ClinamenEditor::timerCallback()
 {
     topBar.tick();
     maximise.remember (*this);
+    if (! full && Desktop::getInstance().getKioskModeComponent() == nullptr)
+        if (const auto* window = findParentComponentOfClass<DocumentWindow>(); proc.wrapperType != AudioProcessor::wrapperType_Standalone || (window != nullptr && ! window->isFullScreen()))
+            proc.editorSize = { getWidth(), getHeight() };
     if (shownPlaying != proc.model.isPlaying()) { shownPlaying = ! shownPlaying; syncPanel(); }
     // full screen: the way out shows while the pointer is near the top and nothing is being dragged
     const auto mouse = getMouseXYRelative();

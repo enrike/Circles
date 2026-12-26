@@ -86,6 +86,7 @@ private:
 
     void timerCallback() override;
     void padsChanged() override { dirty = true; }
+    void padsReplaced() override { cancelDrag(); looks = {}; dirty = true; }
     void settingsChanged() override { dirty = true; }
     void advance (PadItem&, Look&, float dt);
     void showNote (const PadItem&, Look&);

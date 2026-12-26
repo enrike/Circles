@@ -65,6 +65,7 @@ set(CLINAMEN_SOURCES
     plugin/Source/dsp/EngineControl.cpp
     plugin/Source/dsp/Plate.cpp
     plugin/Source/Model.cpp
+    plugin/Source/ModelSessions.cpp
     plugin/Source/PluginProcessor.cpp
     plugin/Source/PluginEditor.cpp
     plugin/Source/ui/TopBar.cpp
@@ -137,10 +138,11 @@ if(CLINAMEN_BUILD_TESTS)
     # Plugin tests: the real processor + model + editor (inside a JUCEApplication)
     juce_add_gui_app(clinamen_plugin_tests PRODUCT_NAME "clinamen_plugin_tests")
     juce_generate_juce_header(clinamen_plugin_tests)
-    target_sources(clinamen_plugin_tests PRIVATE plugin/tests/plugin_tests.cpp plugin/tests/field_tests.cpp plugin/tests/panel_tests.cpp ${CLINAMEN_SOURCES})
+    target_sources(clinamen_plugin_tests PRIVATE plugin/tests/plugin_tests.cpp plugin/tests/field_tests.cpp plugin/tests/panel_tests.cpp plugin/tests/session_tests.cpp ${CLINAMEN_SOURCES})
     target_include_directories(clinamen_plugin_tests PRIVATE plugin/Source)
     target_compile_definitions(clinamen_plugin_tests PRIVATE ${CLINAMEN_DEFINITIONS}
-        JUCE_STANDALONE_APPLICATION=1 JucePlugin_Name="${CLINAMEN_NAME}" JucePlugin_VersionString="${PROJECT_VERSION}")
+        JUCE_STANDALONE_APPLICATION=1 JucePlugin_Name="${CLINAMEN_NAME}" JucePlugin_VersionString="${PROJECT_VERSION}"
+        CLINAMEN_REFERENCE="${CMAKE_CURRENT_SOURCE_DIR}/plugin/tests/web/reference")
     target_link_libraries(clinamen_plugin_tests PRIVATE ClinamenAssets
         juce::juce_audio_utils juce::juce_audio_formats
         juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
