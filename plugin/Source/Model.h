@@ -13,6 +13,8 @@ namespace clinamen
 constexpr float MASTER_MIN_DB = -60.0f;                       // and below: silence
 constexpr float MASTER_DEFAULT_DB = -1.9382003f;              // the web's 0.8
 
+constexpr Plate::Settings DEFAULT_PLATE { 0.5, 0.5, 0.5, 0.5 };       // Amount, Size, Ring, Damp: the web's app. Its card comes in stage 3
+
 inline juce::String formatDb (float db)
 {
     return db <= MASTER_MIN_DB ? juce::String::fromUTF8 ("-\xe2\x88\x9e dB") : (db > 0 ? "+" : "") + juce::String (db, 1) + " dB";

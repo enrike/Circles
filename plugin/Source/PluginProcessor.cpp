@@ -64,6 +64,7 @@ void ClinamenProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer& mi
 
     clinamen::EngineParams p;
     p.playing = model.playing.load (std::memory_order_relaxed);
+    p.plate = clinamen::DEFAULT_PLATE;
     p.aspect = model.aspect.load (std::memory_order_relaxed);
     p.vol = juce::Decibels::decibelsToGain ((double) pMaster->load (std::memory_order_relaxed), (double) clinamen::MASTER_MIN_DB);
 
