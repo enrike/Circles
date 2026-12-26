@@ -5,7 +5,22 @@ The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it
 
 Guide: 9ef1b94 (the guide commit this app is up to date with).
 
-## In progress (26 Dec 2026; go on from here)
+## The port to JUCE (26 Dec 2026; go on from here)
+Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-prompt.md`; the plan, what was decided and where each file comes from, the last section of `docs/DECISIONS.md`.
+
+| Stage | State |
+|---|---|
+| 0 Plan | done, approved by the owner on 26 Dec 2026 |
+| 1 Skeleton | done: it builds, opens and plays one pad (the drone, fixed). Not pushed: waiting for the owner's "sube"; not heard by the owner yet |
+| 2a Engine: motion, distance, grid, Sample, soft in and out, limiter | **next**, high effort |
+
+- **Tests**: `clinamen_engine_tests <rate>`, `clinamen_plugin_tests`, `clinamen_host_tests` (VST3 and LV2), pluginval 5: all pass on Linux. ASan + UBSan: only the engine test. Not tried: TSan, Windows, macOS, a real sound card, a DAW.
+- **Build**: `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release [-DJUCE_DIR=<JUCE 9.0.6>]`, `cmake --build build`, `scripts/run-gui-tests.sh ctest --test-dir build`. A new container needs the apt packages of `.github/workflows/build.yml`.
+- **For 2a**: first the script that runs the web's engine in Node (`lib.js`, branch `tests`) and saves its output for the C++ test to read. `Engine::pad` becomes 32 pads behind a queue of commands
+  (`setPad` and what waits in `hold`, `next`); the grid goes in `ixi/snippets/PitchGrid.h` (template) plus `gridLine` / `travelPitch`, which it does not have; the limiter delays 3 ms: report the latency.
+  The sample is read by the audio thread while the plugin lives: with a library it needs the swap of the guide, §6.
+
+## The web prototype, closed (26 Dec 2026)
 **`web/` is closed** (owner, 26 Dec 2026), at 213b879: next is the port, in a new session that starts from `docs/port-prompt.md`.
 **`card-order`** (it contains `pad-look`) was merged into `main` on 26 Dec 2026, when the owner said so. What it brought:
 - **`pad-look`: a designer's icons in the pads.** Approved by the owner (26 Dec 2026); README, screenshots and the test `kq` are up to date with them. Selection stays the blue frame (decided). Pad outline is an option in SETTINGS, Off (decided). The pulse of Sample was made stronger: approved by the owner (26 Dec 2026).
@@ -63,7 +78,7 @@ Guide: 9ef1b94 (the guide commit this app is up to date with).
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-1. Start the port (new session, `docs/port-prompt.md`). 2. Before the first public version: a trademark check of the name, and the code of the plugin.
+1. "sube", to try the first build of the port. 2. Whether the app opens playing (as the others, as it is now) or stopped (as the web). 3. The last sample of a loop (DECISIONS, last section). 4. Before the first public version: a trademark check of the name, and the code of the plugin.
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
 - The questions by ear are closed (25 Dec 2026).
@@ -86,7 +101,7 @@ Guide: 9ef1b94 (the guide commit this app is up to date with).
 - A few loose grains all over the field, so that the colour map of the plate always shows whole.
 
 ## Not started
-- MIDI. The JUCE port.
+- MIDI.
 
 ## For the port: the sand
 Not measured in JUCE. Keep it as pixels: write a `juce::Image` and draw it once with `lowResamplingQuality`, never a shape per grain. Keep the image at

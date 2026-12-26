@@ -9,8 +9,8 @@ mixing as they meet and part. It plays by itself and is meant to be played live.
 The clinamen is the small swerve that, for Lucretius, makes the atoms meet. The app is a new version of Circles, a Python / Mirra app by ixi software, with the user interface of the other ixi audio apps
 ([Lauki](https://github.com/enrike/Lauki), [Slicer](https://github.com/enrike/slicer), [SpinDrum](https://github.com/enrike/spindrum)).
 
-> **This is a prototype**, one web page that runs in the browser. Soon it will be a native app in C++ / [JUCE](https://juce.com), like the other ixi audio
-> apps: standalone and as a VST3, LV2 and AU plugin, for Windows, macOS and Linux. Until then it can still change a lot.
+> **This is a prototype**, one web page that runs in the browser. It is being turned into a native app in C++ / [JUCE](https://juce.com), like the other ixi audio
+> apps: standalone and as a VST3, LV2 and AU plugin, for Windows, macOS and Linux (`plugin/`, only a skeleton so far). Until then it can still change a lot.
 
 ## Try it
 
@@ -50,7 +50,8 @@ Press **Help** in the app for the full description of every control and the shor
 
 | File | Contents |
 |------|----------|
-| `web/index.html` | The whole app. The audio engine is an AudioWorklet with no page code and with fixed pools, so that it can be ported to C++ as it is |
+| `plugin/` | The JUCE version, in progress. To build it: `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release`, then `cmake --build build` |
+| `web/index.html` | The whole prototype. The audio engine is an AudioWorklet with no page code and with fixed pools, so that it can be ported to C++ as it is |
 | `presets/` | The four presets as files, the same that are inside the page |
 | `docs/STATUS.md` | Where things stand and what is pending (read first) |
 | `docs/DECISIONS.md` | Why everything is as it is |

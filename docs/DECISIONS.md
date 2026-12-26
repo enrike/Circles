@@ -542,3 +542,35 @@ The last two buttons of the top bar, 32 px wide, with the drawings of `IxiUiKit.
 - **The circle of the other pad stays where it is**, as its square does (owner, 26 Dec 2026): on the same point both circles would be one, at full volume.
 - Right-button drag: the sound; with Shift, all. A label by the pointer says which, live, and what it says at the release counts. Firefox opens its own menu with Shift + right button: there, press Shift once the drag has started (not tried).
 - "stop all sounds" is now "stop" / "play", the same as the button of the top bar.
+
+## The port to JUCE: the plan and where the code comes from (owner, 26 Dec 2026; branch `juce-port`)
+Plan approved by the owner on 26 Dec 2026, with these three points:
+- **The engine always works in blocks of 128**, as the web, whatever the host asks for (`Engine::QUANTUM`; the "Port notes" said 32). What is left over waits for the next call, so the output is
+  the same with any block size, it can be compared with the web's sample by sample, and nothing is delayed. Risk: with a very small block in the host, the work comes in peaks. To be measured
+  with the plate (stage 2c).
+- **The code of the plugin, `Clnm`, is provisional**: without one it does not build. Ask the owner before the first public version. Name and codes: only at the top of `CMakeLists.txt`
+  (the CI and packaging scripts carry the name too).
+- **MIDI**: it is declared as an instrument with a MIDI input, not used yet, as SpinDrum.
+
+Decided on the way:
+- It opens **playing**, as the other apps (the web opens stopped because the browser does not let it sound without a click). A plugin that opened stopped would be silent in its song. Told to the owner; the web
+  is the reference, so it can still be changed.
+- The master is a parameter in dB, -60 to +6 as in the other apps, and starts at -1.9 dB, the web's 0.8. The web only reaches 0 dB. It moves softly (15 ms, guide §6); the web's jumps.
+- The input bus exists already, for SAMPLING: it is never heard, nor in a bypass.
+
+Where each file comes from. Templates: guide 9ef1b94. SpinDrum: `main` c8419f5.
+
+| File | From |
+|---|---|
+| `plugin/Source/ixi/*`, `scripts/run-gui-tests.sh`, `screenshot.sh`, `tsan-build.sh` | templates, unchanged |
+| `StandaloneApp.cpp`, `scripts/asan-build.sh`, `.github/workflows/build.yml`, `packaging/macos-sign.sh`, `docs/macos-signing.md` | templates, with the name (and the input unmuted) |
+| `CMakeLists.txt`, `.gitignore` | SpinDrum, adapted |
+| `PluginProcessor.*` | SpinDrum: buses, bypass, state. Without tempo, host sync, recorder nor Rec WAV; a mono output is mixed in pieces, so a block bigger than announced sounds too (there it is silent) |
+| `ui/TopBar.*` | SpinDrum: Play, meters, Vol. The rest comes with what it opens. The master box is 6 px wider: there the value of Vol touches its right side |
+| `PluginEditor.*`, `Model.h`, `ui/FieldComponent.*` | new, small; to be replaced in stages 3 and 4 |
+| `dsp/Engine.*`, `dsp/BuiltInSounds.h` | new, from `web/index.html` (213b879) |
+| `tests/host_tests.cpp` | SpinDrum, without its Sync. The host sends its parameter changes with the next block (LV2): a test that sets a state right after them must run a block before |
+| `tests/engine_tests.cpp`, `tests/plugin_tests.cpp` | new |
+
+Seen in the web, copied as it is and to be decided by the owner: **a loop leaves out the last sample of its region** (`pos >= b - 1` goes back to `a`), so the built-in sounds, made to loop exactly, take a
+step twice as big at each turn. Hardly heard.
