@@ -71,7 +71,7 @@ Guide: 9ef1b94 (the guide commit this app is up to date with).
 - A **new session** does the port, on a branch, and `web/` stays: guide §12 and `templates/` first, then DECISIONS ("Port notes").
   Order: skeleton from the templates; engine, compared by measurements with the web's (same state, same output within a tolerance);
   interface with the common parts; sessions and the four presets; background image; MIDI last. Small builds that can be tried soon.
-- `docs/port-prompt.md` has the stages with the effort each one needs, what to take from the other apps (SpinDrum as the base, the common files from `templates/`) and the errors not to bring along. One stage per session.
+- `docs/port-prompt.md` has the stages with the effort each one needs, what to take from the other apps (SpinDrum as the base, the common files from `templates/`) and the errors not to bring along. One stage per session. Code of SonicPen (a private repository) may be copied here: owner, 26 Dec 2026.
 - The name is Clinamen. Keep it and the codes of the plugin in one place: they cannot change after the first release. The codes are not decided: ask the owner.
 - Each sound source in its own file, with nothing of the rest of the app (they may go to other apps, not decided). The JUCE app opens the web's sessions, which carry the image
   inside (`BackImage::unpack`), and saves its own with the image linked. Not in the port, not decided: global detune, changes to `reset to default`.

@@ -39,7 +39,7 @@ Ya hay seis apps de la serie en JUCE: aprovecha su trabajo, pero sin traerte sus
 - **La base es SpinDrum** (`main`, 1e6680d o posterior): es la más parecida (objetos con sonido, selección, región, sesiones) y de las más al día. De ella, la estructura: CMake, `PluginProcessor`, `PluginEditor`, `Model`, `TopBar`, `InspectorComponent`, `SampleRecorder` y los tests. No su motor: el tempo, los giros y el Sync con el host no son de Clinamen.
 - SHELL y GrainBox, para contrastar: si las tres lo hacen igual, es lo bueno; si no, mira por qué antes de elegir.
 - Lauki y StockSynth van por detrás en muchas filas de `SYNC.md`: consúltalas, no copies de ellas. Slicer tiene otra estructura.
-- SonicPen (`plugin/Source/dsp/SonicEngine`) es el origen de Lines, Spectral, Breath y Pluck, ya en C++. Sirve para ver cómo se resolvió, pero **manda el motor de la web**, que ha cambiado mucho desde entonces. Es un repo privado y este es público: no copies código suyo sin preguntarme.
+- SonicPen (`plugin/Source/dsp/SonicEngine`) es el origen de Lines, Spectral, Breath y Pluck, ya en C++. Copia de ahí lo que necesites: tienes mi permiso, aunque sea un repo privado y este público. Es la base, pero **manda el motor de la web**, que ha cambiado mucho desde entonces: cada fuente tiene que dar lo mismo que en la web. Su interfaz va por detrás de la guía: no la copies. Si la sesión no llega al repo, pídeme acceso.
 - Copia de `main`, no de ramas a medio hacer, y apunta en `docs/DECISIONS.md` de qué app y qué commit viene cada archivo.
 
 **Para no traernos errores**
