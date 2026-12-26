@@ -1,4 +1,4 @@
-Vas a hacer el paso de **Clinamen** (ixi audio, antes Circles) de prototipo web a **C++/JUCE**. Repo: `enrike/Circles`. Guía común: `enrike/ixi-juce-guide`. Tests del prototipo: rama `tests`.
+Vas a hacer el paso de **Clinamen** (ixi audio, antes Circles) de prototipo web a **C++/JUCE**. Repo: `enrike/Clinamen`. Guía común: `enrike/ixi-juce-guide`. Tests del prototipo: rama `tests`.
 Ya hay seis apps de la serie en JUCE: aprovecha su trabajo, pero sin traerte sus errores ni sus restos.
 
 **Lo primero**
