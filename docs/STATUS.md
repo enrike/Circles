@@ -10,7 +10,7 @@ Guide: f60a586 (the guide commit this app is up to date with).
 Work branch: **`card-order`** (it contains `pad-look`). Not merged; the owner has not said to.
 - **`pad-look`: a designer's icons in the pads.** Approved by the owner (26 Dec 2026); README, screenshots and the test `kq` are up to date with them. Selection stays the blue frame (decided). Pad outline is an option in SETTINGS, Off (decided). The pulse of Sample was made stronger: approved by the owner (26 Dec 2026).
 - **`card-order`: the cards of the panel can be moved**, by a small bar at the top, **and every card folds**; closed, they still tell what matters. Both confirmed by the owner (26 Dec 2026).
-- Scramble has a fourth button, **Vectors** (asked by the owner), in the same branch. Phones looked at: see DECISIONS.
+- Scramble has a fourth button, **Vectors** (asked by the owner; approved on 26 Dec 2026), in the same branch. Phones looked at: see DECISIONS.
 - **The name is Clinamen** (owner, 26 Dec 2026), in the same branch; who else uses it, in DECISIONS. The repository is still `enrike/Circles`: renaming it is up to the owner.
 - The owner tried moving the cards and asked for the bar, the folding and the double-click. **Proposed to the guide session** (26 Dec 2026, owner's yes): cards that move and all fold. Answer: noted in the guide as an idea, its rule does not change for now; suggested there: Circles first, in its JUCE port, then the shared part goes to `templates/`.
 - Also sent to it, as an idea to think about (owner's yes): the common C++ linked, not copied. The owner then asked to evaluate it: see "Common code" below. The guide session noted the idea too: not before Circles is in JUCE and the other apps are up to date.
@@ -62,7 +62,7 @@ Work branch: **`card-order`** (it contains `pad-look`). Not merged; the owner ha
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-1. Try and confirm: Vectors. 2. Anything else to tune in the web. 3. Then the merge (new screenshots if something seen changes), and the port. 4. Before the first public version: a trademark check of the name.
+Everything in the branch is approved (26 Dec 2026). 1. Anything else to tune in the web. 2. Then the merge (new screenshots if something seen changes), and the port. 3. Before the first public version: a trademark check of the name.
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
 - The questions by ear are closed (25 Dec 2026).
