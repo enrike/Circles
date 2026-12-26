@@ -14,18 +14,16 @@ Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-promp
 | 1 Skeleton | done. Pushed on 26 Dec 2026 without building on GitHub (owner), only to go on in a new session; not heard by the owner yet |
 | 2a Engine: motion, distance, grid, Sample, soft in and out, limiter | done, pushed on 26 Dec 2026; not heard by the owner yet. It gives the same samples as the web's in twelve scenes |
 | 2b Lines, Spectral, Breath, Pluck and Klang, each in its file | done on 26 Dec 2026, not pushed yet nor heard by the owner. The same samples as the web's in eleven more scenes |
-| 2c The plate | **next**, high effort; xhigh only if the measurements do not agree |
+| 2c The plate | done on 26 Dec 2026, not pushed yet nor heard by the owner. The same samples as the web's in six more scenes |
+| 3a The field: pads, circles, arrows, sand, mouse and menu | **next**, high effort |
 
 - **Tests**: `clinamen_engine_tests <rate>`, `clinamen_plugin_tests`, `clinamen_host_tests` (VST3 and LV2), pluginval 5 (VST3): all pass on Linux. ASan + UBSan: the three of them. TSan: only the engine, with two threads.
   Not tried: Windows, macOS, a real sound card, a DAW.
 - **The reference**: `node plugin/tests/web/make-reference.js` runs the web's engine and saves its output (`plugin/tests/web/README.md`); `reference_tests.cpp` does the same with the C++ one and compares. Only to be run when a scene is added.
 - **What it opens with**: eight pads with the six sources, on their way (`Model::startScene`), and a provisional field that only draws the circles. No mouse, no panel: stage 3.
-- **CPU** of the engine alone, in this container, 32 pads at 48 kHz: from 1 % of a core (Sample) to 12 % (Breath); twice as much at 96 kHz. The rest, in DECISIONS.
+- **CPU** of the engine alone, in this container, 32 pads of the six sources with the plate: 16 to 30 % of a core at 48 kHz, 30 to 40 % at 96. The rest, and the peaks of small blocks, in DECISIONS.
 - **Build**: `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release [-DJUCE_DIR=<JUCE 9.0.6>]`, `cmake --build build`, `scripts/run-gui-tests.sh ctest --test-dir build`. A new container needs the apt packages of `.github/workflows/build.yml`.
-- **For 2c**: `Plate` in the web's worklet, `PLATE*`, `plateShape` and `plateShapes` in `<script id="pitchgrid">` (the interface will want them too: the figures), and in its `Engine` what `process`, `synthPad` and Sample do with `plateOn`,
-  `padL` / `padR`, `mono`, `plate.tune`, `pad`, `rest` and `clear`. A pad gets `hx, hy`, its square (the scenes send them already and `reference_tests.cpp` ignores them), and the settings `plate`, `plateSize`, `plateRing`, `plateDamp`.
-  First, new scenes in `make-reference.js`: always several pads at once, struck and held sources, the settings moving, the plate coming in and out; the 23 that are there must go on giving the same.
-  Its rub is a noise, with a seed of its own per pad: it takes nothing from the engine's series. The work comes in pieces of 128: measure the longest one, not only the mean (DECISIONS, the plan of the port).
+- **For 3a**: from the web, `draw`, `padShape`, `drawPulse`, `SRC_ICONS`, the sand and the gestures (`hit`, `movePad`, `aimHandle`, `holdCircle`, `throwCircles`...).
 
 ## The web prototype, closed (26 Dec 2026)
 **`web/` is closed** (owner, 26 Dec 2026), at 213b879: next is the port, in a new session that starts from `docs/port-prompt.md`.

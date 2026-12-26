@@ -603,3 +603,16 @@ Plan approved by the owner the same day.
 - `Status::phase` is, for Pluck and Klang, how far the next blow of Repeat is (-1: none is coming), as in the web's snapshot.
 - CPU of the engine alone in this container, 32 pads of one source, all sounding, at 48 / 96 kHz: Sample 1.0 / 1.9 % of a core, Lines 1.6 / 3.1, Pluck 1.9 / 4.3, Klang 6.2 / 12.2, Spectral 9.0 / 17.9, Breath 11.9 / 20.0.
 - The app opens with the six sources in its eight provisional pads, so that they can be heard before there is a panel (stage 3).
+
+## Stage 2c of the port: the plate (26 Dec 2026; branch `juce-port`)
+Plan approved by the owner the same day; done in the session of 2b, whose commits were not on GitHub (the owner did not want them pushed yet).
+- **The same samples as the web's, bit by bit** (Linux, GCC, x86-64), in six new scenes, always with several pads: squares dragged, the four settings from end to end, what rings after its pad, and everything at random at 44.1, 48 and
+  96 kHz. Compared too: how much each mode rings, the gain that keeps the volume and the rub of each pad. Twelve small changes made on purpose were all noticed.
+- **Files**: `dsp/PlateShapes.h` (the modes and their shapes, also for the drawing of the sand) and `dsp/Plate.*` (the resonators), with nothing of the engine. A pad has its square, `hx, hy`; the settings are `EngineParams::plate`.
+  `Status::plate` says how much each mode rings, for the sand.
+- **The volume and the pan stay** with the plate at 50 %, in four places of the square and heights of the circle: Sample 0.8 dB, Lines 1.2, Pluck 1.3, Breath 1.6 at most; the pan, nothing.
+- **CPU** of the engine in this container, a shared machine whose numbers move a lot: 32 pads of the six sources with the plate, 16 to 30 % of a core at 48 kHz and 30 to 40 % (once 57) at 96. The loop of the resonators is written
+  so that both GCC and Clang do it fast: the first version took half as much again with GCC.
+- **The peaks of small blocks** (the risk of working in pieces of 128): with 32 pads a piece takes about 0.45 ms. A host with blocks of 64 at 48 kHz gives 1.3 ms, enough; with 32, 0.67 ms, tight; with 32 at 96 kHz, 0.33 ms: not enough
+  for 32 pads, enough for 8. Nothing changed for it; a way out, if it is ever needed: work one piece ahead, at the cost of 2.7 ms of latency.
+- The app opens with the plate at 50 %, as the web's, and the squares of the eight provisional pads spread over it. Fixed until its card comes (stage 3b).
