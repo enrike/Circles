@@ -16,7 +16,7 @@ Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-promp
 | 2b Lines, Spectral, Breath, Pluck and Klang, each in its file | done and pushed on 26 Dec 2026; the owner tried the Linux build ("todo ok"). The same samples as the web's in eleven more scenes |
 | 2c The plate | done and pushed on 26 Dec 2026; the owner tried the Linux build ("todo ok"). The same samples as the web's in six more scenes |
 | 3a The field: pads, circles, arrows, sand, mouse and menu | done and pushed on 26 Dec 2026; the owner tried the Linux build ("todo ok"). Drawn as the web's |
-| 3b The panel, the top bar, the help and the cards that move and fold | done on 26 Dec 2026, not pushed yet nor seen by the owner. The same as the web's, but SAMPLING, SESSIONS and Image |
+| 3b The panel, the top bar, the help and the cards that move and fold | done and pushed on 26 Dec 2026; not tried by the owner yet. The same as the web's, but SAMPLING, SESSIONS and Image |
 | 4 Sessions, presets and the plugin's whole state | **next**, high effort |
 | 5 SAMPLING, Rec WAV, the background image; 6 MIDI; 7 final review | later (`docs/port-prompt.md`) |
 
