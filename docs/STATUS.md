@@ -3,7 +3,7 @@
 Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `docs/DECISIONS.md` (the why of everything), then this.
 The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it to others: keep them up to date. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
 
-Guide: 3cbcb46 (the guide commit this app is up to date with).
+Guide: f60a586 (the guide commit this app is up to date with).
 
 ## In progress (25 Dec 2026; go on from here)
 `web/` is open again: the owner is still tuning it, so the port waits. When the owner closes it, write the new commit in "Next: the port" and give them `docs/port-prompt.md`, the prompt for that session.
@@ -16,7 +16,7 @@ Work branch: **`card-order`** (it contains `pad-look`). Not merged; the owner ha
 - **First thing to decide (owner): the name.** Clinamen (no synth or plugin of that name in a quick search), Prise ("plug" in French) or Circles (there is a synth called Circle2). Not a trademark check.
 - The owner tried moving the cards and asked for the bar, the folding and the double-click. **Proposed to the guide session** (26 Dec 2026, owner's yes): cards that move and all fold. No answer yet; tell the owner when it comes.
 - Also sent to it, as an idea to think about (owner's yes): the common C++ linked, not copied. The owner then asked to evaluate it: see "Common code" below. The result is not sent yet: ask the owner.
-- The guide's main is at f60a586; what is new since 3cbcb46 is "Select a pad" in Region, which came from here.
+- In line with the guide at f60a586 (26 Dec 2026): what was new since 3cbcb46 is "Select a pad" in Region, which came from here.
 
 ## Common code of the apps: copied or linked? (evaluated 26 Dec 2026; not decided, and the guide session's to do)
 - On GitHub that day, `main` of each app against the guide at f60a586: Slicer, SpinDrum and SHELL are behind only in `RegionEditor.h` (one day old). GrainBox has 7 old files and StockSynth 5 (fewer in their work branches), Lauki 2.
