@@ -174,8 +174,16 @@ void SourceButtons::set (int source)
 
 Rectangle<int> SourceButtons::cell (int i) const
 {
+    // each one as wide as its name, and the room that is left in equal parts
     const auto r = getLocalBounds().reduced (2);
-    const auto edge = [&r] (int k) { return r.getX() + r.getWidth() * k / NUM_SOURCES; };
+    static const auto ends = []
+    {
+        std::array<float, NUM_SOURCES + 1> e {};
+        for (int k = 0; k < NUM_SOURCES; ++k) e[(size_t) k + 1] = e[(size_t) k] + textWidth (mono (10.0f), sourceName ((Source) k));
+        return e;
+    }();
+    const float room = ((float) r.getWidth() - ends.back()) / (float) NUM_SOURCES;
+    const auto edge = [&] (int k) { return r.getX() + roundToInt (ends[(size_t) k] + room * (float) k); };
     return r.withLeft (edge (i)).withRight (edge (i + 1));
 }
 
@@ -200,7 +208,7 @@ void SourceButtons::paint (Graphics& g)
         const auto ink = (i == chosen ? Colours::white : muted).withMultipliedAlpha (chosen < 0 ? 0.5f : 1.0f);
         drawSourceIcon (g, (Source) i, { (float) c.getCentreX(), (float) c.getY() + 11.0f }, ink, 0.95f);
         g.setColour (ink);
-        g.drawText (sourceName ((Source) i), c.withTop (c.getBottom() - 14).expanded (3, 0), Justification::centred, false);
+        g.drawText (sourceName ((Source) i), c.withTop (c.getBottom() - 14).expanded (2, 0), Justification::centred, false);
     }
 }
 

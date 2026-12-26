@@ -415,8 +415,35 @@ void window (Desk& d)
 }
 } // namespace
 
-void panelTests (const Check& check, const File&)
+/** The panel with each source: to look at it, and to compare it with the web's. */
+static void pictures (const Check& check, const File& folder)
 {
+    Desk d (check);
+    auto& panel = d.editor.getPanel();
+    auto& m = d.model;
+    m.playing = false;
+    d.editor.setSize (1280, 1100 + 44);
+    const auto save = [&] (const String& name)
+    {
+        const auto f = folder.getChildFile ("panel_" + name + ".png");
+        f.deleteFile();
+        FileOutputStream os (f);
+        PNGImageFormat().writeImageToStream (panel.createComponentSnapshot (panel.getLocalBounds()), os);
+    };
+    save ("all");
+    const int id = m.pads[2].id;
+    m.selectOnly (id);
+    for (int i = 0; i < NUM_SOURCES; ++i)
+    {
+        m.setSource ((Source) i);
+        m.editPads ({ id }, [i] (PadItem& p) { p.locked = i > 3; p.reverse = p.muted = i == 0; });
+        save ("src" + String (i));
+    }
+}
+
+void panelTests (const Check& check, const File& shots)
+{
+    if (shots != File()) pictures (check, shots);
     {
         Desk d (check);
         folding (d);
