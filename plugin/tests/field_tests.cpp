@@ -180,6 +180,15 @@ void circles (Bench& b)
     b.run (40);
     b.check (b.at (a).y < y - 0.005, "and it goes on that way");
 
+    // a fast one is easier to catch
+    const P aside = b.field.circleOf (b.at (c)) + P (24, 0);
+    b.click (aside);
+    b.check (! b.at (c).selected, "24 px away from a still circle, it is not taken");
+    b.at (c).hm = 80;
+    b.click (aside);
+    b.check (b.at (c).selected, "but it is if it goes fast");
+    b.at (c).hm = 0;
+
     b.at (c).locked = true;
     const P locked = b.field.circleOf (b.at (c));
     b.down (locked);
@@ -228,6 +237,7 @@ void sounds (Bench& b)
     b.check (dragSound (d, a) == "copy all" && b.at (a).src == Source::Pluck && juce::exactlyEqual (b.at (a).hm, 30.0) && juce::exactlyEqual (b.at (a).hx, 0.2), "from a pad without a sample, all of it but its place");
     // the circle that takes the handle goes its way, also when it had bounced
     b.model.setBounce (true);
+    b.run (20);                                                // the sound that it had fades out first
     PadChange turned;
     turned.sx = -1;
     b.model.control.setPad (b.at (a).slot, turned);
