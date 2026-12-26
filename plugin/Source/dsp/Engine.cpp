@@ -24,8 +24,7 @@ static std::pair<int, int> region (const Pad& pd, int len) noexcept
 
 Engine::Engine()
 {
-    // The web's bands of Spectral and Breath take the first numbers, three for each one (stage 2b: they will take them here too).
-    for (int i = 0; i < MAX_PADS * 16 * 3; ++i) random.next();
+    for (auto& b : bands) b.seed (random);              // before anyone else asks for a number, as in the web
 }
 
 void Engine::prepare (double sampleRate)
@@ -46,6 +45,7 @@ void Engine::prepare (double sampleRate)
         auto& pd = pads[(size_t) k];
         pd.env = pd.pg = pd.gl = pd.gr = pd.level = 0.0;
         lines[(size_t) k].prepare (sr);
+        bands[(size_t) k].prepare (sr);
         freeSynth (k);
         settle (k, true);                               // nothing sounds: what waited comes now
     }
@@ -341,11 +341,22 @@ void Engine::synthPad (int slot) noexcept
     const double tl = std::cos (th) * pd.vol * 0.5, tr = std::sin (th) * pd.vol * 0.5;
     if (same (pd.pg, 0.0)) { pd.gl = tl; pd.gr = tr; }       // silent until now: nothing to smooth
     const double de = pd.hold ? -cutStep : envStep;
+    BandSettings rows;                                       // Spectral, Breath: around the pitch of the circle, and Detune moves them all
+    rows.kind = (BandKind) pd.bands;
+    rows.note = pd.note;
+    rows.shimmer = pd.shimmer;
+    rows.detune = pd.dr * pd.detune / 100;
+    rows.st = pitch (pd) - rows.detune;                      // not pd.line: the web's sum and subtraction, to the last bit
+    rows.lowest = p.pitchMin;
+    const auto& scale = ixi::kScales[ixi::clampScale (p.scale)];
+    rows.scale = scale.steps;
+    rows.scaleNotes = scale.count;
     double level = 0;                                        // of what rings in a struck one
     std::array<float, SUB_BLOCK> voice {};
     for (int o = 0; o < QUANTUM; o += SUB_BLOCK)
     {
         if (pd.src == Source::Lines) lines[(size_t) slot].render (voice.data(), SUB_BLOCK, pd.note, pitch (pd), pd.tone, pd.glide, pd.pg < 1e-5);
+        else if (pd.src == Source::Spectral) Spectral::render (bands[(size_t) slot], voice.data(), SUB_BLOCK, rows);
         for (int i = 0; i < SUB_BLOCK; ++i)
         {
             pd.pg += (target - pd.pg) * smooth;
