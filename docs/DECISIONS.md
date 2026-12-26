@@ -65,7 +65,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - PAD CONTROL (owner, Dec 2026): New Pad | Clone, which make pads; Reset Positions | Kill and Scramble (Pads, Circles, Both), which act on what the card's
   badge says: PAD #1, 3 PADS or, with none selected, ALL PADS in amber. Locked pads stay in place. Clone needs selected pads (cloning all made no sense).
   Kill on all because none is selected asks "Sure?" (3 s; clicks less than 0.6 s apart do not count, so killing pads one after another never ends in all of
-  them). Del only removes selected pads. No Stop All here: pads do not stop one by one, and Stop in the top bar and Esc do it.
+  them). Del only removes selected pads. No Stop All here: pads do not stop one by one, and Stop in the top bar does it.
 - Scramble is three buttons (owner, Dec 2026): Pads (squares), Circles, Both (each to its own place; not "All", which reads as every pad). Words as Slicer's SCRAMBLE section, whose
   buttons say only what they move; Lauki has one button, first called "Randomise Loc". Scrambling the squares no longer turns a bouncing circle.
 - Scramble always draws from the whole field, also with pads selected (owner, Dec 2026). Lauki keeps a selection inside the area it
@@ -112,7 +112,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 ## Full screen (Dec 2026, asked by the owner to try it; if it stays, it goes to the guide for every app)
 - Hides the top bar and the panel; only the field is left. Mouse, menus, keys and toasts go on; the guides keep their own key (G).
 - Button in the top bar, after Hide Panel; keys V (used by none of Lauki, Slicer, SpinDrum, GrainBox, StockSynth) and F11 (macOS keeps it for itself). Under 880 px the bar has no room and hides the button.
-- Esc closes a menu or Help first, then leaves full screen, and only the next one stops the sound: leaving must not cut a performance. The
+- Esc closes a menu or Help first, then leaves full screen; it never stops the sound (last section). The
   browser leaves on Esc by itself, whatever is open. A toast says how to leave on entering; a button shows with the pointer near the top.
 - Not saved: the app always opens with its controls. If the browser refuses, the field fills the window (as a plugin would do).
 - The field's proportions change, so distances between circles, and with them their volume, may change a little, as with Hide Panel.
@@ -252,7 +252,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 The first three were accepted by the owner on 24 Dec 2026.
 - Redraw at 60 fps all the time (guide: 15 fps, 60 while dragging): frame time is for the C++ version.
   The engine does not depend on the frame rate.
-- Space = wrap / bounce (the original's key), not play/stop. Esc stops.
+- Space = wrap / bounce (the original's key), not play/stop. Only the Stop button (and "stop all sounds" in the right-click menu) stops; Esc did until 26 Dec 2026.
 - No MIDI in the prototype: it is for the JUCE version.
 - The ixi logo is embedded in the page as base64 (from ixi-juce-guide `templates/Resources/ixi_logo.png`).
 - Browser limits: sessions keep only the sample *name*; samples loaded by the user are not kept
@@ -525,3 +525,9 @@ The small swerve that, for Lucretius, makes the atoms meet: here the circles tra
 - **Sessions that say `"app": "Circles"` open as always** (`ourApp`), in the JUCE app too. The keys of the browser's storage (`circles.pads.*`) and the worklet keep the old word: nobody sees it, and nothing kept is lost.
 - Others with the name, found on the web: *clinamen*, a well-known sound installation by Celeste Boursier-Mougenot (porcelain bowls that drift and ring when they meet), and small programs made after it; a generative
   audiovisual instrument for the browser, GeoffreyDjof/clinamen on GitHub; several records. No commercial synth or plugin found. No trademark register was looked at: to do before the first public version.
+
+## Esc never stops the sound (owner, 26 Dec 2026; common rule, guide §3)
+Pressed by mistake it would leave a concert in silence. Each press does one thing, the first that applies: cancels a drag (also of a card), closes the menu or Help, leaves full screen, clears the selection; else nothing.
+Held down it counts once. After the browser leaves its full screen by itself, an Esc in the next 400 ms does nothing, so that the same press does not clear the selection too. There are no text boxes here.
+- With Solo on, clearing the selection lets all the pads be heard again, as clicking on the empty field does.
+- No key stops the sound now (Space is wrap / bounce): only Stop in the top bar and "stop all sounds" in the right-click menu. A key for it: asked to the owner.

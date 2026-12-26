@@ -3,7 +3,7 @@
 Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `docs/DECISIONS.md` (the why of everything), then this.
 The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it to others: keep them up to date. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
 
-Guide: f60a586 (the guide commit this app is up to date with).
+Guide: 8a02967 (the guide commit this app is up to date with).
 
 ## In progress (25 Dec 2026; go on from here)
 `web/` is open again: the owner is still tuning it, so the port waits. When the owner closes it, write the new commit in "Next: the port" and give them `docs/port-prompt.md`, the prompt for that session.
@@ -14,7 +14,7 @@ Work branch: **`card-order`** (it contains `pad-look`). Not merged; the owner ha
 - **The name is Clinamen** (owner, 26 Dec 2026), in the same branch; who else uses it, in DECISIONS. The repository is still `enrike/Circles`: renaming it is up to the owner.
 - The owner tried moving the cards and asked for the bar, the folding and the double-click. **Proposed to the guide session** (26 Dec 2026, owner's yes): cards that move and all fold. Answer: noted in the guide as an idea, its rule does not change for now; suggested there: Circles first, in its JUCE port, then the shared part goes to `templates/`.
 - Also sent to it, as an idea to think about (owner's yes): the common C++ linked, not copied. The owner then asked to evaluate it: see "Common code" below. The guide session noted the idea too: not before Circles is in JUCE and the other apps are up to date.
-- In line with the guide at f60a586 (26 Dec 2026): what was new since 3cbcb46 is "Select a pad" in Region, which came from here.
+- In line with the guide at 8a02967 (26 Dec 2026): **Esc never stops the sound** (its row 21), in the same branch; not yet tried by the owner. Tell the guide session when it is pushed and when it is merged.
 
 ## Common code of the apps: copied or linked? (evaluated 26 Dec 2026; not decided, and the guide session's to do)
 - On GitHub that day, `main` of each app against the guide at f60a586: Slicer, SpinDrum and SHELL are behind only in `RegionEditor.h` (one day old). GrainBox has 7 old files and StockSynth 5 (fewer in their work branches), Lauki 2.

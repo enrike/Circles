@@ -190,7 +190,7 @@
     <span class="name">Clinamen</span><span class="ver">v0.2.0</span>
     <a href="https://www.ixi-audio.net" target="_blank" rel="noopener" title="www.ixi-audio.net" aria-label="ixi audio website"><img class="logo" alt="ixi audio" width="44" height="28" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAAcCAYAAAAa/l2sAAABHElEQVR4nLWYQRKDQAgEgcpffZOvJSeNklFhQE7JZmm6qM1Kqe4ueyx6+JKM1bW0v1oj8I0GMXlMjZCj7n5eXAFz0ev1X959p59q4Jw/vlEgtP+ue2wNwDf4YyWepDsNAXy73slD4We2ISH3w1MAdDtzsdMd2RAzHd4CiTF/sJvICyeBJ8FhWZFqhyvSL8iKMEeiWGCaxZ3hCWmSURM+Ps060pUnZIh6h7vSDVkR9kiw0k1ZEf4Mj80G1WBuidHZoJpevYfHZ4OqNHuGqbQJBnNLUIWmWNV7OLdvUW72SEROmJ0NXpCeHS+R4OTsIZPC8aEw9RgP+YYWO8CT6IR0YNvrs0GHD9i6v/lhX6QgMVyc5x/YhhY7wNaeRN4XsTufLvR8eJsAAAAASUVORK5CYII="></a>
     <span class="spacer"></span>
-    <button class="btn icon play" id="play" style="width:78px" title="Play / Stop (Esc stops)"></button>
+    <button class="btn icon play" id="play" style="width:78px" title="Play / Stop"></button>
     <div class="master">
       <span class="badge" id="engine" title="Audio engine">off</span>
       <canvas id="meter" title="Output level, dBFS (click to reset the peaks)"></canvas>
@@ -426,7 +426,7 @@
         settings are copied (of a sample, also its region, Reverse and Loop crossfade), not the volume or the place. On a selected pad, every selected pad gets it. <kbd>Esc</kbd> cancels.</li>
     <li>PAD CONTROL: New Pad (its circle grows little by little, so it comes in softly) and Clone (the selected pads) make pads, up to 32.
         Reset Positions, Kill and Scramble act on the pads its label says: PAD #1, 3 PADS or, with none selected, ALL PADS. To remove all of them,
-        Kill asks “Sure?” first; <kbd>Del</kbd> only removes selected pads. To stop the sound: Stop, above, or <kbd>Esc</kbd>.</li>
+        Kill asks “Sure?” first; <kbd>Del</kbd> only removes selected pads. To stop the sound: Stop, above.</li>
     <li><b>Scramble</b> sends the selected pads (or all) to random places of the whole field: <b>Pads</b> moves the squares (the answer of the plate),
         <b>Circles</b> the circles (pitch, pan and volume), <b>Both</b> the two, each to its own place. Locked pads stay. <b>Vectors</b> gives every circle a random direction and speed, and moves nothing else.</li>
   </ul>
@@ -516,11 +516,12 @@
         browser's downloads. The ixi logo opens www.ixi-audio.net.</li>
     <li>Messages come up at the bottom right of the field. A red one says that something could not be done or found.</li>
     <li><b>Full Screen</b> (<kbd>V</kbd> or <kbd>F11</kbd>) leaves only the field; the mouse, the right-click menu and the keys go on working.
-        <kbd>Esc</kbd> comes back without stopping the sound, as does the button that shows when the pointer is near the top.</li>
+        <kbd>Esc</kbd> comes back, as does the button that shows when the pointer is near the top.</li>
+    <li><kbd>Esc</kbd> never stops the sound. Each press does one thing, the first that applies: cancels a drag, closes the menu or this help, leaves full screen, or clears the selection.</li>
   </ul>
   <h4>SHORTCUTS</h4>
   <p><kbd>Space</kbd> wrap / bounce · <kbd>F</kbd> freeze · <kbd>C</kbd>+drag take a circle under a square · <kbd>G</kbd> guides · <kbd>V</kbd> / <kbd>F11</kbd> full screen · <kbd>R</kbd> sampling · <kbd>Del</kbd> kill selected ·
-     <kbd>H</kbd> / <kbd>?</kbd> help · <kbd>Esc</kbd> close help or menu / leave full screen / stop all · right-click pad menu ·
+     <kbd>H</kbd> / <kbd>?</kbd> help · <kbd>Esc</kbd> cancel a drag / close menu or help / leave full screen / select none · right-click pad menu ·
      right-drag copy a sound</p>
   <p class="about">Clinamen · ixi audio · www.ixi-audio.net — free software under the GPL-3.0-or-later.
      Based on Circles, a Python / Mirra app by ixi software, and on Lauki; synthesis from SonicPen.</p>
@@ -3096,7 +3097,7 @@ $('helpBtn').onclick = () => { cancelGesture(); $('help').classList.add('show');
 $('help').onclick = e => { if (e.target === $('help')) $('help').classList.remove('show'); };
 // Full screen: only the field. Where the browser refuses it (or in a plugin window), the field still fills the window.
 // Not in the sessions nor kept between visits. The browser leaves its full screen with Esc by itself, and may
-// or may not also send the key: `fullLeft` keeps that Esc from stopping the sound.
+// or may not also send the key: `fullLeft` keeps that Esc from clearing the selection.
 let full = false, fullLeft = -1e9;
 function setFull (v) {
   if (v === full) return;
@@ -3384,14 +3385,16 @@ window.addEventListener('keydown', e => {
   if (e.target.matches('input[type=text], textarea')) return;
   const k = e.key;
   if (k === ' ') { e.preventDefault(); if (!e.repeat) setBounce(!st.bounce); return; }
+  if (k === 'Escape' && e.target.matches('select')) { e.target.blur(); return; }
   if (e.target.matches('select') || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (k === 'Escape' && gesture && gesture.sound) { cancelGesture(); return; }
-  if (k === 'Escape' || k === 'h' || k === 'H' || k === '?') cancelGesture();
-  if (k === 'Escape') {
-    if ($('menu').style.display === 'block') closeMenu();
+  if (k === 'h' || k === 'H' || k === '?') cancelGesture();
+  if (k === 'Escape') {                                    // never stops the sound (guide §3); one press, one step back: held down, only the first
+    if (e.repeat) return;
+    if (gesture) cancelGesture();
+    else if ($('menu').style.display === 'block') closeMenu();
     else if ($('help').classList.contains('show')) $('help').classList.remove('show');
-    else if (full) setFull(false);                        // the first Esc only comes back; the next one stops
-    else if (performance.now() - fullLeft > 400) setPlaying(false);
+    else if (full) setFull(false);
+    else if (performance.now() - fullLeft > 400 && selectedPads().length) { pads.forEach(p => { p.selected = false; }); refreshPanel(); needDraw = true; }
   }
   else if (k === 'F11' || k === 'v' || k === 'V') { e.preventDefault(); if (!e.repeat) setFull(!full); }
   else if (k === 'h' || k === 'H' || k === '?') $('help').classList.toggle('show');
