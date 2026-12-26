@@ -1,10 +1,11 @@
-// Clinamen — model (message thread): what the app has, with or without an editor. For now, Play and one sound.
+// Clinamen — model (message thread): what the app has, with or without an editor. For now, Play and some pads with the built-in sounds.
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 #include <JuceHeader.h>
 
 #include "dsp/BuiltInSounds.h"
+#include "dsp/EngineControl.h"
 
 namespace clinamen
 {
@@ -36,7 +37,27 @@ public:
     bool isPlaying() const { return playing.load(); }
     void togglePlay() { playing = ! playing.load(); }
 
-    const SampleData sound = makeDrone();   // the engine reads it: it does not change while the plugin lives
+    EngineControl control;                       // the pads and the samples go to the engine through it
+    explicit Model (Engine& e) : control (e) { startScene(); }
+
+    /** Until there is an interface (stage 3): eight pads with the built-in sounds, on their way across the field. */
+    void startScene()
+    {
+        std::vector<int> ids;
+        for (auto& s : makeBuiltInSounds()) ids.push_back (control.addSample (std::move (s.sample)));
+        for (int k = 0; k < 8; ++k)
+        {
+            PadChange f;
+            f.active = true;
+            f.x = 0.5 + (k % 4 - 1.5) * 0.12;
+            f.y = 0.5 + (k / 4 - 0.5) * 0.2;
+            f.ha = 0.6 + 2.4 * k;
+            f.hm = 12.0 + 5.0 * k;
+            f.sample = ids[(size_t) k % ids.size()];
+            f.vol = 0.8511380382;                      // -1.4 dB, the web's default
+            control.setPad (k, f);
+        }
+    }
 
     juce::ValueTree toValueTree() const { return juce::ValueTree ("MODEL"); }   // pads and settings: stage 4
     void fromValueTree (const juce::ValueTree&) {}

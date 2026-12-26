@@ -82,7 +82,7 @@ struct Runner : private Timer
         check (proc->getName() == "Clinamen", "the name");
         check (std::abs (Decibels::decibelsToGain (master (*proc)) - 0.8f) < 1e-5f, "the master starts at the web's 0.8");
         const float peak = render (*proc, 40);
-        check (peak > 0.05f && peak < 1.0f, "one pad sounds as soon as it opens, peak " + String (Decibels::gainToDecibels (peak), 1) + " dBFS");
+        check (peak > 0.05f && peak < 1.0f, "it sounds as soon as it opens, peak " + String (Decibels::gainToDecibels (peak), 1) + " dBFS");
         proc->model.togglePlay();
         render (*proc, 10);
         check (render (*proc, 10, 512, 2, 0.5f) <= 0.0f, "stopped: silence, also with sound at the input");
@@ -97,7 +97,14 @@ struct Runner : private Timer
         layout.outputBuses.getReference (0) = AudioChannelSet::mono();
         check (mono.setBusesLayout (layout), "a mono output is accepted");
         mono.prepareToPlay (48000, 512);
-        mono.engine.pad.x = 1.0;                         // all of it on the right: lost, if only the left came out
+        for (int k = 0; k < clinamen::MAX_PADS; ++k)      // all of it on the right: lost, if only the left came out
+        {
+            clinamen::PadChange f;
+            f.x = 0.999;
+            f.hm = 0.0;
+            if (k > 1) f.active = false;
+            mono.model.control.setPad (k, f);
+        }
         const float m = render (mono, 40, 512, 1), big = render (mono, 10, 4096, 1);
         check (m > 0.02f && big > 0.02f, "with a mono output a pad on the right is heard");
     }

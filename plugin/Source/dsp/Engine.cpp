@@ -8,6 +8,8 @@ namespace clinamen
 {
 
 static constexpr double PI = 3.14159265358979323846;
+static constexpr double HELD_GLIDE = 0.015;     // seconds: a circle held by hand follows it without steps
+static constexpr double BIRTH = 0.8;            // seconds that a new circle takes to grow
 static bool same (double a, double b) { return ! (a < b || a > b); }   // exactly: what has settled is a copy of its target
 
 void Engine::prepare (double sampleRate)
@@ -21,15 +23,15 @@ void Engine::prepare (double sampleRate)
     vol = -1.0;
     limiter.prepare (sr);
     used = QUANTUM;
-    pad.pos = -1.0;
-    pad.env = pad.pg = pad.gl = pad.gr = 0.0;
+    for (auto& pd : pads) pd.env = pd.pg = pd.gl = pd.gr = 0.0;
 }
 
-void Engine::process (float* outL, float* outR, int n, const EngineParams& p) noexcept
+void Engine::process (float* outL, float* outR, int n, const EngineParams& params) noexcept
 {
+    p = params;
     for (int done = 0; done < n;)
     {
-        if (used == QUANTUM) { quantum (p); used = 0; }
+        if (used == QUANTUM) { quantum(); used = 0; }
         const int m = std::min (n - done, QUANTUM - used);
         std::copy_n (L.data() + used, m, outL + done);
         std::copy_n (R.data() + used, m, outR + done);
@@ -38,34 +40,158 @@ void Engine::process (float* outL, float* outR, int n, const EngineParams& p) no
     }
 }
 
-void Engine::quantum (const EngineParams& p) noexcept
+void Engine::quantum() noexcept
 {
+    for (Command c; commands.pop (c);) handle (c);
+    move (QUANTUM / sr);
+    if (numRemoved > 0) sweep();
     L.fill (0.0f);
     R.fill (0.0f);
-    samplePad (pad, p.playing);
-    master (p);
+    for (auto& pd : pads) if (pd.active) samplePad (pd);
+    master();
     if (p.playing || gain > 0 || ! limiter.empty()) limiter.process (L.data(), R.data(), QUANTUM);   // stopped: until its 3 ms are out
 }
 
-void Engine::samplePad (Pad& pd, bool playing) noexcept
+// ---------------------------------------------------------------- commands
+void Engine::handle (const Command& c) noexcept
 {
-    if (pd.sample == nullptr || pd.sample->data.size() < 2) { pd.pg = 0; return; }
-    const double target = playing ? pd.prox : 0.0;
-    const float* src = pd.sample->data.data();
-    const int len = (int) pd.sample->data.size();
+    switch (c.type)
+    {
+        case Command::Type::SetPad:
+            if (c.index >= 0 && c.index < MAX_PADS) setPad (c.index, c.pad);
+            break;
+        case Command::Type::AddSample:
+            if (numSamples < MAX_SAMPLES) samples[(size_t) numSamples++] = { c.index, c.data, false };
+            break;
+        case Command::Type::RemoveSample:
+            for (int i = 0; i < numSamples; ++i)
+                if (auto& s = samples[(size_t) i]; s.id == c.index && ! s.removed) { s.removed = true; ++numRemoved; }
+            break;
+    }
+}
+
+/** A removed sample leaves when no pad sounds with it any more. */
+void Engine::sweep() noexcept
+{
+    for (int i = numSamples; --i >= 0 && numRemoved > 0;)
+    {
+        auto& s = samples[(size_t) i];
+        if (! s.removed) continue;
+        bool wanted = false;
+        for (const auto& pd : pads) wanted = wanted || (pd.active && pd.sample == s.id);
+        if (wanted || ! released.push (s.id)) continue;
+        s = samples[(size_t) --numSamples];
+        --numRemoved;
+    }
+}
+
+const SampleData* Engine::findSample (int id) const noexcept
+{
+    for (int i = 0; i < numSamples; ++i) if (samples[(size_t) i].id == id) return samples[(size_t) i].data;
+    return nullptr;
+}
+
+void Engine::setPad (int slot, const PadChange& f) noexcept
+{
+    auto& pd = pads[(size_t) slot];
+    const bool wasActive = pd.active;
+    const int oldSample = pd.sample;
+    PadChange::forEachField (pd, f, [] (auto& to, const auto& from) { if (from) to = *from; });
+    if ((f.ha || f.hm) && ! f.sx) pd.sx = pd.sy = 1;                             // a new heading
+    const bool added = pd.active && ! wasActive;
+    if (pd.sample != oldSample || added) restart (pd);
+    if (added)
+    {
+        takeLine (pd, {});                                                      // its first note, the nearest
+        pd.born = p.playing ? 0 : 1;                                            // added while it plays: its circle grows from nothing
+    }
+    if (pd.active != wasActive || f.reverse) pd.env = 0;                          // softly again, also after a turn
+}
+
+void Engine::restart (Pad& pd) const noexcept
+{
+    pd.pos = -1;
+    pd.env = 0;
+    ++pd.starts;
+}
+
+// ---------------------------------------------------------------- motion
+void Engine::takeLine (Pad& pd, std::optional<double> held) const noexcept
+{
+    const double lo = p.pitchMin, hi = std::max (p.pitchMax, lo + 1);
+    pd.line = travelPitch (p.grid, p.scale, lo + (1 - pd.y) * (hi - lo), lo, hi, p.centsStep, held);
+}
+
+void Engine::move (double dt) noexcept
+{
+    const double W = UNITS_H * p.aspect, H = UNITS_H;
+    // by hand the circle follows without steps, until it gets there once let go
+    const double follow = 1 - std::exp (-dt / HELD_GLIDE);
+    for (auto& h : pads)
+    {
+        if (! h.active || h.held == 0) continue;
+        h.x += (h.tx - h.x) * follow;
+        h.y += (h.ty - h.y) * follow;
+        if (h.held == 2 && std::abs (h.tx - h.x) + std::abs (h.ty - h.y) < 1e-3) h.held = 0;
+    }
+    // the handle of each square is the velocity of its circle: direction ha, length hm (units)
+    const double k = HANDLE_K * p.speed * dt;
+    if (! p.freeze)
+        for (auto& h : pads)
+        {
+            if (! h.active || h.held != 0) continue;
+            double x = h.x + std::cos (h.ha) * h.hm * k * h.sx / W, y = h.y + std::sin (h.ha) * h.hm * k * h.sy / H;
+            if (p.bounce)
+            {
+                if (x <= 0 || x >= 1) { x = std::min (1.0, std::max (0.0, x)); h.sx = -h.sx; }
+                if (y <= 0 || y >= 1) { y = std::min (1.0, std::max (0.0, y)); h.sy = -h.sy; }
+            }
+            else
+            {
+                x = x < 0 ? x + 1 : x >= 1 ? x - 1 : x;
+                y = y < 0 ? y + 1 : y >= 1 ? y - 1 : y;
+            }
+            h.x = x;
+            h.y = y;
+        }
+    for (auto& h : pads) if (h.active) takeLine (h, h.line);
+    // the nearest circle is the volume: the original's diameter = 200 - distance
+    const double reach = std::max (1.0, p.reach);
+    for (auto& h : pads) if (h.born < 1) h.born = std::min (1.0, h.born + dt / BIRTH);
+    const auto grown = [] (double b) { return b * b * (3 - 2 * b); };
+    for (auto& h : pads)
+    {
+        if (! h.active) continue;
+        double d = 0;
+        for (const auto& o : pads)                           // a new circle comes in little by little, for itself and for the ones it meets
+            if (&o != &h && o.active)
+                d = std::max (d, (reach - std::hypot ((h.x - o.x) * W, (h.y - o.y) * H)) * grown (std::min (h.born, o.born)));
+        h.d = d;
+        h.prox = h.muted ? 0 : d / reach;                    // no circle, no sound
+    }
+}
+
+// ---------------------------------------------------------------- sound
+void Engine::samplePad (Pad& pd) noexcept
+{
+    const auto* sample = findSample (pd.sample);
+    if (sample == nullptr || sample->data.size() < 2) { pd.pg = 0; return; }
+    const double target = p.playing ? pd.prox : 0.0;
+    const float* src = sample->data.data();
+    const int len = (int) sample->data.size();
     const int a = std::max (0, std::min (len - 2, (int) std::floor (pd.t0 * len)));
     const int b = std::max (a + 2, std::min (len, (int) std::floor (pd.t1 * len)));
     const int span = b - a;
     // Lauki's crossfade: 5 ms, at most 10 % of the region
-    const int X = pd.loopXfade ? (int) std::min (std::floor (0.005 * pd.sample->sr), std::floor (span * 0.1)) : 0;
+    const int X = pd.loopXfade ? (int) std::min (std::floor (0.005 * sample->sr), std::floor (span * 0.1)) : 0;
     if (pd.pos < a || pd.pos >= b) { pd.pos = pd.reverse ? b - 1 : a; pd.env = 0; }   // never outside its region
-    const double inc = std::pow (2.0, pd.pitch / 12.0) * pd.sample->sr / sr;
+    const double inc = std::pow (2.0, pd.line / 12.0) * sample->sr / sr;
     const double first = X > 0 ? a + X : a, last = X > 0 ? b - 1 - X : b - 1, turn = std::max (1, span - 1 - X);
 
     if (same (target, 0.0) && pd.pg < 1e-5)                  // silent: only the playhead goes on, at the same speed
     {
         pd.pg = 0;
-        if (playing)
+        if (p.playing)
         {
             pd.pos += pd.reverse ? -inc * QUANTUM : inc * QUANTUM;
             if (! pd.reverse && pd.pos >= b - 1) pd.pos = first + std::fmod (pd.pos - (b - 1), turn);
@@ -118,7 +244,7 @@ void Engine::samplePad (Pad& pd, bool playing) noexcept
     }
 }
 
-void Engine::master (const EngineParams& p) noexcept
+void Engine::master() noexcept
 {
     const double target = p.playing ? 1.0 : 0.0;
     if (vol < 0.0) vol = p.vol;

@@ -20,12 +20,11 @@ ClinamenProcessor::ClinamenProcessor()
       apvts (*this, nullptr, "PARAMS", clinamen::createParameterLayout())
 {
     pMaster = apvts.getRawParameterValue ("masterVolume");
-    engine.pad.sample = &model.sound;
     if (auto* mm = MessageManager::getInstanceWithoutCreating(); mm != nullptr && mm->isThisTheMessageThread())
         refreshStateCache();
     else
         triggerAsyncUpdate();
-    startTimer (1000);
+    startTimer (100);
 }
 
 ClinamenProcessor::~ClinamenProcessor()
@@ -33,6 +32,12 @@ ClinamenProcessor::~ClinamenProcessor()
     destructionLock = ixi::TimedMessageLock::ifNeeded();
     stopTimer();
     cancelPendingUpdate();
+}
+
+void ClinamenProcessor::timerCallback()
+{
+    model.control.update();
+    if (++ticks % 10 == 0) refreshStateCache();       // once a second
 }
 
 void ClinamenProcessor::prepareToPlay (double sampleRate, int)

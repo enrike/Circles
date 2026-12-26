@@ -46,8 +46,8 @@ public:
     std::unique_ptr<ixi::TimedMessageLock> destructionLock;
 
     juce::AudioProcessorValueTreeState apvts;
-    clinamen::Model model;
     clinamen::Engine engine;
+    clinamen::Model model { engine };
 
     /** The loudest of each output channel since the last call, for the meter. */
     void takePeaks (float& l, float& r) { l = peakL.exchange (0.0f); r = peakR.exchange (0.0f); }
@@ -59,7 +59,8 @@ private:
     void readState (const void* data, int size);
     void refreshStateCache();
     void handleAsyncUpdate() override;
-    void timerCallback() override { refreshStateCache(); }
+    void timerCallback() override;
+    int ticks = 0;
     juce::CriticalSection stateCacheLock;
     juce::MemoryBlock stateCache, pendingState;
     bool hasPendingState = false;

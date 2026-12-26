@@ -161,15 +161,18 @@ struct Runner : private Timer
                 check (found, "Master Volume is a parameter of the host");
                 bool finite = true;
                 float quietest = 1.0f;
+                bool late = true;
                 for (double sr : { 44100.0, 96000.0, 48000.0 })
                     for (int bs : { 1, 64, 1023, 512 })
                     {
                         inst->releaseResources();   // like a DAW changing the configuration
                         inst->setRateAndBufferSizeDetails (sr, bs);
                         inst->prepareToPlay (sr, bs);
-                        run ((int) sr / 10 / bs, bs, &finite);
+                        run ((int) sr / bs, bs, &finite);        // the circles take 0.8 s to grow; an LV2 host makes the plugin again at each rate
+                        late = late && inst->getLatencySamples() == roundToInt (0.003 * sr) - 1;      // LV2: told with the first block
                         quietest = std::min (quietest, run ((int) sr / 10 / bs, bs, &finite));
                     }
+                check (late, "the host knows the 3 ms of the limiter at each rate (" + String (inst->getLatencySamples()) + " samples at 48 kHz)");
                 check (finite && quietest > 0.01f, "it sounds, without NaN, at 44.1/96/48 kHz and blocks 1/64/1023/512 (rms " + String (quietest, 3) + ")");
                 for (auto* p : inst->getParameters()) { p->setValueNotifyingHost (1.0f); p->setValueNotifyingHost (p->getDefaultValue()); }
                 run (2, 512);   // JUCE's LV2 host sends those changes with the next block: after the state, they would undo it

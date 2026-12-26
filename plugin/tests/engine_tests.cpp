@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Checks.h"
 #include "dsp/BuiltInSounds.h"
-#include "dsp/Engine.h"
+#include "dsp/EngineControl.h"
 
 #include <cmath>
 #include <cstdio>
@@ -56,12 +56,48 @@ static SampleData sine (double sr, double freq, int n)
     return s;
 }
 
+/** An engine with one pad that sounds at its full level: the circle of another one, which has no sound, is on top of it. */
+struct OnePad
+{
+    Engine e;
+    OnePad (double rate, const SampleData& s, PadChange f = {})
+    {
+        e.prepare (rate);
+        Command c;
+        c.type = Command::Type::AddSample;
+        c.index = 1;
+        c.data = &s;
+        e.push (c);
+        f.active = true;
+        f.sample = 1;
+        if (! f.vol) f.vol = 0.8511380382;                       // -1.4 dB, the web's default
+        set (0, f);
+        PadChange other;
+        other.active = true;
+        other.x = f.x.value_or (0.5);
+        other.y = f.y.value_or (0.5);
+        set (1, other);
+        float l[128], r[128];
+        EngineParams stopped;
+        stopped.bounce = true;                                   // a circle on an edge stays there
+        e.process (l, r, 128, stopped);                               // they come while it is stopped: whole from the start
+    }
+    void set (int slot, const PadChange& f)
+    {
+        Command c;
+        c.index = slot;
+        c.pad = f;
+        e.push (c);
+    }
+};
+
 int main (int argc, char** argv)
 {
     const double sr = argc > 1 ? std::atof (argv[1]) : 48000.0;
     std::printf ("Clinamen engine tests at %.0f Hz\n", sr);
     const int sec = (int) sr;
-    const auto drone = makeDrone();
+    const auto sounds = makeBuiltInSounds();
+    const auto& drone = sounds.front().sample;
     EngineParams on, off;
     on.playing = true;
 
@@ -75,9 +111,11 @@ int main (int argc, char** argv)
         // any block size gives the same samples: also across Stop and Play, when they come at the same quantum
         auto run = [&] (const std::vector<int>& sizes)
         {
-            Engine e;
-            e.pad.sample = &drone;
-            e.prepare (sr);
+            PadChange f;
+            f.ha = 0.7;
+            f.hm = 60.0;
+            OnePad one (sr, drone, f);
+            auto& e = one.e;
             Out o;
             render (e, o, 128 * 200, sizes, on);
             render (e, o, 128 * 40, sizes, off);
@@ -100,9 +138,8 @@ int main (int argc, char** argv)
         for (const double fileRate : { 44100.0, 48000.0, 96000.0 })
         {
             const auto tone = sine (fileRate, 441, (int) fileRate);
-            Engine e;
-            e.pad.sample = &tone;
-            e.prepare (sr);
+            OnePad one (sr, tone);
+            auto& e = one.e;
             Out o;
             render (e, o, sec, { 512 }, on);
             int up = 0;
@@ -114,9 +151,8 @@ int main (int argc, char** argv)
         // Play and Stop fade; a tone of 100 Hz has a known steepest step. Long enough not to loop: as in the web, a loop leaves
         // out the last sample of its region, a step twice as big
         const auto tone = sine (48000, 100, 48000 * 6);
-        Engine e;
-        e.pad.sample = &tone;
-        e.prepare (sr);
+        OnePad one (sr, tone);
+        auto& e = one.e;
         Out o;
         render (e, o, sec / 2, { 512 }, on);
         const size_t stop = o.l.size();
@@ -142,12 +178,14 @@ int main (int argc, char** argv)
         bool sides = true;
         for (int k = 0; k < 3; ++k)
         {
-            Engine e;
-            e.pad.sample = &drone;
-            e.pad.x = k / 2.0;
-            e.prepare (sr);
+            PadChange f;
+            f.x = k / 2.0;
+            OnePad one (sr, drone, f);
+            auto& e = one.e;
+            EngineParams edges = on;
+            edges.bounce = true;                                // else a circle on the right edge goes round to the left one
             Out o;
-            render (e, o, sec, { 512 }, on);
+            render (e, o, sec, { 512 }, edges);
             const double l = rms (o.l, (size_t) sec / 2, (size_t) sec), r = rms (o.r, (size_t) sec / 2, (size_t) sec);
             power[k] = l * l + r * r;
             sides = sides && (k == 0 ? r < l * 1e-6 : k == 2 ? l < r * 1e-6 : std::abs (l - r) < l * 1e-6);
@@ -162,18 +200,20 @@ int main (int argc, char** argv)
             for (const bool fade : { false, true })
                 for (const double st : { -36.0, 0.0, 36.0 })
                 {
-                    Engine e;
-                    e.pad.sample = &drone;
-                    e.pad.reverse = rev;
-                    e.pad.loopXfade = fade;
-                    e.pad.pitch = st;
-                    e.pad.t0 = 0.99;
-                    e.pad.t1 = 1.0;
-                    e.prepare (sr);
+                    PadChange f;
+                    f.reverse = rev;
+                    f.loopXfade = fade;
+                    f.t0 = 0.99;
+                    f.y = 0.5 - st / 72;
+                    OnePad one (sr, drone, f);
+                    auto& e = one.e;
+                    EngineParams wide = on;
+                    wide.pitchMin = -36;
+                    wide.pitchMax = 36;
                     Out o;
-                    render (e, o, sec / 2, { 512 }, on);
+                    render (e, o, sec / 2, { 512 }, wide);
                     for (const float v : o.l) ok = ok && std::isfinite (v) && std::abs (v) < 1.0f;
-                    ok = ok && e.pad.pos >= 0.99 * (double) drone.data.size() - 1 && e.pad.pos < (double) drone.data.size();
+                    ok = ok && e.pad (0).pos >= 0.99 * (double) drone.data.size() - 1 && e.pad (0).pos < (double) drone.data.size();
                 }
         check (ok, "short regions, Reverse, crossfade and +-36 st: finite, and the playhead stays inside");
     }
@@ -209,6 +249,41 @@ int main (int argc, char** argv)
         Limiter quiet;
         quiet.prepare (sr);
         check (quiet.empty(), "the limiter starts empty");
+    }
+    {
+        // the message thread's side: with no audio running the queue fills up, and nothing is lost
+        Engine e;
+        EngineControl control (e);
+        const int a = control.addSample (drone), b = control.addSample (sine (48000, 300, 48000));
+        for (int i = 0; i < 3000; ++i)
+            for (int k = 0; k < 2; ++k)
+            {
+                PadChange f;
+                if (i == 0) f.active = true;
+                f.x = 0.4 + i * 1e-5;
+                f.sample = i % 2 == 0 ? a : b;
+                control.setPad (k, f);
+            }
+        control.removeSample (a);
+        const int late = control.addSample (drone);
+        check (a != b && late != a && control.findSample (a) == nullptr && control.findSample (b) != nullptr && control.numKept() == 3, "each sample has its own id, and a removed one is not found");
+        control.update();
+        check (control.numKept() == 3, "without audio the engine may still have it: it is not freed");
+        e.prepare (sr);
+        Out o;
+        for (int i = 0; i < 8; ++i) { render (e, o, 128, { 128 }, on); control.update(); }
+        render (e, o, sec, { 512 }, on);
+        check (std::abs (e.pad (1).x - (0.4 + 2999e-5)) < 1e-12 && e.pad (1).sample == b, "with a full queue the last change of each pad arrives");
+        check (rms (o.l, (size_t) sec / 2, o.l.size()) > 0.02, "and they sound");
+        control.update();
+        check (control.numKept() == 2, "a removed sample is freed when no pad has it");
+        control.removeSample (b);
+        render (e, o, 1024, { 512 }, on);
+        control.update();
+        check (control.numKept() == 2, "but not while a pad sounds with it");
+        const size_t from = o.l.size();
+        render (e, o, sec / 4, { 512 }, on);
+        check (rms (o.l, from, o.l.size()) > 0.02, "which goes on sounding");
     }
     referenceTests (sr);
     std::printf (failures == 0 ? "ALL OK\n" : "%d FAILURES\n", failures);

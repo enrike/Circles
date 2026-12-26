@@ -1,18 +1,29 @@
 // Clinamen — the engine (port of `Engine` in web/index.html, <script id="worklet">, frozen at 213b879). No JUCE, no DOM.
-// Runs on the audio thread: no locks and no allocations after prepare().
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Stage 1 of the port: one pad that plays a sample. Its circle does not move and nothing else is near, so its level is fixed
-// (`Pad::prox`); motion, distance, the grid, the other sources, the plate and the limiter come in stage 2.
+// Threads:
+//  - audio: process(). No locks and no allocations after prepare(). It owns the pads and moves their circles.
+//  - message: sends commands through a queue (push), hands the settings over with every process() (EngineParams) and reads Status.
+//
+// Stage 2a of the port: motion, distance, grid, Sample and the limiter. The other sources come in 2b and the plate in 2c.
 #pragma once
 
+#include "Commands.h"
+#include "Grid.h"
 #include "Limiter.h"
 
 #include <array>
+#include <atomic>
+#include <optional>
 #include <vector>
 
 namespace clinamen
 {
+
+constexpr int MAX_PADS = 32;
+constexpr int MAX_SAMPLES = 512;     // of the library, as SpinDrum
+constexpr double UNITS_H = 600.0;    // the height of the field in units: distances and speeds are in them
+constexpr double HANDLE_K = 0.6;     // units per second of a circle, per unit of its handle (Speed 1x)
 
 /** A sound of the library: mono, as the web mixes it on loading. Read-only while the engine has it. */
 struct SampleData
@@ -21,24 +32,41 @@ struct SampleData
     double sr = 48000.0;
 };
 
+/** The settings, with the web's defaults. */
 struct EngineParams
 {
     bool playing = false;
-    double vol = 0.8;            // master, linear (the web's `vol`)
+    double vol = 0.8;                                  // master, linear
+    double speed = 1.0;
+    double reach = 200.0;                              // units: from here on, a circle is not heard by another one
+    double pitchMin = -12.0, pitchMax = 12.0;          // semitones at the bottom and at the top of the field
+    ixi::PitchGrid grid = ixi::PitchGrid::Off;
+    int scale = ixi::kDefaultScale;
+    double centsStep = 10.0;
+    double aspect = 4.0 / 3.0;                         // the field's width over its height
+    bool bounce = false, freeze = false;
 };
 
 /** JavaScript counts in double: so do these. Only the audio blocks and the samples are float (Float32Array). */
 struct Pad
 {
-    const SampleData* sample = nullptr;
-    double x = 0.5;              // the circle, 0..1: the pan
-    double pitch = 0.0;          // semitones (stage 2: from the circle's height)
-    double prox = 1.0;           // 0..1: the volume (stage 2: how close the nearest circle is)
-    double t0 = 0.0, t1 = 1.0;   // region
-    double vol = 0.8511380382;   // -1.4 dB, the web's default
-    bool reverse = false, loopXfade = false;
+    // what the message thread sets (PadChange has the same names)
+    bool active = false;
+    double x = 0.5, y = 0.5;                           // the circle, 0..1 from the top left: pan and pitch
+    double ha = 0.0, hm = 0.0, sx = 1.0, sy = 1.0;
+    int held = 0;
+    double tx = 0.0, ty = 0.0;
+    int sample = 0;
+    double t0 = 0.0, t1 = 1.0;
+    bool reverse = false, loopXfade = false, muted = false;
+    double vol = 0.85, detune = 0.0;
 
-    double pos = -1.0, env = 0.0, pg = 0.0, gl = 0.0, gr = 0.0;   // running state
+    // running state
+    double d = 0.0, prox = 0.0;                        // how near the nearest circle is: units, and 0..1 (the volume)
+    double born = 1.0;                                 // 0..1: a new circle grows from nothing
+    double line = 0.0;                                 // the pitch of its circle on the grid, semitones
+    double pos = -1.0, env = 0.0, pg = 0.0, gl = 0.0, gr = 0.0;
+    uint32_t starts = 0;                               // +1 each time that its sound starts again
 };
 
 class Engine
@@ -48,17 +76,40 @@ public:
         call. So the output is the same with any block size, it can be compared with the web's, and nothing is delayed. */
     static constexpr int QUANTUM = 128;
 
+    /** Before the first process(), and when the sample rate changes: the pads stay as they are, their sound starts again. */
     void prepare (double sampleRate);
     /** The limiter needs to see 3 ms ahead: the output is that late. To be told to the host. */
     static int latency (double sampleRate) { return Limiter::latency (sampleRate); }
     void process (float* outL, float* outR, int n, const EngineParams&) noexcept;
 
-    Pad pad;                     // set before prepare(); stage 2: 32 of them, through a queue of commands
+    /** From the message thread. False when the queue is full: nothing is sent. */
+    bool push (const Command& c) noexcept { return commands.push (c); }
+    /** From the message thread: a removed sample that no pad has any more. The engine will not touch it again. */
+    bool popReleased (int& id) noexcept { return released.pop (id); }
+
+    /** Only for the audio thread, or while nothing plays (tests). */
+    const Pad& pad (int slot) const noexcept { return pads[(size_t) slot]; }
 
 private:
-    void quantum (const EngineParams&) noexcept;
-    void samplePad (Pad&, bool playing) noexcept;
-    void master (const EngineParams&) noexcept;
+    void quantum() noexcept;
+    void handle (const Command&) noexcept;
+    void setPad (int slot, const PadChange&) noexcept;
+    void restart (Pad&) const noexcept;
+    void takeLine (Pad&, std::optional<double> held) const noexcept;
+    void move (double dt) noexcept;
+    void samplePad (Pad&) noexcept;
+    void master() noexcept;
+    const SampleData* findSample (int id) const noexcept;
+
+    void sweep() noexcept;
+
+    Queue<Command, 1024> commands;
+    Queue<int, 1024> released;
+    EngineParams p;
+    std::array<Pad, MAX_PADS> pads {};
+    struct Loaded { int id = 0; const SampleData* data = nullptr; bool removed = false; };
+    std::array<Loaded, MAX_SAMPLES> samples {};        // the first numSamples
+    int numSamples = 0, numRemoved = 0;
 
     double sr = 48000.0;
     double fadeStep = 0.0, envStep = 0.0, smooth = 0.0, volSmooth = 0.0;

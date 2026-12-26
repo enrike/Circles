@@ -1,0 +1,90 @@
+// Clinamen — what the message thread tells the audio thread. No JUCE, no locks. SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include <atomic>
+#include <cstdint>
+#include <optional>
+#include <vector>
+
+namespace clinamen
+{
+
+struct SampleData;
+
+/** Some fields of a pad: the ones that change (the web's `setPad (i, f)`). */
+struct PadChange
+{
+    std::optional<bool> active;                        // true: a new pad; false: removed
+    std::optional<double> x, y;                        // its circle, 0..1
+    std::optional<double> ha, hm;                      // the circle's direction (radians) and speed (the handle's length, units)
+    std::optional<double> sx, sy;                      // +-1: turned round by a bounce
+    std::optional<int> held;                           // 1 = carried by hand to tx, ty; 2 = let go
+    std::optional<double> tx, ty;
+    std::optional<int> sample;                         // id in the library, 0 = none
+    std::optional<double> t0, t1;                      // region, 0..1
+    std::optional<bool> reverse, loopXfade, muted;
+    std::optional<double> vol;                         // linear
+    std::optional<double> detune;                      // cents
+
+    /** Calls fn (a field of to, the same field of from) for all of them. `to` can be a Pad: its fields have the same names. */
+    template <typename To, typename From, typename Fn>
+    static void forEachField (To& to, const From& from, Fn&& fn)
+    {
+        fn (to.active, from.active);
+        fn (to.x, from.x);               fn (to.y, from.y);
+        fn (to.ha, from.ha);             fn (to.hm, from.hm);
+        fn (to.sx, from.sx);             fn (to.sy, from.sy);
+        fn (to.held, from.held);
+        fn (to.tx, from.tx);             fn (to.ty, from.ty);
+        fn (to.sample, from.sample);
+        fn (to.t0, from.t0);             fn (to.t1, from.t1);
+        fn (to.reverse, from.reverse);   fn (to.loopXfade, from.loopXfade);   fn (to.muted, from.muted);
+        fn (to.vol, from.vol);
+        fn (to.detune, from.detune);
+    }
+
+    /** What comes later wins. */
+    void merge (const PadChange& later) noexcept
+    {
+        forEachField (*this, later, [] (auto& to, const auto& from) { if (from) to = from; });
+    }
+};
+
+struct Command
+{
+    enum class Type : int32_t { SetPad, AddSample, RemoveSample };
+    Type type = Type::SetPad;
+    int32_t index = 0;                                 // the pad's slot, or the sample's id
+    const SampleData* data = nullptr;                  // AddSample
+    PadChange pad;                                     // SetPad
+};
+
+/** Lock-free queue with one writer and one reader (as SpinDrum's). SIZE: a power of two. */
+template <typename T, uint32_t SIZE>
+class Queue
+{
+public:
+    /** False when it is full: nothing is written. */
+    bool push (const T& v) noexcept
+    {
+        const auto h = head.load (std::memory_order_relaxed);
+        if (h - tail.load (std::memory_order_acquire) >= SIZE) return false;
+        buf[h % SIZE] = v;
+        head.store (h + 1, std::memory_order_release);
+        return true;
+    }
+    bool pop (T& v) noexcept
+    {
+        const auto t = tail.load (std::memory_order_relaxed);
+        if (t == head.load (std::memory_order_acquire)) return false;
+        v = buf[t % SIZE];
+        tail.store (t + 1, std::memory_order_release);
+        return true;
+    }
+
+private:
+    std::vector<T> buf = std::vector<T> (SIZE);        // allocated once, on construction
+    std::atomic<uint32_t> head { 0 }, tail { 0 };
+};
+
+} // namespace clinamen
