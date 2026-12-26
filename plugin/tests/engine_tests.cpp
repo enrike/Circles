@@ -241,6 +241,92 @@ int main (int argc, char** argv)
         }
     }
     {
+        // the plate keeps the volume and the pan of each pad, wherever its square is and whatever its note; what changes is the timbre
+        const auto level = [&] (Source src, double amount, double hx, double hy, double y, double x = 0.5)
+        {
+            PadChange f;
+            f.src = src;
+            f.x = x;
+            f.y = y;
+            f.hx = hx;
+            f.hy = hy;
+            f.rate = f.blows = 4.0;
+            OnePad one (sr, drone, f);
+            EngineParams with = on;
+            with.plate.amount = amount;
+            Out o;
+            render (one.e, o, sec * 3, { 512 }, with);
+            return std::make_pair (rms (o.l, (size_t) sec, o.l.size()), rms (o.r, (size_t) sec, o.r.size()));
+        };
+        const auto db = [] (double a, double b) { return 20 * std::log10 (a / b); };
+        for (const auto src : { Source::Sample, Source::Lines, Source::Breath, Source::Pluck })
+        {
+            double worst = 0, sides = 0;
+            for (const auto& [hx, hy, y] : std::vector<std::array<double, 3>> { { 0.1, 0.2, 0.5 }, { 0.8, 0.9, 0.5 }, { 0.5, 0.5, 0.25 }, { 0.3, 0.7, 0.75 } })
+            {
+                const auto dry = level (src, 0, hx, hy, y), wet = level (src, 0.5, hx, hy, y);
+                worst = std::max (worst, std::abs (db (wet.first, dry.first)));
+                const auto dryRight = level (src, 0, hx, hy, y, 0.8), wetRight = level (src, 0.5, hx, hy, y, 0.8);
+                sides = std::max (sides, std::abs (db (wetRight.second, wetRight.first) - db (dryRight.second, dryRight.first)));
+            }
+            const char* names[] = { "Sample", "Lines", "Spectral", "Breath", "Pluck" };
+            check (worst < 2.0 && sides < 0.5, std::string ("the plate keeps the volume and the pan of ") + names[(int) src] + ": at most " + std::to_string (worst) + " and " + std::to_string (sides) + " dB away");
+        }
+    }
+    {
+        // the plate comes in, goes out and stops without a click, and its squares can jump; any block size gives the same
+        const auto tone = sine (48000, 100, 48000 * 6);
+        PadChange f;
+        f.hx = 0.2;
+        f.hy = 0.3;
+        OnePad one (sr, tone, f);
+        EngineParams with = on;
+        with.plate.amount = 0.7;
+        with.plate.ring = 0.9;
+        Out o;
+        render (one.e, o, sec / 2, { 512 }, on);
+        render (one.e, o, sec, { 512 }, with);
+        const double steady = maxStep (o.l, o.l.size() - (size_t) sec / 2, o.l.size());       // with the rub, steeper than the tone
+        double worst = maxStep (o.l, (size_t) sec / 2 - 1, (size_t) sec);
+        const auto after = [&] (const EngineParams& how)
+        {
+            const size_t from = o.l.size();
+            render (one.e, o, sec / 2, { 512 }, how);
+            worst = std::max (worst, maxStep (o.l, from - 1, from + (size_t) sec / 10));
+            return rms (o.l, o.l.size() - (size_t) sec / 20, o.l.size());
+        };
+        PadChange square, gone;
+        square.hx = 0.9;
+        square.hy = 0.8;
+        gone.active = false;
+        one.set (0, square);
+        after (with);
+        one.set (0, gone);
+        const double tail = after (with), nothing = after (on);                      // Amount to 0 while it rings
+        check (worst < steady * 1.1, "the plate: no click when it comes in, its square jumps, its pad goes or it goes out (" + std::to_string (worst / steady) + " of its own steepest step)");
+        check (tail > 1e-4 && nothing == 0.0 && ! one.e.getPlate().isRinging(), "it rings on when its pad is gone, and with Amount at 0 nothing of it is left");
+
+        const auto run = [&] (const std::vector<int>& sizes)
+        {
+            Engine e;
+            e.prepare (sr);
+            addSources (e, 10);
+            Out out;
+            render (e, out, 128 * 300, sizes, with);
+            render (e, out, 128 * 60, sizes, off);
+            return out;
+        };
+        const auto ref = run ({ 128 });
+        bool equal = true;
+        for (const std::vector<int>& sizes : std::vector<std::vector<int>> { { 1 }, { 33 }, { 100, 7, 333 }, { 4096 } })
+        {
+            const auto out = run (sizes);
+            equal = equal && out.l == ref.l && out.r == ref.r;
+        }
+        check (equal, "the plate: the same samples with blocks of 1, 33, 100 + 7 + 333 and 4096");
+        check (rms (ref.l, ref.l.size() - 128 * 20, ref.l.size()) == 0.0, "and Stop silences it");
+    }
+    {
         // the pitch does not depend on the sample rates: 441 Hz, by zero crossings
         for (const double fileRate : { 44100.0, 48000.0, 96000.0 })
         {
@@ -457,9 +543,11 @@ int main (int argc, char** argv)
         std::thread audio ([&]
         {
             float l[512], r[512];
+            EngineParams with = on;
             while (! stop)
             {
-                e.process (l, r, 512, on);
+                with.plate.amount = blocks % 200 < 150 ? 0.6 : 0.0;             // the plate comes and goes
+                e.process (l, r, 512, with);
                 for (const float v : l) if (! (std::abs (v) < 0.9f)) ++bad;      // a NaN too
                 ++blocks;
             }
@@ -477,6 +565,8 @@ int main (int argc, char** argv)
             f.y = (n % 89) / 89.0;
             f.hm = 50.0;
             f.sample = ids[(size_t) n % 4];
+            f.hx = (n % 83) / 83.0;
+            f.hy = (n % 79) / 79.0;
             f.reverse = n % 3 == 0;
             f.src = (Source) (n % NUM_SOURCES);
             f.rate = f.blows = 9.0;
@@ -485,6 +575,7 @@ int main (int argc, char** argv)
                 if (const int id = control.addSample (flat()); id != 0) { auto& old = ids[(size_t) (n / 40) % 4]; control.removeSample (old); old = id; }
             control.update();
             for (const auto& s : e.status.pads) inside = inside && s.x >= 0 && s.x <= 1 && s.level <= 1 && s.phase >= -1 && s.phase <= 1;
+            for (const auto& m : e.status.plate) inside = inside && m >= 0;
             if (n % 50 == 0) std::this_thread::sleep_for (std::chrono::milliseconds (1));
         }
         stop = true;

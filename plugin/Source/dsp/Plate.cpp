@@ -117,7 +117,7 @@ void Plate::Own::placeCircle (double x, double y) noexcept
 /** The 40 resonators of a pad, for a block. Returns the power of the one that rings most. */
 double Plate::resonate (Own& o, bool sounding, const float* mono, const float* noise, Block& outBlock) noexcept
 {
-    constexpr size_t W = 4;                                                // modes at a time
+    constexpr size_t W = 4;                                                // modes at a time; written so that GCC and Clang both keep them in registers
     const double glide = sounding ? (1 - std::exp (-BLOCK / (0.02 * sr))) / BLOCK : 0;
     double top = 0;
     for (size_t j = 0; j < (size_t) PLATE_MODES; j += W)
@@ -138,16 +138,16 @@ double Plate::resonate (Own& o, bool sounding, const float* mono, const float* n
         for (size_t i = 0; i < (size_t) BLOCK; ++i)
         {
             const double x = mono[i], z = noise[i];
-            double heard[W];
-            for (size_t m = 0; m < W; ++m)
+            const auto step = [&] (size_t m)
             {
                 const double next = c[m] * a[m] - s[m] * b[m] + x * g[m] + z * h[m];
                 b[m] = s[m] * a[m] + c[m] * b[m];
                 a[m] = next;
                 l[m] += dl[m];
-                heard[m] = b[m] * l[m];
-            }
-            outBlock[i] = (float) (outBlock[i] + (heard[0] + heard[1] + heard[2] + heard[3]));
+                return b[m] * l[m];
+            };
+            const double h0 = step (0), h1 = step (1), h2 = step (2), h3 = step (3);
+            outBlock[i] = (float) (outBlock[i] + (h0 + h1 + h2 + h3));
         }
         for (size_t m = 0; m < W; ++m)
         {

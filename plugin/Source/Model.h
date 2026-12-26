@@ -44,8 +44,8 @@ public:
     EngineControl control;                       // the pads and the samples go to the engine through it
     explicit Model (Engine& e) : status (e.status), control (e) { startScene(); }
 
-    /** Until there is an interface (stage 3): eight pads on their way across the field, with the six sources, to hear them. The notes, the
-        web's: A minor pentatonic. */
+    /** Until there is an interface (stage 3): eight pads on their way across the field, with the six sources, to hear them, and their
+        squares spread over the plate. The notes, the web's: A minor pentatonic. */
     void startScene()
     {
         std::vector<int> ids;
@@ -56,6 +56,8 @@ public:
             f.active = true;
             f.x = 0.5 + (k % 4 - 1.5) * 0.12;
             f.y = 0.5 + (k / 4 - 0.5) * 0.2;
+            f.hx = 0.1 + 0.8 * ((k * 3) % 8) / 7.0;
+            f.hy = 0.1 + 0.8 * ((k * 5) % 8) / 7.0;
             f.ha = 0.6 + 2.4 * k;
             f.hm = 12.0 + 5.0 * k;
             f.sample = ids[(size_t) k % ids.size()];
