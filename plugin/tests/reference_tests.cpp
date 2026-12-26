@@ -250,6 +250,7 @@ void referenceTests (double sampleRate)
 {
     soundsTest();
     gridTest();
-    for (const char* name : { "still", "motion-wrap", "motion-bounce", "held", "grids", "sample", "detune", "loud", "soft", "lines", "spectral", "breath", "pluck",
-                              "everything-44100", "everything-48000", "everything-96000" }) sceneTest (name, sampleRate);
+    for (const char* name : { "still", "motion-wrap", "motion-bounce", "held", "grids", "sample", "detune", "loud", "soft", "lines", "spectral", "breath", "pluck", "klang", "changes",
+                              "everything-44100", "everything-48000", "everything-96000",
+                              "sources-44100", "sources-48000", "sources-96000" }) sceneTest (name, sampleRate);
 }

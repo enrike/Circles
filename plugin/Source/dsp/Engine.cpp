@@ -48,6 +48,7 @@ void Engine::prepare (double sampleRate)
         lines[(size_t) k].prepare (sr);
         bands[(size_t) k].prepare (sr);
         blows[(size_t) k].prepare (sr);
+        klang[(size_t) k].prepare (sr);
         freeSynth (k);
         settle (k, true);                               // nothing sounds: what waited comes now
     }
@@ -334,6 +335,7 @@ void Engine::wander (Pad& pd) noexcept
 void Engine::freeSynth (int slot) noexcept
 {
     pluck.free (slot);
+    klang[(size_t) slot].reset();
     blows[(size_t) slot].reset();
 }
 
@@ -371,15 +373,23 @@ void Engine::synthPad (int slot) noexcept
         if (pd.src == Source::Lines) lines[(size_t) slot].render (voice.data(), SUB_BLOCK, pd.note, pitch (pd), pd.tone, pd.glide, pd.pg < 1e-5);
         else if (pd.src == Source::Spectral) Spectral::render (bands[(size_t) slot], voice.data(), SUB_BLOCK, rows);
         else if (pd.src == Source::Breath) breath[(size_t) slot].render (bands[(size_t) slot], voice.data(), SUB_BLOCK, rows, random);
-        else if (pd.src == Source::Pluck)
+        else
         {
-            if (blows[(size_t) slot].next (pd.rate, prox, SUB_BLOCK, pd.sync ? clock + o : -1.0))
+            const bool isKlang = pd.src == Source::Klang;
+            auto& object = klang[(size_t) slot];
+            if (blows[(size_t) slot].next (isKlang ? pd.blows : pd.rate, prox, SUB_BLOCK, pd.sync ? clock + o : -1.0))
             {
                 if (pd.detune > 0) pd.dr = random.next();    // every blow, another pitch
-                pluck.strike (slot, pd.note, pitch (pd), prox, pd.ringTime, pd.bright);
+                if (! isKlang) pluck.strike (slot, pd.note, pitch (pd), prox, pd.ringTime, pd.bright);
+                else
+                {
+                    object.strike (pd.note, pitch (pd), prox, pd.partials, pd.harmonic, pd.decay, pd.attack);
+                    if (pd.detune > 0) object.tune (pd.note, pitch (pd), pd.harmonic);
+                }
                 ++pd.starts;
             }
-            level = std::max (level, pluck.render (slot, voice.data(), SUB_BLOCK, random));
+            level = std::max (level, isKlang ? object.render (voice.data(), SUB_BLOCK, pd.note, pitch (pd), pd.harmonic)
+                                             : pluck.render (slot, voice.data(), SUB_BLOCK, random));
         }
         for (int i = 0; i < SUB_BLOCK; ++i)
         {

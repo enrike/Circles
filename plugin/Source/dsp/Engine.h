@@ -14,6 +14,7 @@
 #include "Random.h"
 #include "sources/Blows.h"
 #include "sources/Breath.h"
+#include "sources/Klang.h"
 #include "sources/Lines.h"
 #include "sources/Pluck.h"
 #include "sources/Spectral.h"
@@ -170,6 +171,7 @@ private:
     std::array<Breath, MAX_PADS> breath;
     std::array<Blows, MAX_PADS> blows;                 // of Pluck and Klang
     Pluck pluck;                                       // one for all: they share the strings
+    std::array<Klang, MAX_PADS> klang;
     Random random;               // one series for everything, as in the web: who asks first matters
     double clock = -1.0;         // samples since Play, for the synced pads; -1 = stopped
     std::array<float, QUANTUM> L {}, R {};
