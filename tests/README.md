@@ -31,3 +31,5 @@ A copy of the working scripts (25 Dec 2026), kept so that they are not lost. The
 - `rg.js` Region: with no pad selected it says so; with one, its handles work.
 
 `cards.js` (the cards of the panel can be moved), `folds.js` (all of them fold) and `fk.js` as it is now need the branch `card-order`. `by-hand/`: scripts for captures, trials and listening, with paths of the container they were written in; not part of the suite.
+
+`name.js` The app says Clinamen, and what was saved as Circles (sessions, the browser's state) still opens. It needs the branch `card-order`.
