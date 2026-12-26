@@ -224,7 +224,7 @@ for (const src of [PLUCK, KLANG]) {
 for (const sr of [44100, 96000]) {
   const s = scene('edges-' + sr, { sr, blocks: 1600, keep: 12, pads: 10, synth: true }).begin([]).at(0, 'set', 'bounce', true).at(0, 'params', { reach: 600, speed: 4, pitchMin: -36, pitchMax: 36 });
   for (let k = 0; k < 10; k++)
-    s.at(0, 'pad', k, synth(1 + k % 5, .3 + .04 * k, k < 5 ? .9 : .1, { note: k < 5 ? 24 : 84, bands: k % 3, tone: 1, ringTime: 1, partials: 12, harmonic: k < 5 ? 1 : 0, decay: 1, rate: 3, blows: k < 5 ? 3 : 1.5, ha: k % 2 ? 1.5 : -1.5, hm: 80 }));
+    s.at(0, 'pad', k, synth(1 + k % 5, .3 + .04 * k, k < 5 ? .9 : .6, { note: k < 5 ? 24 : 84, bands: k % 3, tone: 1, ringTime: 1, partials: 12, harmonic: k < 5 ? 1 : 0, decay: 1, rate: 3, blows: k < 5 ? 3 : 1.5, ha: k < 5 && k % 2 ? 1.5 : -1.5, hm: 80 }));
 }
 
 // The six sources at random, everything changing, at three sample rates.
