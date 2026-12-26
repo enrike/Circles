@@ -116,6 +116,7 @@ private:
     std::array<Look, MAX_PADS> looks;
     std::array<juce::Path, MAX_PADS + 1> numbers;              // their outlines, for the rim
     Sand sand;
+    ixi::BackImage::Scaled scaledImage;                         // the user's picture at the size of the field
     juce::Image ground, guides;                                // guides: alone, with nothing behind
     juce::String groundKey;
     float sandTime = 0;

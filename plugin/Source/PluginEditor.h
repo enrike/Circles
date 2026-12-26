@@ -54,6 +54,7 @@ private:
     void showHelp (bool);
     void toast (const juce::String& s, bool isError) override { toastView.show (s, isError); toastView.toFront (false); }
     void importSound (std::optional<std::vector<int>> toPads);
+    void chooseImage();
     void saveSession();
     void importSession();
     /** After the dialog or a drop: opens the first one that was added, and says both things. */

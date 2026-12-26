@@ -643,7 +643,7 @@ void Model::resetToDefault()
 {
     for (const auto& d : PARAMS) if (String (d.id) != "masterVolume") setParam (d.id, d.def);
     background = Colours::white;
-    image = var();
+    clearImage();
     solo = false;
     cardOrder.clear();
     for (auto& [name, open] : cardOpen) open = open || isCardOpenAtFirst (name);      // it opens cards, and closes none
@@ -696,6 +696,70 @@ String Model::describe (const PadItem& p) const
         note = noteName (n) + (c != 0 ? (c > 0 ? " +" : " ") + String (c) + " ct" : String()) + dot;
     }
     return note + formatPitch (st, engineParams().grid == ixi::PitchGrid::Scale) + dot + formatPan (panOf (p));
+}
+
+// ---------------------------------------------------------------- the image behind the field
+bool Model::isFieldDark() const
+{
+    const float seen = image.picture.ok() ? image.amount * image.picture.cover : 0.0f;
+    return background.getPerceivedBrightness() * (1 - seen) + image.picture.brightness * seen < 0.5f;
+}
+
+/** To decode and to scale take a while: in the loader's thread. */
+void Model::readImage (std::function<ixi::BackImage::Picture()> read, std::function<void (ixi::BackImage::Picture)> done)
+{
+    WeakReference<Model> weak (this);
+    loader.addJob ([weak, request = ++imageRequest, read = std::move (read), done = std::move (done)]
+    {
+        MessageManager::callAsync ([weak, request, done, picture = read()]
+        {
+            if (auto* m = weak.get(); m != nullptr && request == m->imageRequest) done (picture);
+        });
+    });
+}
+
+void Model::setPicture (ixi::BackImage::Picture p)
+{
+    image.picture = std::move (p);
+    ++image.serial;
+}
+
+/** Another one when the file changes: a corrected score is read again. */
+String Model::imageKeyOf (const File& f)
+{
+    return f.getFullPathName() + "|" + String (f.getLastModificationTime().toMilliseconds());
+}
+
+void Model::loadImage (const File& file)
+{
+    readImage ([file] { return ixi::BackImage::load (file); }, [this, file, key = imageKeyOf (file)] (ixi::BackImage::Picture p)
+    {
+        if (! p.ok()) { notifyToast ("Could not read the image " + file.getFileName() + " (PNG or JPG)", true); return; }
+        auto o = std::make_unique<DynamicObject>();
+        o->setProperty ("name", file.getFileName());
+        o->setProperty ("path", file.getFullPathName());
+        image.link = var (o.release());                        // Amount and Fit stay
+        imageKey = key;
+        setPicture (std::move (p));
+        notifySettings();
+        notifyToast ("Background image: " + file.getFileName());
+    });
+}
+
+void Model::clearImage()
+{
+    ++imageRequest;                                            // one that is being read does not come back
+    const auto serial = image.serial;
+    image = {};
+    image.serial = serial + 1;
+    imageKey = {};
+}
+
+void Model::removeImage()
+{
+    clearImage();
+    notifySettings();
+    notifyToast ("Background image removed");
 }
 
 // ---------------------------------------------------------------- library

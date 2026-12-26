@@ -9,6 +9,7 @@
 
 #include "dsp/BuiltInSounds.h"
 #include "dsp/EngineControl.h"
+#include "ixi/look/BackImage.h"
 #include "ixi/session/SessionStore.h"
 
 namespace clinamen
@@ -180,7 +181,28 @@ public:
     void setCardOpen (const juce::String& name, bool on) { cardOpen[name] = on; notifySettings(); }
     juce::StringArray cardOrder;                              // empty: that of the app
 
-    bool isFieldDark() const { return background.getPerceivedBrightness() < 0.5f; }
+    // ---- the user's picture behind the field (guide §3). It is only seen ----
+    struct FieldImage
+    {
+        juce::var link;                                       // as the sessions have it: { name, path }, or { name, data } from the web. Never changed in place: another object is another image (getListXml)
+        float amount = ixi::BackImage::kDefaultAmount;
+        bool crop = false;
+        ixi::BackImage::Picture picture;                      // not valid: still being read, or it could not be found
+        uint32_t serial = 0;                                  // +1 with every picture
+    };
+    const FieldImage& getImage() const { return image; }
+    bool hasImage() const { return image.link.isObject(); }
+    juce::String imageName() const { return image.link["name"].toString(); }
+    /** Reads a PNG or JPG in the background. One that cannot be read leaves the one that there was. */
+    void loadImage (const juce::File&);
+    void removeImage();
+    /** The one of a session: { name, path or data, amount, fit }, or none. */
+    void setImage (const juce::var&, const juce::File& sessionFile);
+    void setImageAmount (float a)  { image.amount = juce::jlimit (0.0f, 1.0f, a); notifySettings(); }
+    void setImageCrop (bool on)    { image.crop = on; notifySettings(); }
+    static bool isImageFile (const juce::File& f) { return f.hasFileExtension (ixi::BackImage::kExtensions) && ! f.isDirectory(); }
+    /** By the colour and the image together: what goes on top is white on a dark field. */
+    bool isFieldDark() const;
 
     // ---- pads ----
     std::vector<PadItem> pads;                                // in the order of their numbers; the last one is drawn on top
@@ -281,11 +303,7 @@ public:
     /** For the name of a new file: the sound of the pad that is shown. */
     juce::String sessionSound() const;
     void notifySessions() { listeners.call ([] (Listener& l) { l.sessionsChanged(); }); }
-    /** The background image that a session brought, as it came: { name, path or data, amount, fit }. Kept to be saved again; not drawn yet (stage 5).
-        Never changed in place: another object is another image (getListXml). */
-    juce::var image;
-
-    /** For the plugin's state: the session, but its image, and what the app remembers of its interface. */
+    /** For the plugin's state: the session, without what the image links or carries, and what the app remembers of its interface. */
     juce::ValueTree toValueTree() const;
     /** And the list of sessions with the image, that may be big: its XML is made only when one of them is another. */
     const juce::String& getListXml() const;
@@ -327,6 +345,16 @@ private:
     struct Mix { int id; float difference, now; };
     std::vector<Mix> mix;
 
+    // the image
+    FieldImage image;
+    juce::String imageKey;                                    // what the picture was read from
+    uint32_t imageRequest = 0;                                // only the last one that was asked for counts
+    static juce::String imageKeyOf (const juce::File&);
+    void clearImage();
+    void readImage (std::function<ixi::BackImage::Picture()> read, std::function<void (ixi::BackImage::Picture)> done);
+    void setPicture (ixi::BackImage::Picture);
+    juce::var imageToJson() const;
+
     // sessions
     void applySettings (const juce::var& session);
     void setParams (const std::map<juce::String, float>&);    // one notice for all
@@ -339,7 +367,7 @@ private:
     void readPads (const juce::var& session, const juce::File& sessionFile);
     struct Circle { double x, y, sx, sy; };
     Circle circleNow (const PadItem&) const;                  // also with nobody reading the engine
-    struct Outcome { int loading = 0; juce::StringArray missing; bool noPads = false; } outcome;    // of the last session applied
+    struct Outcome { int loading = 0; juce::StringArray missing; bool noPads = false; juce::String image; } outcome;    // of the last session applied; image: the one that was not found
     mutable juce::String listXml;
     mutable std::vector<std::pair<juce::String, juce::var>> listSeen;           // what listXml has; it keeps the objects, so that no other one can be in their place
     bool restoring = false;                                   // the plugin's state: the parameters come from the host's part of it

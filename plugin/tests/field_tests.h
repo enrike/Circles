@@ -14,5 +14,9 @@ bool fieldTestsDone (const Check&);
 void sessionTests (const Check&, const juce::File& shots);
 bool sessionTestsDone (const Check&);
 
+/** The background image (media_tests.cpp). To be asked until it says yes. */
+void mediaTests();
+bool mediaTestsDone (const Check&);
+
 /** The settings, the cards of the panel (panel_tests.cpp). */
 void panelTests (const Check&, const juce::File& shots);

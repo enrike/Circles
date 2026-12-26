@@ -124,7 +124,7 @@ void opening (const Check& check)
     for (auto& p : m.pads)
         inside = inside && p.hx >= 0 && p.hx <= 1 && p.hy >= 0 && p.hy <= 1 && p.x >= 0 && p.x <= 1 && std::isfinite (p.ha) && p.hm <= HANDLE_MAX && p.volDb <= 6 && p.synth.note <= 84
                         && p.synth.partials >= 2 && p.t1 - p.t0 >= 0.0099 && p.t1 <= 1 && (p.sx < -0.5 || p.sx > 0.5);
-    check (inside && m.param ("pitchMax") > m.param ("pitchMin") && m.param ("reach") <= 600 && m.background == Colours::white && m.image.isVoid(), "and everything is in its limits");
+    check (inside && m.param ("pitchMax") > m.param ("pitchMin") && m.param ("reach") <= 600 && m.background == Colours::white && ! m.hasImage(), "and everything is in its limits");
     m.playing = true;
     const float peak = app.run (60);
     check (std::isfinite (peak) && peak < 1.0f, "and the engine goes on");
@@ -164,11 +164,11 @@ void lists (const Check& check)
     auto picture = std::make_unique<DynamicObject>();
     picture->setProperty ("name", "mine.png");
     picture->setProperty ("path", "/nowhere/mine.png");
-    m.image = var (picture.release());
+    m.setImage (var (picture.release()), {});
     m.playing = true;
     const auto said = m.selectSession (app.preset ("2 Rhythm"));
     check (said == String::fromUTF8 ("Preset \"2 Rhythm\" loaded \xc2\xb7 7 pads.") && ! store.messageIsError, "a preset says its name: " + said);
-    check (m.pads[1].sampleId == sound && region (m, 1) == std::pair (0.25, 0.5) && m.image["name"].toString() == "mine.png", "the samples, their regions and the image of the user stay");
+    check (m.pads[1].sampleId == sound && region (m, 1) == std::pair (0.25, 0.5) && m.imageName() == "mine.png", "the samples, their regions and the image of the user stay");
     for (int i = 0; i < 4; ++i)
     {
         m.selectSession (i);
@@ -206,7 +206,7 @@ void lists (const Check& check)
     bool lines = m.pads.size() == 8;
     for (auto& p : m.pads) lines = lines && p.src == Source::Lines && p.sampleId == 0;
     check (lines && m.pads.front().id == 1 && m.primary() == nullptr, "New session: eight pads with Lines, none selected");
-    check (m.library.size() == samples && std::abs (m.param ("masterVolume") + 10) < 0.01f && m.param ("speed") < 2 && m.image.isVoid() && store.selected.isEmpty() && m.isPlaying(),
+    check (m.library.size() == samples && std::abs (m.param ("masterVolume") + 10) < 0.01f && m.param ("speed") < 2 && ! m.hasImage() && store.selected.isEmpty() && m.isPlaying(),
            "the samples, the volume and Play stay; the settings and the image do not");
     check (! m.isCardOpen ("sess") && ! m.isCardOpen ("smp") && m.isCardOpen ("pad"), "SESSIONS is closed the first time");
     m.resetToDefault();
@@ -236,7 +236,7 @@ void states (const Check& check)
     auto picture = std::make_unique<DynamicObject>();
     picture->setProperty ("name", String::fromUTF8 ("a <picture> & \"more\" \xc3\xb1.png"));
     picture->setProperty ("data", "data:image/png;base64,AAAA");
-    m.image = var (picture.release());
+    m.setImage (var (picture.release()), {});
     const var was = m.toSessionJson();
     const auto state = app.state();
     other.setState (state);
@@ -292,7 +292,7 @@ void stateTime()
     auto picture = std::make_unique<DynamicObject>();
     picture->setProperty ("name", "big.jpg");
     picture->setProperty ("data", "data:image/jpeg;base64," + String::repeatedString ("AbCdEfGh", 75000));        // 600 KB
-    m.image = var (picture.release());
+    m.setImage (var (picture.release()), {});
     std::cout << "; with an image of 600 KB: " << ms();
     for (int k = 0; k < 8; ++k) m.store.sessions["with image " + String (k) + ".json"] = { File(), JSON::parse (JSON::toString (m.toSessionJson())) };
     std::cout << "; and 8 sessions with one: " << ms() << std::endl;

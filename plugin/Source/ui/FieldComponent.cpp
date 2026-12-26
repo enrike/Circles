@@ -227,14 +227,15 @@ const PadShape& FieldComponent::shapeOf (const PadItem& p)
     return lookOf (p).shape.get (k);
 }
 
-/** The colour, the guides and the sand, in one opaque layer: the fastest to put on the screen. */
+/** The colour, the user's picture, the guides and the sand, in one opaque layer: the fastest to put on the screen. */
 void FieldComponent::paintGround (Graphics& g)
 {
     const auto e = model.engineParams();
+    const auto& image = model.getImage();
     const float scale = g.getInternalContext().getPhysicalPixelScaleFactor();
     String key;
     key << scale << "|" << getWidth() << "x" << getHeight() << "|" << model.background.toString() << "|" << (int) model.guides << "|"
-        << e.pitchMin << ":" << e.pitchMax << ":" << (int) e.grid << ":" << e.scale << ":" << e.centsStep;
+        << (int) image.serial << ":" << image.amount << ":" << (int) image.crop << "|" << e.pitchMin << ":" << e.pitchMax << ":" << (int) e.grid << ":" << e.scale << ":" << e.centsStep;
     if (! ground.isValid() || key != groundKey)     // made again only when something of it changes
     {
         groundKey = key;
@@ -250,6 +251,8 @@ void FieldComponent::paintGround (Graphics& g)
         ground = Image (Image::RGB, w, h, false);
         Graphics gg (ground);
         gg.fillAll (model.background);
+        ixi::BackImage::draw (gg, ground.getBounds().toFloat(), image.picture.image, image.amount, image.crop, scaledImage);
+        if (! image.picture.ok()) scaledImage = {};
         if (guides.isValid()) gg.drawImageAt (guides, 0, 0);
     }
     g.setOpacity (1.0f);

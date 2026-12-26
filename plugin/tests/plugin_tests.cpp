@@ -46,7 +46,7 @@ struct Runner : private Timer
     std::unique_ptr<ClinamenProcessor> proc;
     std::unique_ptr<ClinamenEditor> editor;
     int step = 0, waited = 0, repaints = 0;
-    bool fieldsLoaded = false;
+    bool fieldsLoaded = false, sessionsLoaded = false;
     std::thread host;
     std::atomic<bool> hostDone { false };
     std::atomic<int> hostBad { 0 };
@@ -133,11 +133,17 @@ struct Runner : private Timer
     {
         switch (step)
         {
-            case 0: sound(); state(); fieldTests (check, shots); panelTests (check, shots); sessionTests (check, shots); ++step; return;
+            case 0: sound(); state(); fieldTests (check, shots); panelTests (check, shots); sessionTests (check, shots); mediaTests(); ++step; return;
             case 1:
             {
                 if (! fieldsLoaded) { fieldsLoaded = fieldTestsDone (check); return; }
-                if (! sessionTestsDone (check)) return;
+                if (! sessionsLoaded) { sessionsLoaded = sessionTestsDone (check); return; }
+                if (! mediaTestsDone (check))
+                {
+                    if (++waited > 3000) { check (false, "the media tests go on"); std::_Exit (1); }
+                    return;
+                }
+                waited = 0;
                 // the host's thread asks for the state and gives it back while the message thread runs the editor
                 editor.reset (static_cast<ClinamenEditor*> (proc->createEditorAndMakeActive()));      // as every host: the processor knows that it is open
                 editor->setSize (1280, 990);

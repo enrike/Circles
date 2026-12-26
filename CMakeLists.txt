@@ -138,7 +138,7 @@ if(CLINAMEN_BUILD_TESTS)
     # Plugin tests: the real processor + model + editor (inside a JUCEApplication)
     juce_add_gui_app(clinamen_plugin_tests PRODUCT_NAME "clinamen_plugin_tests")
     juce_generate_juce_header(clinamen_plugin_tests)
-    target_sources(clinamen_plugin_tests PRIVATE plugin/tests/plugin_tests.cpp plugin/tests/field_tests.cpp plugin/tests/panel_tests.cpp plugin/tests/session_tests.cpp ${CLINAMEN_SOURCES})
+    target_sources(clinamen_plugin_tests PRIVATE plugin/tests/plugin_tests.cpp plugin/tests/field_tests.cpp plugin/tests/panel_tests.cpp plugin/tests/session_tests.cpp plugin/tests/media_tests.cpp ${CLINAMEN_SOURCES})
     target_include_directories(clinamen_plugin_tests PRIVATE plugin/Source)
     target_compile_definitions(clinamen_plugin_tests PRIVATE ${CLINAMEN_DEFINITIONS}
         JUCE_STANDALONE_APPLICATION=1 JucePlugin_Name="${CLINAMEN_NAME}" JucePlugin_VersionString="${PROJECT_VERSION}"

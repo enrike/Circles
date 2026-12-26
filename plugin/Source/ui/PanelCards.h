@@ -165,6 +165,7 @@ class SettingsCard : public ModelCard
 public:
     explicit SettingsCard (Model&);
     void sync() override;
+    std::function<void()> onLoadImage;                         // its dialog is the editor's
 
     struct RangeSlider : juce::Slider
     {
@@ -174,6 +175,9 @@ public:
     } range;
     juce::ComboBox gridBox, scaleBox;
     PanelButton backgroundBtn { {}, PanelButton::normal(), 10.0f }, guidesBtn { "Hide Guides (G)", PanelButton::normal(), 11.0f };
+    PanelButton imageBtn { "Load Image", PanelButton::normal(), 11.0f }, imageDelete { ixi::ui::u8 (IXI_TIMES), PanelButton::danger(), 12.0f };
+    SliderRow amount;                                          // these two, only with an image
+    SwitchRow fit { ixi::ui::slate700, "Stretch", "Crop" };
     SwitchRow animation { ixi::ui::slate800 }, outline { ixi::ui::slate800 };
     ixi::ui::ConfirmButton resetBtn { "reset to default", PanelButton::danger(), 10.0f };
 
@@ -181,10 +185,11 @@ private:
     void rows (CardRows&) override;
     void chooseBackground();
     void setRange (double lo, double hi);
+    void nameImage();
     ixi::ui::TextItem rangeName, rangeValue { ixi::ui::mono (10.0f), ixi::ui::slate700, juce::Justification::centredRight },
                       ends[3] { { ixi::ui::mono (9.0f), ixi::ui::muted }, { ixi::ui::mono (9.0f), ixi::ui::muted, juce::Justification::centred },
                                 { ixi::ui::mono (9.0f), ixi::ui::muted, juce::Justification::centredRight } },
-                      gridName, backgroundName;
+                      gridName, backgroundName, imageName;
 };
 
 } // namespace clinamen

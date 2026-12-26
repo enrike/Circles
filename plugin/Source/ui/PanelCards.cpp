@@ -607,6 +607,19 @@ SettingsCard::SettingsCard (Model& m) : ModelCard (m, "set", "Settings")
     guidesBtn.setTooltip ("Show or hide the pitch grid, the ruler and the pitch/pan labels (G)");
     guidesBtn.onClick = [this] { model.setGuides (! model.guides); };
     add ({ &rangeName, &rangeValue, &range, &ends[0], &ends[1], &ends[2], &gridName, &gridBox, &scaleBox, &backgroundName, &backgroundBtn, &guidesBtn });
+    imageName.setText ("Image");
+    imageName.setTooltip ("A picture of yours behind the field. It changes nothing in the sound");
+    imageBtn.onClick = [this] { if (onLoadImage) onLoadImage(); };
+    imageDelete.setTooltip ("Remove the background image");
+    imageDelete.setTitle ("Remove the background image");
+    imageDelete.onClick = [this] { model.removeImage(); };
+    amount.slider.setRange (0, 1);
+    init (amount, "Amount", "How much of the image shows over the background colour (double-click: 35%)");
+    amount.slider.onValueChange = [this] { if (! updating) model.setImageAmount ((float) amount.slider.getValue()); };
+    amount.slider.onDefault = [this] { model.setImageAmount (ixi::BackImage::kDefaultAmount); };
+    init (fit, "Fit", "Stretch: every pad stays on the same point of the image when the window changes. Crop: the image keeps its proportions and fills the field",
+          [this] (bool on) { model.setImageCrop (on); });
+    add ({ &imageName, &imageBtn, &imageDelete });
     init (animation, "Pad animation", "Playhead and pulses of the pads, and the ring of a circle that changes note. Turn off to save CPU on slow computers",
           [this] (bool on) { model.setPadAnimation (on); });
     init (outline, "Pad outline", "A thin dark line around the pads. It changes nothing in the sound", [this] (bool on) { model.setPadOutline (on); });
@@ -642,6 +655,16 @@ void SettingsCard::chooseBackground()
     CallOutBox::launchAsynchronously (std::make_unique<Picker> (*this), editor->getLocalArea (&backgroundBtn, backgroundBtn.getLocalBounds()), editor);
 }
 
+/** The name of the image in its button, cut if it has to be. */
+void SettingsCard::nameImage()
+{
+    const String whole = model.imageName();
+    String t = model.hasImage() ? whole : String ("Load Image");
+    for (int n = whole.length() - 1; model.hasImage() && n > 0 && textWidth (sans (11.0f), t) > (float) imageBtn.getWidth() - 14; --n)
+        t = whole.substring (0, n).trimEnd() + u8 (IXI_ELLIPSIS);
+    imageBtn.setButtonText (t);
+}
+
 void SettingsCard::sync()
 {
     const ScopedValueSetter<bool> svs (updating, true);
@@ -659,6 +682,14 @@ void SettingsCard::sync()
     backgroundBtn.setTooltip ("Field colour #" + model.background.toDisplayString (false).toLowerCase() + ". Click to change it");
     guidesBtn.setButtonText (model.guides ? "Hide Guides (G)" : "Show Guides (G)");
     guidesBtn.setStyle (model.guides ? PanelButton::normal() : PanelButton::active());
+    const auto& image = model.getImage();
+    imageBtn.setTooltip (model.hasImage() ? model.imageName() + (image.picture.ok() ? String() : String (" (it is not where it was)")) + ". Click to choose another"
+                                          : String ("Load a PNG or JPG (also: drop it on the window)"));
+    amount.slider.setValue (image.amount, dontSendNotification);
+    amount.value.setText (formatPercent (image.amount));
+    fit.sw.setState (image.crop);
+    nameImage();
+    setShape (model.hasImage() ? 1 : 0);
     animation.sw.setState (model.padAnimation);
     outline.sw.setState (model.padOutline);
     setBadge (grid == ixi::PitchGrid::Off ? String() : String (grid == ixi::PitchGrid::Scale ? ixi::kScales[scale].name : ixi::kPitchGridNames[(int) grid]), Badge::Tone::info, "Grid", true);
@@ -682,6 +713,20 @@ void SettingsCard::rows (CardRows& r)
     r.put (guidesBtn, line.removeFromRight ((line.getWidth() - 6) / 2));
     r.put (backgroundName, line.removeFromLeft (66));
     r.put (backgroundBtn, line.withTrimmedLeft (2).withWidth (26).reduced (0, 2));
+    line = r.row (22);
+    r.put (imageName, line.removeFromLeft (52));
+    if (model.hasImage())
+    {
+        r.put (imageDelete, line.removeFromRight (22));
+        line.removeFromRight (6);
+    }
+    r.put (imageBtn, line);
+    nameImage();
+    if (model.hasImage())
+    {
+        r.slider (amount, 52);
+        r.toggle (fit);
+    }
     r.separator();
     r.toggle (animation);
     r.toggle (outline);

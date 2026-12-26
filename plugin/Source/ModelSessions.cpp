@@ -52,6 +52,49 @@ static bool isImage (const var& v)
     return v["path"].toString().isNotEmpty() || (data.startsWith ("data:image/") && data.getNumBytesAsUTF8() < 8000000);
 }
 
+// ---------------------------------------------------------------- the background image: linked, as the samples; the web's sessions carry a copy, that is kept
+var Model::imageToJson() const
+{
+    auto o = std::make_unique<DynamicObject>();
+    if (const auto* link = image.link.getDynamicObject()) for (auto& [key, value] : link->getProperties()) o->setProperty (key, value);
+    o->setProperty ("amount", rounded (image.amount, 4));
+    o->setProperty ("fit", image.crop ? "crop" : "stretch");
+    return var (o.release());
+}
+
+void Model::setImage (const var& v, const File& sessionFile)
+{
+    if (! isImage (v)) { clearImage(); return; }
+    String name, path = v["path"].toString();
+    const String data = v["data"].toString();
+    const auto file = path.isNotEmpty() ? ixi::SessionStore::resolveFile (v, sessionFile, name) : File();
+    if (name.isEmpty()) name = v["name"].toString();
+    if (name.isEmpty()) name = "image";
+    const bool copy = file == File() && data.isNotEmpty();
+    if (file != File()) path = file.getFullPathName();         // it may have moved with its session
+
+    ++imageRequest;
+    auto o = std::make_unique<DynamicObject>();
+    o->setProperty ("name", name);
+    if (v.hasProperty ("id")) o->setProperty ("id", v["id"]);
+    if (path.isNotEmpty()) o->setProperty ("path", path);
+    if (data.isNotEmpty()) o->setProperty ("data", data);
+    image.link = var (o.release());
+    image.amount = (float) number (v["amount"], 0, 1, ixi::BackImage::kDefaultAmount);
+    image.crop = v["fit"].toString() == "crop";
+    const String key = copy ? "copy|" + String::toHexString (data.hashCode64()) : file != File() ? imageKeyOf (file) : String();
+    if (key.isNotEmpty() && key == imageKey && image.picture.ok()) return;      // the same picture, that is there already
+    imageKey = key;
+    setPicture ({});
+    if (key.isEmpty()) { outcome.image = name; return; }       // the plain colour; the link stays, to be saved again
+    readImage ([copy, data, file] { return copy ? ixi::BackImage::unpack (data) : ixi::BackImage::load (file); }, [this, name] (ixi::BackImage::Picture p)
+    {
+        if (! p.ok()) { notifyToast ("Could not read the background image " + name, true); return; }
+        setPicture (std::move (p));
+        notifySettings();
+    });
+}
+
 // ---------------------------------------------------------------- to a file
 Model::Circle Model::circleNow (const PadItem& p) const
 {
@@ -74,7 +117,7 @@ var Model::toSessionJson() const
     settings->setProperty ("scale", ixi::kScales[ixi::clampScale (roundToInt (param ("scale")))].id);
     root->setProperty ("settings", var (settings.release()));
     root->setProperty ("backgroundColor", "#" + background.toDisplayString (false).toLowerCase());
-    if (image.isObject()) root->setProperty ("image", image);
+    if (hasImage()) root->setProperty ("image", imageToJson());
     root->setProperty ("vol", rounded (Decibels::decibelsToGain ((double) param ("masterVolume"), (double) MASTER_MIN_DB), 5));
     root->setProperty ("bounce", isBouncing());
     root->setProperty ("freeze", isFrozen());
@@ -339,7 +382,7 @@ bool Model::applySessionJson (const var& d, const File& sessionFile)
     const auto colour = d["backgroundColor"].toString();
     background = colour.length() == 7 && colour[0] == '#' && colour.substring (1).containsOnly ("0123456789abcdefABCDEF")
                      ? Colour::fromString ("ff" + colour.substring (1)) : Colours::white;
-    if (d.hasProperty ("samples") || isImage (d["image"])) image = isImage (d["image"]) ? d["image"] : var();
+    if (d.hasProperty ("samples") || isImage (d["image"])) setImage (d["image"], sessionFile);
     solo = false;
     if (d["pads"].isArray()) readPads (d, sessionFile);
     else outcome.noPads = true;                                // the web's first version, granular: only its settings
@@ -366,7 +409,8 @@ String Model::selectSession (int index)
     text << (int) pads.size() << (pads.size() == 1 ? " pad" : " pads");
     if (outcome.loading > 0) text << dot << "loading " << outcome.loading << (outcome.loading == 1 ? " sample" : " samples");
     if (! outcome.missing.isEmpty()) text << dot << "missing: " << outcome.missing.joinIntoString (", ") << LINK_LATER;
-    store.messageIsError = ! outcome.missing.isEmpty();
+    if (outcome.image.isNotEmpty()) text << dot << "background image not found: " << outcome.image;
+    store.messageIsError = ! outcome.missing.isEmpty() || outcome.image.isNotEmpty();
     return text + ".";
 }
 
@@ -376,7 +420,7 @@ void Model::newSession()
     for (auto& def : PARAMS) if (String (def.id) != "masterVolume") to[def.id] = def.def;
     setParams (to);
     background = Colours::white;
-    image = var();
+    clearImage();
     solo = false;
     clearPads();
     startPads (false);
@@ -412,14 +456,19 @@ ValueTree Model::toValueTree() const
     for (auto& [name, open] : cardOpen) cards.setProperty (name, open, nullptr);
     v.appendChild (cards, nullptr);
     auto session = toSessionJson();
-    session.getDynamicObject()->removeProperty ("image");
+    if (hasImage())                                            // its Amount and Fit move often; the rest may be big, and goes with the list
+    {
+        auto o = std::make_unique<DynamicObject>();
+        for (const auto* key : { "amount", "fit" }) o->setProperty (key, session["image"][key]);
+        session.getDynamicObject()->setProperty ("image", var (o.release()));
+    }
     v.setProperty ("session", JSON::toString (session, true), nullptr);
     return v;
 }
 
 const String& Model::getListXml() const
 {
-    std::vector<std::pair<String, var>> now { { store.selected, image } };
+    std::vector<std::pair<String, var>> now { { store.selected, image.link } };
     {
         const ScopedLock sl (store.lock);
         for (auto& [key, e] : store.sessions) now.push_back ({ key + "\n" + e.file.getFullPathName(), e.data });
@@ -428,7 +477,7 @@ const String& Model::getListXml() const
     {
         ValueTree v ("LIST");
         store.toState (v);
-        if (image.isObject()) v.setProperty ("image", JSON::toString (image, true), nullptr);
+        if (hasImage()) v.setProperty ("image", JSON::toString (image.link, true), nullptr);
         listXml = v.toXmlString (XmlElement::TextFormat().singleLine().withoutHeader());
         listSeen = std::move (now);
     }
@@ -453,10 +502,17 @@ void Model::fromValueTree (const ValueTree& v, const ValueTree& list)
     const var session = JSON::parse (v.getProperty ("session").toString());
     if (session["pads"].isArray())
     {
-        if (list.hasProperty ("image")) session.getDynamicObject()->setProperty ("image", JSON::parse (list["image"].toString()));
+        if (var whole = JSON::parse (list["image"].toString()); whole.isObject())
+        {
+            if (const auto* look = session["image"].getDynamicObject()) for (auto& [key, value] : look->getProperties()) whole.getDynamicObject()->setProperty (key, value);
+            session.getDynamicObject()->setProperty ("image", whole);
+        }
         const ScopedValueSetter<bool> svs (restoring, true);
         applySessionJson (session, {});
-        if (! outcome.missing.isEmpty()) notifyToast ("Missing: " + outcome.missing.joinIntoString (", ") + LINK_LATER, true);
+        StringArray said;
+        if (! outcome.missing.isEmpty()) said.add ("Missing: " + outcome.missing.joinIntoString (", ") + LINK_LATER);
+        if (outcome.image.isNotEmpty()) said.add ("Background image not found: " + outcome.image);
+        if (! said.isEmpty()) notifyToast (said.joinIntoString (String::fromUTF8 (" \xc2\xb7 ")), true);
     }
     else                                                       // from before the sessions
     {
