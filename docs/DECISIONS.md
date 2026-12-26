@@ -488,7 +488,7 @@ The owner: why do some controls change the shape of a pad and others not, and wh
 - Klang: only Partials turns the figure of FishTank.
 - To choose a drawing: a sheet with all the cases together, at real size too.
 
-## Trial: a designer's icons in the pads (branch `pad-look`, 25 Dec 2026; not decided)
+## A designer's icons in the pads (branch `pad-look`, 25 Dec 2026; approved by the owner on 26 Dec 2026)
 From the sheet of a designer friend of the owner: flat solid colour, compact shapes, the number beside the pad, a new palette, and what is drawn inside in white or dark, whichever reads best on the colour.
 - The rule of one control per source stays: Lines Tone, Spectral and Breath Shimmer, Pluck Brightness, Klang Partials; a Sample shows its wave, in four bars.
 - Recalculated on the new outlines: pulses, rings, the dot of Repeat, selection frame, where the handle leaves the pad. The number is on the right, a little lower or higher when the handle goes out that way
@@ -496,7 +496,7 @@ From the sheet of a designer friend of the owner: flat solid colour, compact sha
 - No green border: the pulses tell that a pad sounds, and a still ring of its colour with Pad animation Off.
 - Not as in the sheet: the selection stays a blue frame (guide §3), and the circles keep their icon in the centre and their dashed line.
 - Outline: none, or 1 px as an option (owner): Pad outline in SETTINGS, Off by default; the app remembers it, not the session, as Pad animation.
-- To do if accepted: README, screenshots and the test of the figure of Klang.
+- The rules of the old figure of Klang (four different sides, no right angle) are gone: it is an irregular pentagon, another one in each pad, that Partials turns.
 - The pulse of Sample was the weakest one (owner): thin bars on the four sides, as long as the raw level of the file, often low. Now its four bars go out up and down, as thick as inside the pad,
   as far as the pulses of the others, and the level is taken against the peak of its region. They leave the sides free for the number.
 

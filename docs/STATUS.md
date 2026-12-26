@@ -8,11 +8,10 @@ Guide: f60a586 (the guide commit this app is up to date with).
 ## In progress (25 Dec 2026; go on from here)
 `web/` is open again: the owner is still tuning it, so the port waits. When the owner closes it, write the new commit in "Next: the port" and give them `docs/port-prompt.md`, the prompt for that session.
 Work branch: **`card-order`** (it contains `pad-look`). Not merged; the owner has not said to.
-- **`pad-look`: a designer's icons in the pads.** The owner likes them. Selection stays the blue frame (decided). Pad outline is an option in SETTINGS, Off (decided). The pulse of Sample was made stronger, not yet confirmed.
-  If accepted for good: README and screenshots, and the test `kq` (Klang), which fails because it asks for the rules of the old four-sided figure.
+- **`pad-look`: a designer's icons in the pads.** Approved by the owner (26 Dec 2026); README, screenshots and the test `kq` are up to date with them. Selection stays the blue frame (decided). Pad outline is an option in SETTINGS, Off (decided). The pulse of Sample was made stronger, not yet confirmed.
 - **`card-order`: the cards of the panel can be moved**, by a small bar at the top, **and every card folds**; closed, they still tell what matters. Both confirmed by the owner (26 Dec 2026).
 - Scramble has a fourth button, **Vectors** (asked by the owner), in the same branch. Phones looked at: see DECISIONS.
-- **The name is Clinamen** (owner, 26 Dec 2026), in the same branch; who else uses it, in DECISIONS. The repository is still `enrike/Circles`: renaming it is up to the owner. The screenshots still show the old name.
+- **The name is Clinamen** (owner, 26 Dec 2026), in the same branch; who else uses it, in DECISIONS. The repository is still `enrike/Circles`: renaming it is up to the owner.
 - The owner tried moving the cards and asked for the bar, the folding and the double-click. **Proposed to the guide session** (26 Dec 2026, owner's yes): cards that move and all fold. Answer: noted in the guide as an idea, its rule does not change for now; suggested there: Circles first, in its JUCE port, then the shared part goes to `templates/`.
 - Also sent to it, as an idea to think about (owner's yes): the common C++ linked, not copied. The owner then asked to evaluate it: see "Common code" below. The guide session noted the idea too: not before Circles is in JUCE and the other apps are up to date.
 - In line with the guide at f60a586 (26 Dec 2026): what was new since 3cbcb46 is "Select a pad" in Region, which came from here.
@@ -63,7 +62,7 @@ Work branch: **`card-order`** (it contains `pad-look`). Not merged; the owner ha
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-1. Try and confirm: the icons of the pads, the pulse of Sample, Vectors. 2. Anything else to tune in the web. 3. Then README, screenshots, the test `kq`, the merge, and the port. 4. Before the first public version: a trademark check of the name.
+1. Try and confirm: the pulse of Sample, Vectors. 2. Anything else to tune in the web. 3. Then the merge (new screenshots if something seen changes), and the port. 4. Before the first public version: a trademark check of the name.
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
 - The questions by ear are closed (25 Dec 2026).

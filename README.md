@@ -27,8 +27,8 @@ listen. Nothing else is needed, not even a connection. It is tested in Chromium;
   answers in its own way, so the timbre changes when a square is moved and as the circles travel. The sand on the field gathers where the plate stands still.
 - **Six sound sources**, one per pad: *Sample* (a region of an audio file, looping), *Lines* (an oscillator that glides), *Spectral* (a cloud of
   frequencies), *Breath* (the same, of noise), *Pluck* (a string) and *Klang* (a bell or a piece of metal). Pluck and Klang are struck when the circles meet.
-- **A pad looks as it sounds.** Its shape follows its source and changes with its controls: the wave of a Sample, the figures of FishTank in Klang, a pick that
-  gets sharper with the Brightness of Pluck... Around it, a pulse shows how loud it is.
+- **A pad looks as it sounds.** Its shape follows its source and changes with its controls: the wave of a Sample, an irregular pentagon that turns with the Partials of Klang, a
+  rhombus that gets sharper with the Brightness of Pluck... Around it, a pulse shows how loud it is.
 - **Rhythm and chaos.** Pluck and Klang can repeat at a tempo of their own, in BPM, and *Sync* makes the pads that have it on count together. *Detune*
   moves the pitch of any pad at random, up to a semitone, also away from the notes of a scale.
 - **One pad, several or all.** The cards of the panel act on the selected pads, or on all of them when none is selected; their label says which.
