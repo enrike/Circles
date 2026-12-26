@@ -12,6 +12,7 @@
 #include "Grid.h"
 #include "Limiter.h"
 #include "Random.h"
+#include "sources/Breath.h"
 #include "sources/Lines.h"
 #include "sources/Spectral.h"
 
@@ -162,6 +163,7 @@ private:
     Limiter limiter;
     std::array<Lines, MAX_PADS> lines;                 // the voices of each pad
     std::array<Bands, MAX_PADS> bands;                 // of Spectral and Breath
+    std::array<Breath, MAX_PADS> breath;
     Random random;               // one series for everything, as in the web: who asks first matters
     double clock = -1.0;         // samples since Play, for the synced pads; -1 = stopped
     std::array<float, QUANTUM> L {}, R {};

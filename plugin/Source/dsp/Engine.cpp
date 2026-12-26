@@ -357,6 +357,7 @@ void Engine::synthPad (int slot) noexcept
     {
         if (pd.src == Source::Lines) lines[(size_t) slot].render (voice.data(), SUB_BLOCK, pd.note, pitch (pd), pd.tone, pd.glide, pd.pg < 1e-5);
         else if (pd.src == Source::Spectral) Spectral::render (bands[(size_t) slot], voice.data(), SUB_BLOCK, rows);
+        else if (pd.src == Source::Breath) breath[(size_t) slot].render (bands[(size_t) slot], voice.data(), SUB_BLOCK, rows, random);
         for (int i = 0; i < SUB_BLOCK; ++i)
         {
             pd.pg += (target - pd.pg) * smooth;
