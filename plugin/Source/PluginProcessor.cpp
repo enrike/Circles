@@ -172,28 +172,37 @@ void ClinamenProcessor::setStateInformation (const void* data, int sizeInBytes)
     const auto mm = ixi::TimedMessageLock::ifNeeded();
     if (mm == nullptr || mm->isLocked())
     {
-        { const ScopedLock sl (stateCacheLock); hasPendingState = false; pendingState.reset(); ++pendingSerial; }
+        uint32 mine;
+        { const ScopedLock sl (stateCacheLock); mine = ++stateCounter; }
         readState (data, sizeInBytes);
         refreshStateCache();
+        forgetPendingState (mine);
         return;
     }
-    { const ScopedLock sl (stateCacheLock); pendingState.replaceAll (data, (size_t) sizeInBytes); hasPendingState = true; ++pendingSerial; }
+    { const ScopedLock sl (stateCacheLock); ++stateCounter; pendingState.replaceAll (data, (size_t) sizeInBytes); hasPendingState = true; }
     triggerAsyncUpdate();
 }
 
 void ClinamenProcessor::handleAsyncUpdate()
 {
     MemoryBlock mb;
-    uint32_t serial = 0;
+    uint32 mine;
     {
         const ScopedLock sl (stateCacheLock);
-        if (hasPendingState) mb = pendingState;               // it stays until it has been applied: a host that asks meanwhile must not get the state before it
-        serial = pendingSerial;
+        if (hasPendingState) mb = pendingState;               // a copy: until the cache is new, a host that asks needs it. None: only the cache, from the constructor
+        mine = stateCounter;
     }
     if (mb.getSize() > 0) readState (mb.getData(), (int) mb.getSize());
     refreshStateCache();
+    forgetPendingState (mine);
+}
+
+void ClinamenProcessor::forgetPendingState (uint32 applied)
+{
     const ScopedLock sl (stateCacheLock);
-    if (hasPendingState && serial == pendingSerial) { hasPendingState = false; pendingState.reset(); }       // else another one has come, with its own call
+    if (applied != stateCounter) return;                      // another state came meanwhile, with its own async update
+    hasPendingState = false;
+    pendingState.reset();
 }
 
 AudioProcessorEditor* ClinamenProcessor::createEditor() { return new ClinamenEditor (*this); }

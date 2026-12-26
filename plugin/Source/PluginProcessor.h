@@ -67,7 +67,8 @@ private:
     juce::CriticalSection stateCacheLock;
     juce::MemoryBlock stateCache, pendingState;
     bool hasPendingState = false;
-    uint32_t pendingSerial = 0;                       // which one it is: another may come while this one is applied
+    juce::uint32 stateCounter = 0;                    // one more with every state that is given: another may come while one is applied
+    void forgetPendingState (juce::uint32 applied);   // only after refreshStateCache()
 
     std::atomic<float>* pMaster = nullptr;
     std::array<float, clinamen::Engine::QUANTUM> monoL {}, monoR {};
