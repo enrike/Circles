@@ -45,6 +45,7 @@ void Engine::prepare (double sampleRate)
     {
         auto& pd = pads[(size_t) k];
         pd.env = pd.pg = pd.gl = pd.gr = pd.level = 0.0;
+        lines[(size_t) k].prepare (sr);
         freeSynth (k);
         settle (k, true);                               // nothing sounds: what waited comes now
     }
@@ -344,6 +345,7 @@ void Engine::synthPad (int slot) noexcept
     std::array<float, SUB_BLOCK> voice {};
     for (int o = 0; o < QUANTUM; o += SUB_BLOCK)
     {
+        if (pd.src == Source::Lines) lines[(size_t) slot].render (voice.data(), SUB_BLOCK, pd.note, pitch (pd), pd.tone, pd.glide, pd.pg < 1e-5);
         for (int i = 0; i < SUB_BLOCK; ++i)
         {
             pd.pg += (target - pd.pg) * smooth;

@@ -12,6 +12,7 @@
 #include "Grid.h"
 #include "Limiter.h"
 #include "Random.h"
+#include "sources/Lines.h"
 
 #include <array>
 #include <atomic>
@@ -158,6 +159,7 @@ private:
     double gain = 0.0;           // Play / Stop fade, 30 ms
     double vol = -1.0;           // the master as it is now, on its way to EngineParams::vol; < 0 = not taken yet
     Limiter limiter;
+    std::array<Lines, MAX_PADS> lines;                 // the voices of each pad
     Random random;               // one series for everything, as in the web: who asks first matters
     double clock = -1.0;         // samples since Play, for the synced pads; -1 = stopped
     std::array<float, QUANTUM> L {}, R {};
