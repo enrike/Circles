@@ -634,3 +634,22 @@ Done right after 2c, as the owner asked to go on without questions; these choice
   and several go to the empty pads: with the library row, stage 3b. A file with the name of another one takes its place, as in the web.
 - **The menu has no way yet to choose a source that is not Sample**: that is the panel's, as in the web.
 - It still opens with the eight provisional pads, not with the web's (eight still pads with Lines, close together), until there is a panel to change them.
+
+## Stage 3b of the port: the panel, the top bar and the help (26 Dec 2026; branch `juce-port`)
+Plan approved by the owner on 26 Dec 2026.
+- **Parameters of the host** (thirteen, with the names and ids of the other apps where they have them): Master Volume, Speed, Reach, Bounce (Edges), Freeze, Plate Amount, Size, Ring and Damp, Pitch Range Min and Max, Pitch Grid, Scale.
+  What belongs to a pad is not one. Damp was missing in the plan shown to the owner; it is there because it is one more setting of the plate, in the web too. Reach goes even in ratio, also for the host. A pad's own settings: never a parameter each (32 pads).
+  Guides, sand, background, pad animation and outline are not either: they are not heard.
+- **Files**: `ui/Card.*` (a card, its rows and their measures), `ui/CardStack.*` (order, bars, blue line, scroll), `ui/PanelCards.*` (the six cards), `ui/HelpOverlay.*`. From SpinDrum 53d59bd: the top bar, the help's window, full screen and the measures and texts
+  of the rows. From the templates (ba097c8): `ixi/ui/RegionEditor.h`, unchanged. `Card` and `CardStack` know nothing of Clinamen: they are what may go to the guide's templates (the guide session noted the idea; proposed for when they have been used for a while).
+- **A new card**: a class with `rows()` (what it shows, from top to bottom) and `sync()`, and one line in `ClinamenEditor::addCards`. Its name (`pad`, `src`, `ctl`, `motion`, `plate`, `set`; later `smp`, `sess`) is what the saved order knows: never change it.
+- **The six cards of the web but SAMPLING and SESSIONS**, and without the Image row: no empty cards nor buttons that do nothing (owner). The help leaves them out too.
+- **Compared with the web side by side**, the panel with each source: the same rows and heights (1 or 2 px of difference: the guide's 24 px per row of switches, the web has 25). The sliders begin a little further in, as in every JUCE app of ixi.
+- **What the app remembers** (`Model::toValueTree`, inside the plugin's state, so per instance in a host): the panel shown or not, the cards that are open, their order (only when it is not the one of the app), guides, sand, pad animation and outline, and the background.
+  In the web the background goes with the session: to be moved with stage 4. Full screen and Solo are never remembered.
+- **Volume in dB**: the double-click of Vol. in the PAD card gives -1.4 dB to every pad of the card, as the web.
+- **Region** acts on the selected pads and shows the last one clicked. The template has no playhead over the wave, the web draws one: the field shows it on the pad, and the template is not changed here.
+- **The colour picker is JUCE's**, in a bubble over the panel, as SpinDrum.
+- **Esc**: a drag (of the field or of a card), a control in use (nothing), the help, a menu that has the keyboard (only lets it go), full screen, the selection. One press, one of them.
+- **Files dropped or loaded** now as in the web: on a pad, it and its selection; one file elsewhere, the selected pads and the next pad that is clicked; several, in order to the empty pads.
+- **It starts as the web's**: eight still pads with Lines, together in the middle. It sounds at once, and nothing moves until somebody pulls a handle or presses Vectors (the owner was told).

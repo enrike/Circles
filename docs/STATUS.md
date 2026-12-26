@@ -16,21 +16,24 @@ Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-promp
 | 2b Lines, Spectral, Breath, Pluck and Klang, each in its file | done and pushed on 26 Dec 2026; the owner tried the Linux build ("todo ok"). The same samples as the web's in eleven more scenes |
 | 2c The plate | done and pushed on 26 Dec 2026; the owner tried the Linux build ("todo ok"). The same samples as the web's in six more scenes |
 | 3a The field: pads, circles, arrows, sand, mouse and menu | done and pushed on 26 Dec 2026; the owner tried the Linux build ("todo ok"). Drawn as the web's |
-| 3b The panel, the top bar, the help and the cards that move and fold | **next**, medium effort |
+| 3b The panel, the top bar, the help and the cards that move and fold | done on 26 Dec 2026, not pushed yet nor seen by the owner. The same as the web's, but SAMPLING, SESSIONS and Image |
+| 4 Sessions, presets and the plugin's whole state | **next**, high effort |
+| 5 SAMPLING, Rec WAV, the background image; 6 MIDI; 7 final review | later (`docs/port-prompt.md`) |
 
+- **Seen by hand in 3b** (the real Standalone, with a pretended mouse and keyboard on Linux): moving and folding cards, Esc, the help, full screen, F after a click on the panel.
 - **Tests**: `clinamen_engine_tests <rate>`, `clinamen_plugin_tests`, `clinamen_host_tests` (VST3 and LV2), pluginval 5 (VST3): all pass on Linux. ASan + UBSan: the three of them. TSan: only the engine, with two threads.
   Not tried: Windows, macOS, a real sound card, a DAW.
 - **The reference**: `node plugin/tests/web/make-reference.js` runs the web's engine and saves its output (`plugin/tests/web/README.md`); `reference_tests.cpp` does the same with the C++ one and compares. Only to be run when a scene is added.
-- **What it opens with**: eight pads with the six sources, on their way (`Model::startScene`, provisional: the web's are eight still Lines). The field is whole, with its mouse, menu and keys; there is no panel, so the settings and the
-  sources cannot be changed yet.
+- **What it opens with**: the web's eight still pads with Lines. The field and the panel are whole, with mouse, menu and keys (H, V, F11, Space, F, G, C, Del, Esc).
 - **CPU** of the engine alone, in this container, 32 pads of the six sources with the plate: 16 to 30 % of a core at 48 kHz, 30 to 40 % at 96. The rest, and the peaks of small blocks, in DECISIONS.
 - **Build**: `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release [-DJUCE_DIR=<JUCE 9.0.6>]`, `cmake --build build`, `scripts/run-gui-tests.sh ctest --test-dir build`. A new container needs the apt packages of `.github/workflows/build.yml`.
-- **For 3b**: from the web, everything after "panel helpers"; from SpinDrum, `InspectorComponent`, `TopBar`, `HelpOverlay` and full screen (`ixi/standalone/FullScreen.*` is already here).
-  - `Model::engineParams()` has the settings that still have no control: speed, reach, pitch range, grid, scale and the plate are the defaults of `EngineParams` and `DEFAULT_PLATE`. Which ones become host parameters: see the other apps, and ask the owner.
-  - In the model, `editPads (ids, fn)` changes pads and tells the engine only what is different. Still missing: Solo, New Pad with the last source, the sound armed for the next pad, deleting samples, Scramble.
-  - `Model::Listener` says when to look again. `Model::startScene` then becomes the web's `defaultPads`.
-  - The field follows by itself `guides`, `padAnimation`, `padOutline`, `sand` and `background` of the model. The image behind it is of stage 5.
-  - From the guide (ba097c8, found in Lauki), for the panel: with nothing selected it says ALL; and no menu of it may take the keyboard when a label or a meter is clicked (§10, `keepFocus`: one recursive pass at the end of the editor's constructor).
+- **For 4**: from the web, `sessionData`, `applySession`, `ourApp`, `withPresets`, the script `presets` and the SESSIONS card; from the templates, `session/SessionRow.h`, `SessionStore` and `ui/ReselectComboBox.h`; from SpinDrum, how the processor saves its state.
+  - `Model::toValueTree / fromValueTree` have only what the app remembers of its interface (panel, cards, guides, sand, animation, outline, background): the pads and the library are missing, so a DAW does not get its pads back yet.
+  - The host may ask for the state from another thread: see `refreshStateCache` in the processor. The state goes at once with the whole model, or a session half loaded could be saved.
+  - Solo is off after a session is loaded. `PadItem` has no `pending` yet (the name of a sample that is missing): PAD says "missing: name" in the web, and a file loaded with that name links by itself.
+  - The card: a class in `ui/PanelCards.*` called `sess`, before `set`, closed the first time: `Model::isCardOpen` opens the ones it does not know, and `resetToDefault` opens all of them: both have to leave `sess` (and `smp`) out.
+  - "reset to default" is the web's, pads' places included. Whether that changes is the owner's to say.
+  - The help (`ui/HelpOverlay.cpp`) and the top bar's Rec WAV have to get what the web's have, when each thing comes.
 
 ## The web prototype, closed (26 Dec 2026)
 **`web/` is closed** (owner, 26 Dec 2026), at 213b879: next is the port, in a new session that starts from `docs/port-prompt.md`.

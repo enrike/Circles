@@ -439,6 +439,35 @@ static void pictures (const Check& check, const File& folder)
         m.editPads ({ id }, [i] (PadItem& p) { p.locked = i > 3; p.reverse = p.muted = i == 0; });
         save ("src" + String (i));
     }
+    // the whole window, with something of everything
+    d.editor.setSize (1280, 990);
+    m.playing = true;
+    std::vector<int> all;
+    for (auto& p : m.pads) all.push_back (p.id);
+    int k = 0;
+    m.editPads (all, [&k] (PadItem& p)
+    {
+        constexpr Source SOURCES[] = { Source::Sample, Source::Lines, Source::Klang, Source::Breath, Source::Pluck, Source::Spectral, Source::Lines, Source::Klang };
+        p.src = SOURCES[k];
+        p.hx = 0.12 + 0.76 * ((k * 3) % 8) / 7.0;
+        p.hy = 0.12 + 0.76 * ((k * 5) % 8) / 7.0;
+        p.ha = 0.6 + 2.4 * k;
+        p.hm = 14 + 6 * k;
+        p.locked = p.muted = p.reverse = false;
+        ++k;
+    });
+    AudioBuffer<float> buf (2, 512);
+    MidiBuffer midi;
+    d.proc.prepareToPlay (48000, 512);
+    for (int i = 0; i < 900; ++i)
+    {
+        d.proc.processBlock (buf, midi);
+        if (i % 6 == 0) d.editor.getField().tick();
+    }
+    const auto f = folder.getChildFile ("window.png");
+    f.deleteFile();
+    FileOutputStream os (f);
+    PNGImageFormat().writeImageToStream (d.editor.createComponentSnapshot (d.editor.getLocalBounds(), true, 2.0f), os);
 }
 
 void panelTests (const Check& check, const File& shots)
