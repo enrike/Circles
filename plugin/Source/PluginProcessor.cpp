@@ -62,10 +62,7 @@ void ClinamenProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer& mi
     for (int ch = 0; ch < buffer.getNumChannels(); ++ch) buffer.clear (ch, 0, n);
     midi.clear();
 
-    clinamen::EngineParams p;
-    p.playing = model.playing.load (std::memory_order_relaxed);
-    p.plate = clinamen::DEFAULT_PLATE;
-    p.aspect = model.aspect.load (std::memory_order_relaxed);
+    auto p = model.engineParams();
     p.vol = juce::Decibels::decibelsToGain ((double) pMaster->load (std::memory_order_relaxed), (double) clinamen::MASTER_MIN_DB);
 
     // the output bus says how many channels the host hears: the buffer has max (inputs, outputs) channels, so a

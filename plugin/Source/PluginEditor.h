@@ -1,4 +1,4 @@
-// Clinamen — editor: top bar and field (the panel, the help, the toasts and the keys come in stage 3).
+// Clinamen — editor: top bar, field, toasts, keys and files (the panel, the help and full screen come in stage 3b).
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
@@ -6,29 +6,54 @@
 #include "ui/TopBar.h"
 #include "ui/FieldComponent.h"
 #include "ixi/standalone/MaximiseButton.h"
+#include "ixi/ui/Toast.h"
 
 class ClinamenEditor : public juce::AudioProcessorEditor,
+                       public juce::FileDragAndDropTarget,
+                       private clinamen::Model::Listener,
                        private juce::Timer
 {
 public:
     explicit ClinamenEditor (ClinamenProcessor&);
     ~ClinamenEditor() override;
 
+    void paintOverChildren (juce::Graphics&) override;
     void resized() override;
     void parentHierarchyChanged() override { maximise.attach (*this, processor.wrapperType); }
     bool keyPressed (const juce::KeyPress&) override;
+    bool keyStateChanged (bool) override;
+
+    // audio files: over a pad, it (or its selection) gets the first one (guide §3); anywhere else, the selected pads
+    bool isInterestedInFileDrag (const juce::StringArray&) override;
+    void fileDragEnter (const juce::StringArray& files, int x, int y) override { fileDragMove (files, x, y); }
+    void fileDragMove (const juce::StringArray&, int x, int y) override;
+    void fileDragExit (const juce::StringArray&) override { showDrop (false, 0); }
+    void filesDropped (const juce::StringArray&, int x, int y) override;
+
+    clinamen::FieldComponent& getField() { return field; }
+    ixi::Toast& getToast() { return toastView; }
 
     static constexpr int MIN_W = 820, MIN_H = 560;
 
 private:
     void timerCallback() override;
+    void toast (const juce::String& s, bool isError) override { toastView.show (s, isError); toastView.toFront (false); }
+    void importSound (std::vector<int> toPads);
+    void showDrop (bool on, int pad);
+    void checkHeldKeys();
 
+    ClinamenProcessor& proc;
     ixi::ui::IxiLookAndFeel lnf;
     clinamen::TopBar topBar;
     clinamen::FieldComponent field;
+    ixi::Toast toastView;
     ixi::MaximiseButton maximise;
     juce::TooltipWindow tooltips { this, 600 };
-    bool focusedOnce = false;
+    std::unique_ptr<juce::FileChooser> chooser;
+    bool focusedOnce = false, dropping = false;
+    int dropPad = 0;
+    bool escDown = false, spaceDown = false, cDown = false;     // held: one press does one thing
+    int escTicks = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ClinamenEditor)
 };

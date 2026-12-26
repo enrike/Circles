@@ -107,6 +107,7 @@ struct Status
         std::atomic<uint32_t> starts { 0 };
     };
     std::array<Pad, MAX_PADS> pads;
+    std::atomic<uint32_t> blocks { 0 };                // +1 every time that all this is written: the engine runs
     std::array<std::atomic<float>, PLATE_MODES> plate {};      // how much each mode of the plate rings; 0 with the plate off
 };
 

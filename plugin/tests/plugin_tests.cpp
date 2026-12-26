@@ -4,6 +4,7 @@
 #include <JuceHeader.h>
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "field_tests.h"
 
 #include <atomic>
 #include <thread>
@@ -131,9 +132,10 @@ struct Runner : private Timer
     {
         switch (step)
         {
-            case 0: sound(); state(); ++step; return;
+            case 0: sound(); state(); fieldTests (check, shots); ++step; return;
             case 1:
             {
+                if (! fieldTestsDone (check)) return;
                 // the host's thread asks for the state and gives it back while the message thread runs the editor
                 editor.reset (static_cast<ClinamenEditor*> (proc->createEditor()));
                 editor->setSize (1280, 800);

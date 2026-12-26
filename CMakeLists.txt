@@ -64,10 +64,14 @@ set(CLINAMEN_SOURCES
     plugin/Source/dsp/Engine.cpp
     plugin/Source/dsp/EngineControl.cpp
     plugin/Source/dsp/Plate.cpp
+    plugin/Source/Model.cpp
     plugin/Source/PluginProcessor.cpp
     plugin/Source/PluginEditor.cpp
     plugin/Source/ui/TopBar.cpp
     plugin/Source/ui/FieldComponent.cpp
+    plugin/Source/ui/PadDrawing.cpp
+    plugin/Source/ui/Sand.cpp
+    plugin/Source/ui/Guides.cpp
     plugin/Source/ixi/standalone/FullScreen.cpp)
 # own Standalone app (Options menu = Audio/MIDI Settings only); compiles to nothing outside the Standalone
 target_sources(Clinamen PRIVATE ${CLINAMEN_SOURCES} plugin/Source/StandaloneApp.cpp)
@@ -127,7 +131,7 @@ if(CLINAMEN_BUILD_TESTS)
     # Plugin tests: the real processor + model + editor (inside a JUCEApplication)
     juce_add_gui_app(clinamen_plugin_tests PRODUCT_NAME "clinamen_plugin_tests")
     juce_generate_juce_header(clinamen_plugin_tests)
-    target_sources(clinamen_plugin_tests PRIVATE plugin/tests/plugin_tests.cpp ${CLINAMEN_SOURCES})
+    target_sources(clinamen_plugin_tests PRIVATE plugin/tests/plugin_tests.cpp plugin/tests/field_tests.cpp ${CLINAMEN_SOURCES})
     target_include_directories(clinamen_plugin_tests PRIVATE plugin/Source)
     target_compile_definitions(clinamen_plugin_tests PRIVATE ${CLINAMEN_DEFINITIONS}
         JUCE_STANDALONE_APPLICATION=1 JucePlugin_Name="${CLINAMEN_NAME}" JucePlugin_VersionString="${PROJECT_VERSION}")

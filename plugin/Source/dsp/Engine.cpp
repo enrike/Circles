@@ -106,6 +106,7 @@ void Engine::publish() noexcept
         if (pd.src >= Source::Pluck) phase = beat (k);
         s.phase.store ((float) phase, relaxed);
     }
+    status.blocks.fetch_add (1, std::memory_order_release);
 }
 
 double Engine::beat (int slot) const noexcept
