@@ -111,7 +111,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 
 ## Full screen (Dec 2026, asked by the owner to try it; if it stays, it goes to the guide for every app)
 - Hides the top bar and the panel; only the field is left. Mouse, menus, keys and toasts go on; the guides keep their own key (G).
-- Button in the top bar, after Hide Panel; keys V (used by none of Lauki, Slicer, SpinDrum, GrainBox, StockSynth) and F11 (macOS keeps it for itself). Under 810 px (880 until the buttons were icons) the bar has no room and hides the button.
+- Button in the top bar, after Hide Panel; keys V (used by none of Lauki, Slicer, SpinDrum, GrainBox, StockSynth) and F11 (macOS keeps it for itself). Under 810 px the bar has no room and hides the engine badge; the buttons stay (guide §3).
 - Esc closes a menu or Help first, then leaves full screen; it never stops the sound (last section). The
   browser leaves on Esc by itself, whatever is open. A toast says how to leave on entering; a button shows with the pointer near the top.
 - Not saved: the app always opens with its controls. If the browser refuses, the field fills the window (as a plugin would do).
@@ -529,6 +529,7 @@ The small swerve that, for Lucretius, makes the atoms meet: here the circles tra
 ## Esc never stops the sound (owner, 26 Dec 2026; common rule, guide §3)
 Pressed by mistake it would leave a concert in silence. Each press does one thing, the first that applies: cancels a drag (also of a card), closes the menu or Help, leaves full screen, clears the selection; else nothing.
 Held down it counts once. After the browser leaves its full screen by itself, an Esc in the next 400 ms does nothing, so that the same press does not clear the selection too. There are no text boxes here.
+With the mouse down on a control of the panel it does nothing: without the selection, that control would act on every pad.
 - With Solo on, clearing the selection lets all the pads be heard again, as clicking on the empty field does.
 - No key stops the sound now (Space is wrap / bounce): only Stop in the top bar and "stop" in the right-click menu. No key for it (owner, 26 Dec 2026).
 
