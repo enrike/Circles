@@ -12,6 +12,12 @@ static constexpr double HELD_GLIDE = 0.015;     // seconds: a circle held by han
 static constexpr double BIRTH = 0.8;            // seconds that a new circle takes to grow
 static bool same (double a, double b) { return ! (a < b || a > b); }   // exactly: what has settled is a copy of its target
 
+Engine::Engine()
+{
+    // The web's bands of Spectral and Breath take the first numbers, three for each one (stage 2b: they will take them here too).
+    for (int i = 0; i < MAX_PADS * 16 * 3; ++i) random.next();
+}
+
 void Engine::prepare (double sampleRate)
 {
     sr = sampleRate;
@@ -185,7 +191,10 @@ void Engine::samplePad (Pad& pd) noexcept
     // Lauki's crossfade: 5 ms, at most 10 % of the region
     const int X = pd.loopXfade ? (int) std::min (std::floor (0.005 * sample->sr), std::floor (span * 0.1)) : 0;
     if (pd.pos < a || pd.pos >= b) { pd.pos = pd.reverse ? b - 1 : a; pd.env = 0; }   // never outside its region
-    const double inc = std::pow (2.0, pd.line / 12.0) * sample->sr / sr;
+    // the height of the circle on the grid, and then its Detune, some cents that no grid takes back: at every loop, others
+    const auto speed = [&] { return std::pow (2.0, (pd.line + pd.dr * pd.detune / 100) / 12.0) * sample->sr / sr; };
+    double inc = speed();
+    const auto again = [&] { if (pd.detune > 0) { pd.dr = random.next(); inc = speed(); } };
     const double first = X > 0 ? a + X : a, last = X > 0 ? b - 1 - X : b - 1, turn = std::max (1, span - 1 - X);
 
     if (same (target, 0.0) && pd.pg < 1e-5)                  // silent: only the playhead goes on, at the same speed
@@ -194,6 +203,7 @@ void Engine::samplePad (Pad& pd) noexcept
         if (p.playing)
         {
             pd.pos += pd.reverse ? -inc * QUANTUM : inc * QUANTUM;
+            if (pd.reverse ? pd.pos < a : pd.pos >= b - 1) again();
             if (! pd.reverse && pd.pos >= b - 1) pd.pos = first + std::fmod (pd.pos - (b - 1), turn);
             else if (pd.reverse && pd.pos < a)   pd.pos = last - std::fmod (a - pd.pos, turn);
         }
@@ -226,7 +236,7 @@ void Engine::samplePad (Pad& pd) noexcept
                 v = std::cos (t * PI / 2) * v + std::sin (t * PI / 2) * lerp (a + (pd.pos - (b - X)));
             }
             pd.pos += inc;
-            if (pd.pos >= b - 1) pd.pos = first + std::fmod (pd.pos - (b - 1), turn);
+            if (pd.pos >= b - 1) { pd.pos = first + std::fmod (pd.pos - (b - 1), turn); again(); }
         }
         else
         {
@@ -236,7 +246,7 @@ void Engine::samplePad (Pad& pd) noexcept
                 v = std::cos (t * PI / 2) * v + std::sin (t * PI / 2) * lerp (b - 1 - (a + X - pd.pos));
             }
             pd.pos -= inc;
-            if (pd.pos < a) pd.pos = last - std::fmod (a - pd.pos, turn);
+            if (pd.pos < a) { pd.pos = last - std::fmod (a - pd.pos, turn); again(); }
         }
         const double g = v * pd.pg * pd.env * pd.env * (3 - 2 * pd.env);   // rounded: a straight ramp has audible corners
         L[(size_t) i] = (float) (L[(size_t) i] + g * pd.gl);

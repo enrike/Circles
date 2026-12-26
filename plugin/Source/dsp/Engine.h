@@ -11,6 +11,7 @@
 #include "Commands.h"
 #include "Grid.h"
 #include "Limiter.h"
+#include "Random.h"
 
 #include <array>
 #include <atomic>
@@ -65,6 +66,7 @@ struct Pad
     double d = 0.0, prox = 0.0;                        // how near the nearest circle is: units, and 0..1 (the volume)
     double born = 1.0;                                 // 0..1: a new circle grows from nothing
     double line = 0.0;                                 // the pitch of its circle on the grid, semitones
+    double dr = 0.0;                                   // -1..1: how much of its Detune it has now
     double pos = -1.0, env = 0.0, pg = 0.0, gl = 0.0, gr = 0.0;
     uint32_t starts = 0;                               // +1 each time that its sound starts again
 };
@@ -72,6 +74,8 @@ struct Pad
 class Engine
 {
 public:
+    Engine();
+
     /** The engine always works in blocks of 128, as the web, whatever the host asks for: what is left over waits for the next
         call. So the output is the same with any block size, it can be compared with the web's, and nothing is delayed. */
     static constexpr int QUANTUM = 128;
@@ -116,6 +120,7 @@ private:
     double gain = 0.0;           // Play / Stop fade, 30 ms
     double vol = -1.0;           // the master as it is now, on its way to EngineParams::vol; < 0 = not taken yet
     Limiter limiter;
+    Random random;
     std::array<float, QUANTUM> L {}, R {};
     int used = QUANTUM;          // how much of L, R has gone out
 };

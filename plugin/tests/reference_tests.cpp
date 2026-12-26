@@ -180,10 +180,8 @@ struct Scene
     static void known (bool ok, const std::string& what) { if (! ok) check (false, "the scene's \"" + what + "\" reaches the engine"); }
 };
 
-enum class Compare { Motion, All };
-
 /** The same scene in the C++ engine: what comes out and the state of every pad, against what the web gave. */
-static void sceneTest (const std::string& name, double rate, Compare compare)
+static void sceneTest (const std::string& name, double rate)
 {
     Scene s (name);
     if (std::abs (s.rate - rate) > 0) return;
@@ -195,7 +193,8 @@ static void sceneTest (const std::string& name, double rate, Compare compare)
     Engine e;
     e.prepare (rate);
     std::array<float, 128> L {}, R {};
-    double audio = 0, place = 0, note = 0, level = 0, head = 0;
+    bool finite = true;
+    double heard = 0, audio = 0, place = 0, note = 0, level = 0, head = 0;
     int firstBad = -1;
     size_t at = 0;
     for (int b = 0; b < s.blocks; ++b)
@@ -205,7 +204,12 @@ static void sceneTest (const std::string& name, double rate, Compare compare)
         if (b % s.keep != 0) continue;
         const float* r = &ref[at];
         at += frame;
-        for (size_t i = 0; i < 128; ++i) audio = std::max ({ audio, (double) std::abs (L[i] - r[i]), (double) std::abs (R[i] - r[128 + i]) });
+        for (size_t i = 0; i < 128; ++i)
+        {
+            finite = finite && std::isfinite (L[i]) && std::isfinite (R[i]);          // std::max would let a NaN by
+            heard = std::max ({ heard, (double) std::abs (r[i]), (double) std::abs (r[128 + i]) });
+            audio = std::max ({ audio, (double) std::abs (L[i] - r[i]), (double) std::abs (R[i] - r[128 + i]) });
+        }
         for (int k = 0; k < s.pads; ++k)
         {
             const float* w = r + 256 + STATE * (size_t) k;       // active dying x y sx sy line d prox pg env pos dr starts
@@ -217,23 +221,20 @@ static void sceneTest (const std::string& name, double rate, Compare compare)
                 note = std::max (note, off (pd.line, w[6]));
                 level = std::max (level, off (pd.prox, w[8]));
             }
-            if (compare == Compare::All)
-            {
-                level = std::max ({ level, off (pd.pg, w[9]), off (pd.env, w[10]) });
-                head = std::max ({ head, off (pd.pos, w[11]), off (pd.starts, w[13]) });
-            }
+            finite = finite && std::isfinite (pd.x + pd.y + pd.line + pd.prox + pd.pg + pd.env + pd.pos);
+            level = std::max ({ level, off (pd.pg, w[9]), off (pd.env, w[10]) });
+            head = std::max ({ head, off (pd.pos, w[11]), off (pd.dr, w[12]), off (pd.starts, w[13]) });
         }
-        if (firstBad < 0 && (place > 1e-6 || note > 1e-5 || level > 1e-6 || (compare == Compare::All && (audio > 1e-6 || head > 0.02)))) firstBad = b;
+        if (firstBad < 0 && (place > 1e-6 || note > 1e-5 || level > 1e-6 || audio > 1e-6 || head > 0.02)) firstBad = b;
     }
     const std::string where = firstBad < 0 ? "" : "; first at block " + std::to_string (firstBad);
     check (place < 1e-6 && note < 1e-5 && level < 1e-6, name + ": the circles as in the web: at most " + sci (place) + " of the field, " + sci (note) + " st, " + sci (level) + " of level away" + where);
-    if (compare == Compare::All)
-        check (audio < 1e-6 && head < 0.02, name + ": it sounds as the web: at most " + sci (audio) + " (" + std::to_string ((int) std::lround (20 * std::log10 (std::max (audio, 1e-12)))) + " dBFS) away" + where);
+    check (finite && heard > 0.01 && audio < 1e-6 && head < 0.02, name + ": it sounds as the web: at most " + sci (audio) + " away, peak " + sci (heard) + where);
 }
 
 void referenceTests (double sampleRate)
 {
     soundsTest();
     gridTest();
-    for (const char* name : { "motion-wrap", "motion-bounce", "held", "grids" }) sceneTest (name, sampleRate, Compare::Motion);
+    for (const char* name : { "still", "motion-wrap", "motion-bounce", "held", "grids", "sample", "detune", "loud" }) sceneTest (name, sampleRate);
 }
