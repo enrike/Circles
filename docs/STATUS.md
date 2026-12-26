@@ -1,4 +1,4 @@
-# Circles — status (25 Dec 2026)
+# Circles — status (26 Dec 2026)
 
 Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `docs/DECISIONS.md` (the why of everything), then this.
 The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it to others: keep them up to date. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
@@ -14,8 +14,17 @@ Work branch: **`card-order`** (it contains `pad-look`). Not merged; the owner ha
 - **Every card folds now** (owner), in the same branch; closed, they still tell what matters. Not yet confirmed by the owner in use.
 - Scramble has a fourth button, **Vectors** (asked by the owner), in the same branch. Phones looked at: see DECISIONS.
 - **First thing to decide (owner): the name.** Clinamen (no synth or plugin of that name in a quick search), Prise ("plug" in French) or Circles (there is a synth called Circle2). Not a trademark check.
-- Next, if the owner says so: one proposal to the guide session, cards that move and fold (the guide now fixes the order of the last three and folds only those). In JUCE: one layout function per card.
+- The owner tried moving the cards and asked for the bar, the folding and the double-click. **Proposed to the guide session** (26 Dec 2026, owner's yes): cards that move and all fold. No answer yet; tell the owner when it comes.
+- Also sent to it, as an idea to think about (owner's yes): the common C++ linked, not copied. The owner then asked to evaluate it: see "Common code" below. The result is not sent yet: ask the owner.
 - The guide's main is at f60a586; what is new since 3cbcb46 is "Select a pad" in Region, which came from here.
+
+## Common code of the apps: copied or linked? (evaluated 26 Dec 2026; not decided, and the guide session's to do)
+- On GitHub that day, `main` of each app against the guide at f60a586: Slicer, SpinDrum and SHELL are behind only in `RegionEditor.h` (one day old). GrainBox has 7 old files and StockSynth 5 (fewer in their work branches), Lauki 2.
+  Changed by hand: `PitchGrid.h` in Lauki and StockSynth (another namespace), `TimedMessageLock.h` in Lauki (one include), and `StandaloneApp.cpp` in all, as meant.
+- The common .h / .cpp changed in 23 commits since 5 Dec, 13 of them on 24 and 25 Dec: they are not stable yet.
+- Better than a submodule: CMake's `FetchContent` with a pinned commit, which all six apps already use for JUCE. Nothing changes in how they are cloned nor in CI.
+- Tried in a throwaway copy of SpinDrum: 23 files changed, its 13 copies gone. The standalone builds on Linux and its engine and plugin tests pass; Windows, macOS and the host tests not tried.
+- Advice: suitable, but later: when Circles is in JUCE, Lauki, GrainBox and StockSynth are up to date, and the common files have gone some weeks with few changes. Try it first in one app.
 
 ## Branches
 - `plate-volume`: the plate that keeps the volume, and all the work up to the freeze of `web/`; merged on 25 Dec 2026 (PR 26). Small corrections of the docs still go here.
@@ -55,11 +64,12 @@ Work branch: **`card-order`** (it contains `pad-look`). Not merged; the owner ha
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-Nothing by ear. The name of the app: the owner is thinking about it (Clinamen, Prise); do not rename until told.
+1. The name. 2. Try and confirm: the icons of the pads, the pulse of Sample, the cards closed, Vectors. 3. Anything else to tune in the web. 4. Then README, screenshots, the test `kq`, the merge, and the port.
+The name of the app: the owner is thinking about it (Clinamen, Prise); do not rename until told.
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
 - The questions by ear are closed (25 Dec 2026).
-- **`web/` is frozen as the reference at 995d614** (its last change): the port is compared with it. A change to it from now on is told to the owner first, and its commit written here.
+- **`web/` was frozen as the reference at 995d614 and is open again: write the new commit here when the owner closes it** (its last change): the port is compared with it. A change to it from now on is told to the owner first, and its commit written here.
 - A **new session** does the port, on a branch, and `web/` stays: guide §12 and `templates/` first, then DECISIONS ("Port notes").
   Order: skeleton from the templates; engine, compared by measurements with the web's (same state, same output within a tolerance);
   interface with the common parts; sessions and the four presets; background image; MIDI last. Small builds that can be tried soon.
