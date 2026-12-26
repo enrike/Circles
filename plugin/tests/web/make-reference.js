@@ -5,7 +5,7 @@
 // Run it again only when a scene is added or changed: the web's engine does not change, and the same scene gives the same bytes.
 // From `lib.js` of the branch `tests`. What it writes:
 //   <scene>.scene   text: what is told to the engine and at which block, one order per line; the C++ test reads the same file
-//   <scene>.ref     float32 little endian: of one block in every `keep`, the output (2 x 128) and the state of each pad (STATE)
+//   <scene>.ref     float32 little endian: of one block in every `keep`, the output (2 x 128) and the state of each pad (STATE; with `synth`, SYNTH_STATE too)
 //   sounds.ref (float32), grid.ref (float64)      pieces on their own, see below
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -18,6 +18,10 @@ const sounds = new Function(html.match(/function builtInSounds \(\) \{[\s\S]*?\n
 
 const BLOCK = 128;
 const STATE = ['active', 'dying', 'x', 'y', 'sx', 'sy', 'line', 'd', 'prox', 'pg', 'env', 'pos', 'dr', 'starts'];
+const SYNTH_STATE = {              // the scenes with other sources than Sample
+  src: (e, k) => e.pads[k].src, level: (e, k) => e.pads[k].level,
+  beat: (e, k) => e.pads[k].src >= 4 ? e.beat(k) : 0,                       // how far the next blow of Repeat is: only of Pluck and Klang
+};
 const BOOLS = ['active', 'reverse', 'loopXfade', 'muted', 'bounce', 'freeze', 'playing'];
 const DEFAULT_VOL = Math.pow(10, -1.4 / 20);
 
@@ -31,12 +35,12 @@ const save = (name, values, Type = Float32Array) => fs.writeFileSync(path.join(o
 // ---------------------------------------------------------------- the scenes
 // A scene is a list of orders, [block, what, ...]: pad <slot> <fields>, params <fields>, set <key> <value>, sample <id> <number of the sound>, unsample <id>.
 class Scene {
-  constructor (name, { sr = 48000, blocks, keep = 1, pads }) { Object.assign(this, { name, sr, blocks, keep, pads, orders: [] }); }
+  constructor (name, { sr = 48000, blocks, keep = 1, pads, synth = false }) { Object.assign(this, { name, sr, blocks, keep, pads, synth, orders: [] }); }
   at (block, what, ...rest) { this.orders.push([block, what, ...rest]); return this; }
   begin (sampleIds = [1, 2, 3, 4, 5, 6]) { for (const id of sampleIds) this.at(0, 'sample', id, id - 1); return this.at(0, 'set', 'playing', true); }
   text () {
     const n = v => typeof v === 'boolean' ? +v : v, fields = f => Object.entries(f).map(([k, v]) => k + ' ' + n(v)).join(' ');
-    return [`rate ${this.sr}`, `blocks ${this.blocks}`, `keep ${this.keep}`, `pads ${this.pads}`,
+    return [`rate ${this.sr}`, `blocks ${this.blocks}`, `keep ${this.keep}`, `pads ${this.pads}`, ...(this.synth ? ['synth 1'] : []),
             ...this.orders.map(([b, what, ...r]) => [b, what, ...r.map(v => typeof v === 'object' ? fields(v) : n(v))].join(' '))].join('\n') + '\n';
   }
   run () {
@@ -57,7 +61,10 @@ class Scene {
       for (const v of L) { peak = Math.max(peak, Math.abs(v)); sum += v * v; }
       if (b % this.keep) continue;
       kept.push(...L, ...R);
-      for (let k = 0; k < this.pads; k++) for (const s of STATE) kept.push(+p.e.pads[k][s]);
+      for (let k = 0; k < this.pads; k++) {
+        for (const s of STATE) kept.push(+p.e.pads[k][s]);
+        if (this.synth) for (const s in SYNTH_STATE) kept.push(SYNTH_STATE[s](p.e, k));
+      }
     }
     if (kept.some(v => !Number.isFinite(v))) throw new Error(this.name + ': not finite');
     const db = x => (20 * Math.log10(Math.max(1e-9, x))).toFixed(1);
@@ -163,6 +170,79 @@ for (const sr of [44100, 48000, 96000]) {
     else if (what === 9) s.at(b, 'set', r.yes(.5) ? 'bounce' : 'freeze', r.yes(.3));
     else if (what === 10 && r.yes(.3)) s.at(b, 'set', 'playing', false).at(b + 5 + r.i(40), 'set', 'playing', true);
     else if (what === 11) s.at(b, 'set', 'aspect', r.u(1, 2.2));
+  }
+}
+
+// ---------------------------------------------------------------- the other sources
+const LINES = 1, SPECTRAL = 2, BREATH = 3, PLUCK = 4, KLANG = 5;
+const SOUND = { note: 57, tone: .15, glide: .35, bands: 0, shimmer: .2, ringTime: .55, bright: .55, rate: 2, partials: 8, harmonic: 0, decay: .5, attack: 0, blows: 0, sync: 0, detune: 0 };
+const synth = (src, x, y, f = {}) => pad(x, y, { sample: 0, src, ...SOUND, ...f });
+
+// Lines: from pure to reedy, every glide, the lowest and the highest notes, Detune, Mute, Stop.
+{
+  const r = random(31), s = scene('lines', { blocks: 2400, keep: 16, pads: 8, synth: true }).begin([]).at(0, 'params', { reach: 500, speed: 2 });
+  for (let k = 0; k < 8; k++)
+    s.at(0, 'pad', k, synth(LINES, .1 + .11 * k, r.u(), { note: 24 + Math.round(60 * k / 7), tone: k / 7, glide: ((k * 3) % 8) / 7, ha: r.u(-2, 2), hm: r.u(20, 80), detune: k % 3 === 2 ? 100 : 0 }));
+  s.at(400, 'params', { grid: 2, scale: 6 }).at(800, 'pad', 3, { note: 72, tone: 1 }).at(900, 'pad', 4, { muted: true }).at(1100, 'pad', 4, { muted: false }).at(1200, 'params', { grid: 1, centsStep: 50, pitchMin: -36, pitchMax: 36 })
+   .at(1500, 'pad', 5, { detune: 40 }).at(1600, 'pad', 5, { glide: 1 }).at(1700, 'set', 'playing', false).at(1760, 'set', 'playing', true).at(2000, 'params', { grid: 3, pitchMin: -30 });
+}
+
+// Spectral and Breath: the three kinds of bands, every scale, Shimmer, the ends of the range, Detune.
+for (const src of [SPECTRAL, BREATH]) {
+  const r = random(40 + src), s = scene(src === SPECTRAL ? 'spectral' : 'breath', { blocks: 2400, keep: 16, pads: 9, synth: true }).begin([]).at(0, 'params', { reach: 500, speed: 2 });
+  for (let k = 0; k < 9; k++)
+    s.at(0, 'pad', k, synth(src, .1 + .1 * k, r.u(), { note: r.i(61) + 24, bands: k % 3, shimmer: [0, .2, 1][Math.floor(k / 3)], ha: r.u(-2, 2), hm: r.u(20, 80), detune: k > 6 ? 100 : 0 }));
+  for (let i = 1; i < 16; i++) s.at(i * 100, 'params', { scale: i });
+  s.at(500, 'params', { pitchMin: -36, pitchMax: 36 }).at(700, 'pad', 0, { bands: 2 }).at(750, 'pad', 1, { note: 84, shimmer: .7 }).at(900, 'pad', 4, { muted: true }).at(1050, 'pad', 4, { muted: false })
+   .at(1300, 'params', { grid: 2, pitchMin: -7, pitchMax: 5 }).at(1700, 'set', 'playing', false).at(1760, 'set', 'playing', true).at(2000, 'params', { grid: 3, pitchMin: -24 });
+}
+
+// Pluck and Klang: once per meeting or Repeat, Sync, more blows than strings, circles that meet, part and stay, Detune, Mute, Stop while they ring.
+for (const src of [PLUCK, KLANG]) {
+  const r = random(50 + src), many = src === PLUCK ? 'rate' : 'blows';
+  const s = scene(src === PLUCK ? 'pluck' : 'klang', { blocks: 3000, keep: 20, pads: 12, synth: true }).begin([]).at(0, 'params', { reach: 240, speed: 2 });
+  const own = k => src === PLUCK ? { ringTime: (k % 5) / 4, bright: (k % 4) / 3 } : { partials: 2 + k % 11, harmonic: (k % 5) / 4, decay: (k % 4) / 3, attack: k % 3 ? 0 : (k % 6) / 5 };
+  for (let k = 0; k < 12; k++)
+    s.at(0, 'pad', k, synth(src, r.u(), r.u(), { note: r.i(61) + 24, [many]: [0, 2, 12, 5.3][k % 4], sync: k % 5 === 1 ? 1 : 0, detune: k % 4 === 3 ? 100 : 0, ha: r.u(-3, 3), hm: k % 6 === 5 ? 0 : r.u(10, 80), ...own(k) }));
+  s.at(600, 'params', { grid: 2, scale: 1, reach: 600 }).at(700, 'pad', 1, { [many]: 7 }).at(800, 'pad', 2, { muted: true }).at(900, 'pad', 2, { muted: false }).at(1000, 'pad', 5, { sync: 1, [many]: 3 }).at(1300, 'pad', 5, { sync: 0 })
+   .at(1400, 'pad', 4, { [many]: 6 }).at(1450, 'pad', 4, { [many]: 0 }).at(1600, 'params', { pitchMin: -36, pitchMax: 36, reach: 300 }).at(2000, 'set', 'playing', false).at(2060, 'set', 'playing', true)
+   .at(2200, 'set', 'freeze', true).at(2500, 'set', 'freeze', false).at(2600, 'pad', 6, { active: false }).at(2602, 'pad', 6, synth(src, .5, .5, { [many]: 12 }));
+  if (src === KLANG) s.at(1700, 'pad', 3, { partials: 12, harmonic: 1 }).at(1750, 'pad', 7, { partials: 2 });
+}
+
+// From one source to another while it sounds: after the fade, twice before it, with other fields, while muted, removed or stopped.
+{
+  const s = scene('changes', { blocks: 800, keep: 3, pads: 6, synth: true }).begin().at(0, 'params', { reach: 600 });
+  for (let k = 0; k < 6; k++) s.at(0, 'pad', k, synth(k, .4 + .03 * k, .3 + .06 * k, { sample: k ? 0 : 1, rate: 6, blows: 6, ha: k, hm: 15 }));
+  for (let i = 1; i < 12; i++) for (let k = 0; k < 6; k++) s.at(i * 45 + 3 * k, 'pad', k, { src: (k + i * (k % 2 ? 1 : 5)) % 6, ...(i % 3 ? {} : { note: 50 + i + k, sample: 1 + k }) });
+  s.at(100, 'pad', 1, { src: PLUCK, tone: .9 }).at(101, 'pad', 1, { src: LINES, note: 62 }).at(200, 'pad', 2, { muted: true }).at(300, 'pad', 2, { muted: false })
+   .at(560, 'pad', 3, { active: false }).at(561, 'pad', 3, synth(KLANG, .5, .5, { blows: 4 })).at(600, 'set', 'playing', false).at(610, 'pad', 4, { src: BREATH }).at(640, 'set', 'playing', true)
+   .at(700, 'pad', 5, { src: SPECTRAL }).at(701, 'pad', 5, { active: false });
+}
+
+// The six sources at random, everything changing, at three sample rates.
+for (const sr of [44100, 48000, 96000]) {
+  const r = random(sr + 1), s = scene('sources-' + sr, { sr, blocks: 6000, keep: 60, pads: 32, synth: true }).begin(), on = new Set();
+  const ranges = { note: [24, 84], tone: [0, 1], glide: [0, 1], shimmer: [0, 1], ringTime: [0, 1], bright: [0, 1], rate: [0, 12], harmonic: [0, 1], decay: [0, 1], attack: [0, 1], blows: [0, 12], detune: [0, 100] };
+  const whole = { note: 1 }, value = k => whole[k] ? Math.round(r.u(...ranges[k])) : r.u(...ranges[k]);
+  const spot = () => ({ ha: r.u(-Math.PI, Math.PI), hm: r.yes(.3) ? 0 : r.u(0, 80) });
+  const own = () => { const f = { bands: r.i(3), partials: 2 + r.i(11), sync: r.i(2) }; for (const k in ranges) f[k] = value(k); if (r.yes(.4)) f.rate = f.blows = 0; if (r.yes(.6)) f.detune = 0; return f; };
+  const add = (b, k) => { on.add(k); s.at(b, 'pad', k, synth(r.i(6), r.u(), r.u(), { sample: 1 + r.i(6), ...spot(), ...own(), vol: r.u(.2, .9) })); };
+  for (let k = 0; k < 10; k++) add(0, k);
+  s.at(0, 'params', { reach: 250, speed: 1.5 });
+  for (let b = 5; b < 6000; b += 1 + r.i(25)) {
+    const k = r.i(32), what = r.i(12);
+    if (!on.has(k)) { if (on.size < 26 || what === 0) add(b, k); }
+    else if (what === 0) { on.delete(k); s.at(b, 'pad', k, { active: false }); }
+    else if (what === 1) s.at(b, 'pad', k, { src: r.i(6) });
+    else if (what === 2) s.at(b, 'pad', k, { src: r.i(6), ...own() });
+    else if (what < 6) { const keys = Object.keys(ranges), key = keys[r.i(keys.length)]; s.at(b, 'pad', k, { [key]: value(key) }); }
+    else if (what === 6) s.at(b, 'pad', k, { muted: r.yes(.3), bands: r.i(3), sync: r.i(2) });
+    else if (what === 7) s.at(b, 'pad', k, { held: 1, tx: r.u(), ty: r.u() }).at(b + 1 + r.i(30), 'pad', k, { held: 2 });
+    else if (what === 8) s.at(b, 'params', { grid: r.i(4), scale: r.i(16), centsStep: r.yes(.5) ? 10 : 50 });
+    else if (what === 9) s.at(b, 'params', r.yes(.5) ? { reach: r.u(60, 600), speed: r.u(0, 4) } : { pitchMin: -r.i(37), pitchMax: r.i(37) });
+    else if (what === 10) { if (r.yes(.3)) s.at(b, 'set', 'playing', false).at(b + 5 + r.i(40), 'set', 'playing', true); else s.at(b, 'set', r.yes(.5) ? 'bounce' : 'freeze', r.yes(.3)); }
+    else s.at(b, 'pad', k, { ...spot(), partials: 2 + r.i(11) });
   }
 }
 

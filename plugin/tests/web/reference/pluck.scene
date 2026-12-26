@@ -1,0 +1,34 @@
+rate 48000
+blocks 3000
+keep 20
+pads 12
+synth 1
+0 set playing 1
+0 params reach 240 speed 2
+0 pad 0 active 1 held 0 hx 0.2569957971572876 hy 0.17657017707824707 ha 1.000503659248352 hm 36.127867698669434 x 0.2569957971572876 y 0.17657017707824707 sx 1 sy 1 sample 0 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0 src 4 note 72 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 0 bright 0 rate 0 partials 8 harmonic 0 decay 0.5 attack 0 blows 0 sync 0
+0 pad 1 active 1 held 0 hx 0.9981942772865295 hy 0.6197256445884705 ha 2.870371699333191 hm 57.88113176822662 x 0.9981942772865295 y 0.6197256445884705 sx 1 sy 1 sample 0 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0 src 4 note 30 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 0.25 bright 0.3333333333333333 rate 2 partials 8 harmonic 0 decay 0.5 attack 0 blows 0 sync 1
+0 pad 2 active 1 held 0 hx 0.2979104518890381 hy 0.7174227237701416 ha -1.3003942966461182 hm 33.547292947769165 x 0.2979104518890381 y 0.7174227237701416 sx 1 sy 1 sample 0 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0 src 4 note 46 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 0.5 bright 0.6666666666666666 rate 12 partials 8 harmonic 0 decay 0.5 attack 0 blows 0 sync 0
+0 pad 3 active 1 held 0 hx 0.6838928461074829 hy 0.9780603051185608 ha 0.045395851135253906 hm 47.15863585472107 x 0.6838928461074829 y 0.9780603051185608 sx 1 sy 1 sample 0 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 100 src 4 note 32 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 0.75 bright 1 rate 5.3 partials 8 harmonic 0 decay 0.5 attack 0 blows 0 sync 0
+0 pad 4 active 1 held 0 hx 0.8435521721839905 hy 0.9344625473022461 ha -2.283121347427368 hm 34.63259816169739 x 0.8435521721839905 y 0.9344625473022461 sx 1 sy 1 sample 0 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0 src 4 note 60 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 1 bright 0 rate 0 partials 8 harmonic 0 decay 0.5 attack 0 blows 0 sync 0
+0 pad 5 active 1 held 0 hx 0.12323397397994995 hy 0.3472177982330322 ha -1.8890483379364014 hm 0 x 0.12323397397994995 y 0.3472177982330322 sx 1 sy 1 sample 0 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0 src 4 note 26 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 0 bright 0.3333333333333333 rate 2 partials 8 harmonic 0 decay 0.5 attack 0 blows 0 sync 0
+0 pad 6 active 1 held 0 hx 0.46845126152038574 hy 0.07370036840438843 ha -0.661744236946106 hm 18.542906641960144 x 0.46845126152038574 y 0.07370036840438843 sx 1 sy 1 sample 0 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0 src 4 note 48 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 0.25 bright 0.6666666666666666 rate 12 partials 8 harmonic 0 decay 0.5 attack 0 blows 0 sync 1
+0 pad 7 active 1 held 0 hx 0.4494057893753052 hy 0.45374661684036255 ha 0.3624844551086426 hm 44.490880370140076 x 0.4494057893753052 y 0.45374661684036255 sx 1 sy 1 sample 0 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 100 src 4 note 76 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 0.5 bright 1 rate 5.3 partials 8 harmonic 0 decay 0.5 attack 0 blows 0 sync 0
+0 pad 8 active 1 held 0 hx 0.4768258333206177 hy 0.7803041934967041 ha 1.8776493072509766 hm 70.92934012413025 x 0.4768258333206177 y 0.7803041934967041 sx 1 sy 1 sample 0 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0 src 4 note 31 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 0.75 bright 0 rate 0 partials 8 harmonic 0 decay 0.5 attack 0 blows 0 sync 0
+0 pad 9 active 1 held 0 hx 0.6945632100105286 hy 0.116305410861969 ha -0.017494797706604004 hm 36.533000469207764 x 0.6945632100105286 y 0.116305410861969 sx 1 sy 1 sample 0 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0 src 4 note 56 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 1 bright 0.3333333333333333 rate 2 partials 8 harmonic 0 decay 0.5 attack 0 blows 0 sync 0
+0 pad 10 active 1 held 0 hx 0.6384591460227966 hy 0.5236120223999023 ha 0.7461512088775635 hm 56.033342480659485 x 0.6384591460227966 y 0.5236120223999023 sx 1 sy 1 sample 0 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0 src 4 note 59 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 0 bright 0.6666666666666666 rate 12 partials 8 harmonic 0 decay 0.5 attack 0 blows 0 sync 0
+0 pad 11 active 1 held 0 hx 0.8468761444091797 hy 0.8166121244430542 ha 2.802741050720215 hm 0 x 0.8468761444091797 y 0.8166121244430542 sx 1 sy 1 sample 0 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 100 src 4 note 56 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 0.25 bright 1 rate 5.3 partials 8 harmonic 0 decay 0.5 attack 0 blows 0 sync 1
+600 params grid 2 scale 1 reach 600
+700 pad 1 rate 7
+800 pad 2 muted 1
+900 pad 2 muted 0
+1000 pad 5 sync 1 rate 3
+1300 pad 5 sync 0
+1400 pad 4 rate 6
+1450 pad 4 rate 0
+1600 params pitchMin -36 pitchMax 36 reach 300
+2000 set playing 0
+2060 set playing 1
+2200 set freeze 1
+2500 set freeze 0
+2600 pad 6 active 0
+2602 pad 6 active 1 held 0 hx 0.5 hy 0.5 ha 0 hm 0 x 0.5 y 0.5 sx 1 sy 1 sample 0 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0 src 4 note 57 tone 0.15 glide 0.35 bands 0 shimmer 0.2 ringTime 0.55 bright 0.55 rate 12 partials 8 harmonic 0 decay 0.5 attack 0 blows 0 sync 0
