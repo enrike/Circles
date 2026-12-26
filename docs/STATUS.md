@@ -3,18 +3,18 @@
 Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `docs/DECISIONS.md` (the why of everything), then this.
 The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it to others: keep them up to date. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
 
-Guide: dbcd651 (the guide commit this app is up to date with).
+Guide: 93ff5d6 (the guide commit this app is up to date with).
 
-## In progress (25 Dec 2026; go on from here)
+## In progress (26 Dec 2026; go on from here)
 `web/` is open again: the owner is still tuning it, so the port waits. When the owner closes it, write the new commit in "Next: the port" and give them `docs/port-prompt.md`, the prompt for that session.
-Work branch: **`card-order`** (it contains `pad-look`). Not merged; the owner has not said to.
+**`card-order`** (it contains `pad-look`) was merged into `main` on 26 Dec 2026, when the owner said so. What it brought:
 - **`pad-look`: a designer's icons in the pads.** Approved by the owner (26 Dec 2026); README, screenshots and the test `kq` are up to date with them. Selection stays the blue frame (decided). Pad outline is an option in SETTINGS, Off (decided). The pulse of Sample was made stronger: approved by the owner (26 Dec 2026).
 - **`card-order`: the cards of the panel can be moved**, by a small bar at the top, **and every card folds**; closed, they still tell what matters. Both confirmed by the owner (26 Dec 2026).
 - Scramble has a fourth button, **Vectors** (asked by the owner; approved on 26 Dec 2026), in the same branch. Phones looked at: see DECISIONS.
 - **The name is Clinamen** (owner, 26 Dec 2026), in the same branch; who else uses it, in DECISIONS. The repository is still `enrike/Circles`: renaming it is up to the owner.
 - The owner tried moving the cards and asked for the bar, the folding and the double-click. **Proposed to the guide session** (26 Dec 2026, owner's yes): cards that move and all fold. Answer: noted in the guide as an idea, its rule does not change for now; suggested there: Circles first, in its JUCE port, then the shared part goes to `templates/`.
 - Also sent to it, as an idea to think about (owner's yes): the common C++ linked, not copied. The owner then asked to evaluate it: see "Common code" below. The guide session noted the idea too: not before Circles is in JUCE and the other apps are up to date.
-- In line with the guide at dbcd651 (26 Dec 2026): **Esc never stops the sound** (its row 21) and **Panel and Full Screen as icons** (row 22) and **copy sound / copy all, stop / play in the menu** (row 24), in the same branch; not yet tried by the owner. Tell the guide session when it is pushed and when it is merged.
+- In line with the guide at 93ff5d6 (26 Dec 2026): **Esc never stops the sound** (its row 21) and **Panel and Full Screen as icons** (row 22) and **copy sound / copy all, stop / play in the menu** (row 24), in the same branch; not yet tried by the owner. Tell the guide session when it is pushed and when it is merged.
 
 ## Common code of the apps: copied or linked? (evaluated 26 Dec 2026; not decided, and the guide session's to do)
 - On GitHub that day, `main` of each app against the guide at f60a586: Slicer, SpinDrum and SHELL are behind only in `RegionEditor.h` (one day old). GrainBox has 7 old files and StockSynth 5 (fewer in their work branches), Lauki 2.
@@ -25,6 +25,7 @@ Work branch: **`card-order`** (it contains `pad-look`). Not merged; the owner ha
 - Advice: suitable, but later: when Circles is in JUCE, Lauki, GrainBox and StockSynth are up to date, and the common files have gone some weeks with few changes. Try it first in one app.
 
 ## Branches
+- `card-order` and `pad-look`: merged on 26 Dec 2026; `pad-look` can be deleted. The next changes of `web/` start from `main`, on a new branch.
 - `plate-volume`: the plate that keeps the volume, and all the work up to the freeze of `web/`; merged on 25 Dec 2026 (PR 26). Small corrections of the docs still go here.
 - `tests`: the test scripts (`tests/`, see its README), not in `main`.
 - `session-presets`: the four presets, merged on 24 Dec 2026; it can be deleted.
@@ -38,7 +39,7 @@ Work branch: **`card-order`** (it contains `pad-look`). Not merged; the owner ha
 - Circle: pan (x), pitch (y), volume (how close another circle is). Square: where the sound goes into the plate; it comes out at the circle. Handle: the circle's direction and speed.
   A circle can also be dragged by its centre while it travels (C + drag when a square covers it).
 - Sources per pad: Sample, Lines, Spectral, Breath, Pluck, Klang (from FishTank; heard and approved by the owner, 24 Dec 2026). Panel: PAD (Vol., Mute, Lock, Solo), SOUND SOURCE with the controls of each source,
-  PAD CONTROL, MOTION, PLATE, SAMPLING, SESSIONS, SETTINGS (these three fold; in `card-order`, all).
+  PAD CONTROL, MOTION, PLATE, SAMPLING, SESSIONS, SETTINGS; all fold, and can be moved.
 - Four presets in the Session menu (Calm, Rhythm, Melody, Extreme), also in `presets/`. Heard and approved by the owner (24 Dec 2026).
 - The plate: the sound goes in at the square and comes out at the circle. The owner notices the squares, and with Solo understands what each place does.
 - The levels of the six sources against each other: right, by ear (owner, 25 Dec 2026).
@@ -62,7 +63,7 @@ Work branch: **`card-order`** (it contains `pad-look`). Not merged; the owner ha
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-Everything in the branch is approved (26 Dec 2026). 1. Anything else to tune in the web. 2. Then the merge (new screenshots if something seen changes), and the port. 3. Before the first public version: a trademark check of the name.
+Everything in the branch is approved (26 Dec 2026). 1. Anything else to tune in the web. 2. Then close `web/` and start the port (new screenshots if something seen changes). 3. Before the first public version: a trademark check of the name.
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
 - The questions by ear are closed (25 Dec 2026).
