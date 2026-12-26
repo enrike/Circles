@@ -16,14 +16,20 @@ static void check (bool ok, const String& what)
     if (! ok) ++failures;
 }
 
-// The plugin's state with only the master volume (same format as its getStateInformation)
-static MemoryBlock makeState (double masterDb)
+// The plugin's state with only the master volume, and a session if there is one (same format as its getStateInformation)
+static MemoryBlock makeState (double masterDb, const String& session = {})
 {
     ValueTree root ("CLINAMENSTATE"), params ("PARAMS"), p ("PARAM");
     p.setProperty ("id", "masterVolume", nullptr);
     p.setProperty ("value", masterDb, nullptr);
     params.appendChild (p, nullptr);
     root.appendChild (params, nullptr);
+    if (session.isNotEmpty())
+    {
+        ValueTree model ("MODEL");
+        model.setProperty ("session", session, nullptr);
+        root.appendChild (model, nullptr);
+    }
     MemoryBlock mb;
     AudioProcessor::copyXmlToBinary (*root.createXml(), mb);
     return mb;
@@ -31,7 +37,7 @@ static MemoryBlock makeState (double masterDb)
 
 // The host wraps the plugin blob (copyXmlToBinary: "VC2!"...) in JUCE base64 ("size.data"),
 // inside XML (VST3) or Turtle (LV2). Replaces that blob with another one, keeping whatever follows it.
-static String replaceBlobInText (const String& juceText, const MemoryBlock& newBlob)
+static String replaceBlobInText (const String& juceText, const MemoryBlock& newBlob, MemoryBlock* found = nullptr)
 {
     // std::string: juce::String is UTF-8, so operator[] and length() walk from the start (O(n²) on big states)
     const std::string text = juceText.toStdString();
@@ -45,6 +51,7 @@ static String replaceBlobInText (const String& juceText, const MemoryBlock& newB
     if (! old.fromBase64Encoding (String (text.substr (a, end - a)))) return {};
     const auto* d = static_cast<const uint8*> (old.getData());
     const size_t oldLen = 8 + (size_t) ByteOrder::littleEndianInt (d + 4);
+    if (found != nullptr) *found = old;
     MemoryBlock repl (newBlob);
     if (old.getSize() > oldLen) repl.append (d + oldLen, old.getSize() - oldLen);   // the wrapper's private data
     return String (text.substr (0, a)) + repl.toBase64Encoding() + String (text.substr (end));
@@ -70,6 +77,21 @@ static MemoryBlock injectState (const MemoryBlock& hosted, const MemoryBlock& ne
     if (r.isEmpty()) return {};
     MemoryBlock out (r.toRawUTF8(), r.getNumBytesAsUTF8());
     return out;
+}
+
+/** The session inside what the host keeps of the plugin. */
+static var sessionIn (const MemoryBlock& hosted)
+{
+    MemoryBlock blob;
+    if (auto xml = AudioProcessor::getXmlFromBinary (hosted.getData(), (int) hosted.getSize()))
+    {
+        for (auto* e : xml->getChildIterator())
+            if (blob.isEmpty()) replaceBlobInText (e->getAllSubText(), {}, &blob);
+    }
+    else replaceBlobInText (hosted.toString(), {}, &blob);
+    if (auto xml = AudioProcessor::getXmlFromBinary (blob.getData(), (int) blob.getSize()))
+        return JSON::parse (ValueTree::fromXml (*xml).getChildWithName ("MODEL")["session"].toString());
+    return {};
 }
 
 struct Runner : private Timer
@@ -103,11 +125,15 @@ struct Runner : private Timer
         return (float) std::sqrt (sum / std::max (1, n));
     }
 
-    bool inject (double masterDb)
+    PluginDescription description;
+    MemoryBlock saved;                              // a project that is closed and opened again
+    var savedSession;
+
+    bool inject (double masterDb, const String& session = {})
     {
         MemoryBlock hosted;
         inst->getStateInformation (hosted);
-        const auto st = injectState (hosted, makeState (masterDb));
+        const auto st = injectState (hosted, makeState (masterDb, session));
         if (st.getSize() == 0) return false;
         inst->setStateInformation (st.getData(), (int) st.getSize());
         return true;
@@ -135,6 +161,7 @@ struct Runner : private Timer
         check (types.size() == 1, "the binary contains one plugin");
         if (types.isEmpty()) { next(); return; }
         const auto& d = *types[0];
+        description = d;
         // JUCE's LV2 host only infers the plugin class when the LV2 core spec is installed (not on
         // Windows/macOS runners), so for LV2 the bundle's own declaration also counts.
         const bool instrument = d.isInstrument
@@ -194,20 +221,51 @@ struct Runner : private Timer
                 const float r = run (20, 512);
                 if (r < 0.02f && ++waited < 100) return;
                 check (r > 0.02f, "a state at 0 dB -> it sounds (rms " + String (r, 3) + ")");
-                MemoryBlock saved;
-                inst->getStateInformation (saved);
-                inst->setStateInformation (saved.getData(), (int) saved.getSize());
+                MemoryBlock own;
+                inst->getStateInformation (own);
+                inst->setStateInformation (own.getData(), (int) own.getSize());
                 waited = 0;
                 ++step; return;
             }
             case 3:
             {
-                if (++waited < 10) { run (1, 512); return; }   // the restored state settles
+                if (++waited < 25) { run (4, 512); return; }   // its pads come again, and their circles grow
                 waited = 0;
                 check (run (20, 512) > 0.02f, "its own state back: it goes on sounding");
+                inject (0.0, R"({ "app": "Clinamen", "schema": 2, "samples": [{ "name": "gone.wav", "path": "/nowhere/gone.wav" }], "pads": [
+                    { "source": "klang", "partials": 5, "hx": 0.25, "hy": 0.5, "ha": 1, "hm": 40, "x": 0.3, "y": 0.6 },
+                    { "source": "sample", "sample": "gone.wav", "trim": [0.25, 0.5], "hx": 0.75, "hy": 0.5, "hm": 0, "x": 0.4, "y": 0.7 },
+                    { "source": "lines", "volDb": -9, "hx": 0.5, "hy": 0.5, "hm": 0, "x": 0.45, "y": 0.5 } ] })");
                 ++step; return;
             }
             case 4:
+            {
+                if (++waited < 20) { run (4, 512); return; }   // the first circle travels
+                waited = 0;
+                inst->getStateInformation (saved);
+                savedSession = sessionIn (saved);
+                const var pads = savedSession["pads"];
+                check (pads.size() == 3 && pads[0]["source"].toString() == "klang" && pads[1]["sample"].toString() == "gone.wav" && std::abs ((double) pads[2]["volDb"] + 9) < 1e-6, "a session in the state: its pads, also the one whose sample is missing");
+                check (std::abs ((double) pads[0]["y"] - 0.6) > 0.005 && std::abs ((double) pads[2]["y"] - 0.5) < 1e-4, "and where the circles are now");
+                String err;                                    // the project is closed and opened again
+                inst.reset();
+                inst = formats.createPluginInstance (description, 48000, 512, err);
+                if (inst == nullptr) { check (false, "opened again " + err); stopTimer(); next(); return; }
+                inst->setStateInformation (saved.getData(), (int) saved.getSize());
+                inst->prepareToPlay (48000, 512);
+                ++step; return;
+            }
+            case 5:
+            {
+                if (++waited < 10) return;                     // without audio: nothing moves
+                waited = 0;
+                MemoryBlock again;
+                inst->getStateInformation (again);
+                const var session = sessionIn (again);
+                check (session["pads"].size() == 3 && JSON::toString (session, true) == JSON::toString (savedSession, true), "the project closed and opened again: the same session, letter by letter");
+                ++step; return;
+            }
+            case 6:
             {
                 // Editor in a real window
                 auto* ed = inst->createEditorAndMakeActive();
@@ -221,7 +279,7 @@ struct Runner : private Timer
                 }
                 ++step; return;
             }
-            case 5:
+            case 7:
             {
                 if (++waited < 25) { run (1, 512); return; }  // ~0.5 s with the editor open and audio
                 waited = 0;

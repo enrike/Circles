@@ -112,7 +112,17 @@ void ClinamenProcessor::writeState (MemoryBlock& destData)
     }
     root.appendChild (apvts.copyState(), nullptr);
     root.appendChild (model.toValueTree(), nullptr);
-    if (auto xml = root.createXml()) copyXmlToBinary (*xml, destData);
+    auto xml = root.createXml();
+    if (xml == nullptr) return;
+    copyXmlToBinary (*xml, destData);
+    // the list of sessions goes in as text that is already made: with images in it, to write it every second would stop the field each time
+    const std::string end = "</CLINAMENSTATE>", list = model.getListXml().toStdString() + end;
+    const auto text = static_cast<const char*> (destData.getData());
+    const size_t at = std::string_view (text + 8, destData.getSize() - 8).rfind (end);
+    if (at == std::string_view::npos) return;
+    destData.setSize (8 + at);
+    destData.append (list.c_str(), list.size() + 1);
+    static_cast<uint32*> (destData.getData())[1] = ByteOrder::swapIfBigEndian ((uint32) destData.getSize() - 9);       // as copyXmlToBinary
 }
 
 void ClinamenProcessor::readState (const void* data, int sizeInBytes)
@@ -130,7 +140,7 @@ void ClinamenProcessor::readState (const void* data, int sizeInBytes)
         if (aspect > 0.1 && aspect < 10) model.aspect = aspect;
     }
     auto m = root.getChildWithName ("MODEL");
-    if (m.isValid()) model.fromValueTree (m);
+    if (m.isValid()) model.fromValueTree (m, root.getChildWithName ("LIST"));
 }
 
 void ClinamenProcessor::refreshStateCache()

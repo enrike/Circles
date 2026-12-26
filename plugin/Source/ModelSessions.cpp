@@ -408,12 +408,31 @@ ValueTree Model::toValueTree() const
     if (! cardOrder.isEmpty()) cards.setProperty ("order", cardOrder.joinIntoString (","), nullptr);
     for (auto& [name, open] : cardOpen) cards.setProperty (name, open, nullptr);
     v.appendChild (cards, nullptr);
-    v.setProperty ("session", JSON::toString (toSessionJson(), true), nullptr);
-    store.toState (v);
+    auto session = toSessionJson();
+    session.getDynamicObject()->removeProperty ("image");
+    v.setProperty ("session", JSON::toString (session, true), nullptr);
     return v;
 }
 
-void Model::fromValueTree (const ValueTree& v)
+const String& Model::getListXml() const
+{
+    std::vector<std::pair<String, var>> now { { store.selected, image } };
+    {
+        const ScopedLock sl (store.lock);
+        for (auto& [key, e] : store.sessions) now.push_back ({ key + "\n" + e.file.getFullPathName(), e.data });
+    }
+    if (! std::equal (now.begin(), now.end(), listSeen.begin(), listSeen.end(), [] (auto& a, auto& b) { return a.first == b.first && a.second.getObject() == b.second.getObject(); }))
+    {
+        ValueTree v ("LIST");
+        store.toState (v);
+        if (image.isObject()) v.setProperty ("image", JSON::toString (image, true), nullptr);
+        listXml = v.toXmlString (XmlElement::TextFormat().singleLine().withoutHeader());
+        listSeen = std::move (now);
+    }
+    return listXml;
+}
+
+void Model::fromValueTree (const ValueTree& v, const ValueTree& list)
 {
     panelShown = v.getProperty ("panel", panelShown);
     guides = v.getProperty ("guides", guides);
@@ -427,14 +446,19 @@ void Model::fromValueTree (const ValueTree& v)
         for (int i = 0; i < cards.getNumProperties(); ++i)
             if (const auto name = cards.getPropertyName (i).toString(); name != "order") cardOpen[name] = (bool) cards.getProperty (name);
     }
-    store.fromState (v);
+    store.fromState (list);
     const var session = JSON::parse (v.getProperty ("session").toString());
     if (session["pads"].isArray())
     {
+        if (list.hasProperty ("image")) session.getDynamicObject()->setProperty ("image", JSON::parse (list["image"].toString()));
         const ScopedValueSetter<bool> svs (restoring, true);
         applySessionJson (session, {});
     }
-    else notifySettings();
+    else                                                       // from before the sessions
+    {
+        if (v.hasProperty ("background")) background = Colour::fromString (v["background"].toString()).withAlpha (1.0f);
+        notifySettings();
+    }
     notifySessions();
 }
 

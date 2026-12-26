@@ -281,12 +281,15 @@ public:
     /** For the name of a new file: the sound of the pad that is shown. */
     juce::String sessionSound() const;
     void notifySessions() { listeners.call ([] (Listener& l) { l.sessionsChanged(); }); }
-    /** The background image that a session brought, as it came: { name, path or data, amount, fit }. Kept to be saved again; not drawn yet (stage 5). */
+    /** The background image that a session brought, as it came: { name, path or data, amount, fit }. Kept to be saved again; not drawn yet (stage 5).
+        Never changed in place: another object is another image (getListXml). */
     juce::var image;
 
-    /** Everything but the parameters: the session, the list of sessions and what the app remembers of its interface. */
+    /** For the plugin's state: the session, but its image, and what the app remembers of its interface. */
     juce::ValueTree toValueTree() const;
-    void fromValueTree (const juce::ValueTree&);
+    /** And the list of sessions with the image, that may be big: its XML is made only when one of them is another. */
+    const juce::String& getListXml() const;
+    void fromValueTree (const juce::ValueTree& model, const juce::ValueTree& list);
 
 private:
     struct Loaded { juce::String name, path; SampleData data; std::vector<float> peaks; };
@@ -337,6 +340,8 @@ private:
     struct Circle { double x, y, sx, sy; };
     Circle circleNow (const PadItem&) const;                  // also with nobody reading the engine
     struct Outcome { int loading = 0; juce::StringArray missing; bool noPads = false; } outcome;    // of the last session applied
+    mutable juce::String listXml;
+    mutable std::vector<std::pair<juce::String, juce::var>> listSeen;           // what listXml has; it keeps the objects, so that no other one can be in their place
     bool restoring = false;                                   // the plugin's state: the parameters come from the host's part of it
     std::vector<SampleRef> awaited;                           // samples of the session that are not in the library: loading, or missing
     std::optional<SampleRef> awaitedActive;                   // the one for new pads, when it is among them

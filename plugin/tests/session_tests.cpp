@@ -225,12 +225,16 @@ void states (const Check& check)
     m.aspect = 1.7;
     app.proc.editorSize = { 1111, 777 };
     app.run (500);
+    App other;
+    auto picture = std::make_unique<DynamicObject>();
+    picture->setProperty ("name", String::fromUTF8 ("a <picture> & \"more\" \xc3\xb1.png"));
+    picture->setProperty ("data", "data:image/png;base64,AAAA");
+    m.image = var (picture.release());
     const var was = m.toSessionJson();
     const auto state = app.state();
-    App other;
     other.setState (state);
     const auto d = difference (was, other.model.toSessionJson(), {});
-    check (d.isEmpty(), "the state brings the pads, the samples, the settings and the places of the circles " + d);
+    check (d.isEmpty(), "the state brings the pads, the samples, the settings, the image and the places of the circles " + d);
     check (other.model.library.size() == 5 && other.model.guides == m.guides && std::abs (other.model.aspect.load() - 1.7) < 1e-9 && other.proc.editorSize == Point<int> (1111, 777),
            "a sample that was deleted does not come back; the guides, the shape of the field and the window do");
     other.run (1);
@@ -267,8 +271,24 @@ void states (const Check& check)
     AudioProcessor::copyXmlToBinary (*root.createXml(), old);
     App fourth;
     fourth.setState (old);
-    check (fourth.model.pads.size() == 8 && fourth.model.library.size() == 6 && fourth.model.guides && std::abs (fourth.model.param ("speed") - 3) < 1e-4f && fourth.model.store.displayNames().size() == 4,
+    check (fourth.model.pads.size() == 8 && fourth.model.library.size() == 6 && fourth.model.guides && fourth.model.background == Colour (0xff203040) && std::abs (fourth.model.param ("speed") - 3) < 1e-4f && fourth.model.store.displayNames().size() == 4,
            "a state without a session: its settings, and the pads of the start");
+}
+
+/** The state is written once a second in the message thread, for the hosts that ask from another one: how long it takes when the list is the same, only told. */
+void stateTime()
+{
+    App app;
+    auto& m = app.model;
+    const auto ms = [&] { app.state(); const double t = Time::getMillisecondCounterHiRes(); for (int i = 0; i < 5; ++i) app.state(); return String ((Time::getMillisecondCounterHiRes() - t) / 5, 2).toStdString(); };
+    std::cout << "         the state as it opens: " << ms() << " ms";
+    auto picture = std::make_unique<DynamicObject>();
+    picture->setProperty ("name", "big.jpg");
+    picture->setProperty ("data", "data:image/jpeg;base64," + String::repeatedString ("AbCdEfGh", 75000));        // 600 KB
+    m.image = var (picture.release());
+    std::cout << "; with an image of 600 KB: " << ms();
+    for (int k = 0; k < 8; ++k) m.store.sessions["with image " + String (k) + ".json"] = { File(), JSON::parse (JSON::toString (m.toSessionJson())) };
+    std::cout << "; and 8 sessions with one: " << ms() << std::endl;
 }
 
 // ---------------------------------------------------------------- the files come from another thread: this needs the message loop
@@ -423,6 +443,7 @@ void sessionTests (const Check& check, const File& shots)
     opening (check);
     lists (check);
     states (check);
+    stateTime();
     load();
 }
 bool sessionTestsDone (const Check& check) { return loaded (check); }
