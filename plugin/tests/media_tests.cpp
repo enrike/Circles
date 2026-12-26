@@ -1,4 +1,4 @@
-// Clinamen — tests of the background image and of SAMPLING. Part of clinamen_plugin_tests. Everything here waits for other threads: it goes in steps, with the message loop.
+// Clinamen — tests of the background image, of SAMPLING and of Rec WAV. Part of clinamen_plugin_tests. Everything here waits for other threads: it goes in steps, with the message loop.
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "field_tests.h"
 #include "PluginEditor.h"
@@ -39,12 +39,23 @@ struct Bench : Model::Listener
 
 struct Media
 {
-    File folder;
+    File folder, shots;
     std::unique_ptr<Bench> app, other;
     MemoryBlock state;
     int step = 0, waited = 0;
 };
 std::unique_ptr<Media> media;
+
+/** To look at it. */
+void picture (Media& t, const String& name)
+{
+    if (t.shots == File()) return;
+    auto& e = t.app->editor;
+    const auto f = t.shots.getChildFile (name + ".png");
+    f.deleteFile();
+    FileOutputStream os (f);
+    PNGImageFormat().writeImageToStream (e.createComponentSnapshot (e.getLocalBounds()), os);
+}
 
 /** Left half of one colour, right half of another. */
 MemoryBlock png (Colour left, Colour right)
@@ -95,6 +106,11 @@ bool imageStep (const Check& check, Media& t, int step)
             check (like (a.seen (0.3f, 0.95f), Colours::black) && like (a.seen (0.7f, 0.95f), Colours::red), "Stretch: whole");
             m.setImageCrop (true);
             check (like (a.seen (0.05f, 0.95f), Colours::black) && card.fit.sw.isVisible(), "Crop: it fills the field");
+            a.editor.setSize (1280, 1400);
+            m.setGuides (true);
+            picture (t, "image");
+            m.setGuides (false);
+            a.editor.setSize (1280, 990);
             const auto now = m.toSessionJson()["image"];
             check (now["path"].toString() == score.getFullPathName() && now["name"].toString() == "score.png" && ! now.hasProperty ("data") && now["fit"].toString() == "crop" && exactlyEqual ((double) now["amount"], 1.0),
                    "a session links it");
@@ -320,6 +336,9 @@ bool samplingStep (const Check& check, Media& t, int step)
             run (a, 100);
             card.tick();
             check (m.recorder.isActive() && card.badge.getText().endsWith ("REC 0:01.0") && ! card.sourceBox.isEnabled() && card.button.getButtonText().contains ("Stop"), "R starts, and the card tells the time: " + card.badge.getText());
+            a.editor.setSize (1280, 1400);
+            picture (t, "sampling");
+            a.editor.setSize (1280, 990);
             m.setRecSource (RecSource::Input1);
             check (m.recSource() == RecSource::Output, "the source stays while it records");
             press (KeyPress::escapeKey);
@@ -415,11 +434,74 @@ bool samplingStep (const Check& check, Media& t, int step)
     }
 }
 constexpr int SAMPLING_STEPS = 8;
+
+void recWav (const Check& check, Media& t)
+{
+    auto& a = *t.app;
+    a.proc.recordDir = t.folder.getChildFile ("wav");
+    Button* button = nullptr;
+    const std::function<void (Component&)> look = [&] (Component& c)
+    {
+        for (auto* k : c.getChildren()) { if (auto* b = dynamic_cast<Button*> (k); b != nullptr && b->getButtonText() == "Rec WAV") button = b; look (*k); }
+    };
+    look (a.editor);
+    check (button != nullptr && button->isVisible(), "the bar has Rec WAV");
+    if (button == nullptr) return;
+    button->onClick();
+    const auto file = a.proc.recordingFile();
+    check (a.proc.isRecording() && a.last == "Recording to " + file.getFileName() && file.getFileName().startsWith ("clinamen_20") && button->getButtonText() == "Stop Rec 00:00", "it says where it records: " + a.last);
+    AudioBuffer<float> all (2, 200 * 512), buf (2, 512), got (2, 200 * 512);
+    MidiBuffer midi;
+    for (int i = 0; i < 200; ++i)
+    {
+        a.proc.processBlock (buf, midi);
+        for (int c = 0; c < 2; ++c) all.copyFrom (c, i * 512, buf, c, 0, 512);
+        if (i % 50 == 0) Thread::sleep (10);
+    }
+    check (std::abs (a.proc.recordingSeconds() - 200 * 512 / 48000.0) < 1e-6, "every block counts");
+    button->onClick();
+    check (! a.proc.isRecording() && a.last == "Recording saved to " + file.getFullPathName() && button->getButtonText() == "Rec WAV", "and where it is saved");
+    {
+        const auto done = reader (file);
+        check (done != nullptr && done->lengthInSamples == 200 * 512 && done->numChannels == 2 && done->bitsPerSample == 24 && approximatelyEqual (done->sampleRate, 48000.0), "24-bit stereo, whole");
+        if (done != nullptr) done->read (&got, 0, 200 * 512, 0, true, true);
+        float worst = 0;
+        for (int c = 0; c < 2; ++c) for (int i = 0; i < 200 * 512; ++i) worst = std::max (worst, std::abs (got.getSample (c, i) - all.getSample (c, i)));
+        check (all.getMagnitude (0, 200 * 512) > 0.01f && worst < 1e-6f, "it is what was heard");
+    }
+    button->onClick();
+    const auto none = a.proc.recordingFile();
+    button->onClick();
+    check (a.last == "Nothing was recorded" && ! none.existsAsFile() && none != file, "with nothing recorded, no file is left");
+    t.folder.getChildFile ("in the way").replaceWithText ("a file, not a folder");
+    a.proc.recordDir = t.folder.getChildFile ("in the way").getChildFile ("wav");
+    button->onClick();
+    check (! a.proc.isRecording() && a.error && a.last.startsWith ("Cannot record: "), "a folder that cannot be made: " + a.last);
+
+    ClinamenProcessor mono;
+    auto layout = mono.getBusesLayout();
+    layout.outputBuses.getReference (0) = AudioChannelSet::mono();
+    mono.setBusesLayout (layout);
+    mono.prepareToPlay (48000, 512);
+    mono.recordDir = t.folder.getChildFile ("wav");
+    String error;
+    mono.startRecording (error);
+    AudioBuffer<float> one (1, 512);
+    for (int i = 0; i < 40; ++i) mono.processBlock (one, midi);
+    const auto saved = mono.stopRecording();
+    const auto done = reader (saved);
+    AudioBuffer<float> both (2, 512);
+    if (done != nullptr) done->read (&both, 0, 512, 39 * 512, true, true);
+    float apart = 0;
+    for (int i = 0; i < 512; ++i) apart = std::max (apart, std::abs (both.getSample (0, i) - one.getSample (0, i)) + std::abs (both.getSample (1, i) - one.getSample (0, i)));
+    check (done != nullptr && done->numChannels == 2 && one.getMagnitude (0, 512) > 0.01f && apart < 1e-6f, "a mono output goes to both channels");
+}
 } // namespace
 
-void mediaTests()
+void mediaTests (const File& shots)
 {
     media = std::make_unique<Media>();
+    media->shots = shots;
     media->folder = File::createTempFile ("clinamen-media");
     media->folder.createDirectory();
     media->app = std::make_unique<Bench>();
@@ -430,6 +512,7 @@ bool mediaTestsDone (const Check& check)
     auto& t = *media;
     if (t.step < IMAGE_STEPS) { if (imageStep (check, t, t.step)) ++t.step; return false; }
     if (const int s = t.step - IMAGE_STEPS; s < SAMPLING_STEPS) { if (samplingStep (check, t, s)) ++t.step; return false; }
+    recWav (check, t);
     t.app.reset();
     t.folder.deleteRecursively();
     media.reset();

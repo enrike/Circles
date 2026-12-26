@@ -647,7 +647,7 @@ void SamplingCard::placeHead()
 {
     const int left = head.getTextEnd() + 8;
     placeBadge (left);
-    meter.setBounds (left, FoldHead::kPad + 1, std::max (0, badge.getX() - 8 - left), 12);
+    meter.setBounds (left, FoldHead::kPad + 2, std::max (0, badge.getX() - 8 - left), 10);
 }
 
 void SamplingCard::rows (CardRows& r)

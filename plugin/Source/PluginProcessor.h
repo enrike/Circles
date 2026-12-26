@@ -52,6 +52,15 @@ public:
     /** The loudest of each output channel since the last call, for the meter. */
     void takePeaks (float& l, float& r) { l = peakL.exchange (0.0f); r = peakR.exchange (0.0f); }
 
+    // ---- Rec WAV: the master output, 24-bit stereo (a mono one goes to both channels) ----
+    bool startRecording (juce::String& error);
+    /** The file, or none when nothing was recorded. */
+    juce::File stopRecording()       { return recording.close(); }
+    bool isRecording() const         { return recording.isOpen(); }
+    const juce::File& recordingFile() const { return recording.getFile(); }
+    double recordingSeconds() const  { return (double) recording.frames() / recordingRate; }
+    juce::File recordDir;                             // empty: Music/Clinamen (the tests use another)
+
     /** The size of the window, for the next time that it opens; empty until it has been open once. The shape of the field is heard (docs/DECISIONS.md). */
     juce::Point<int> editorSize;
 
@@ -71,6 +80,9 @@ private:
     void forgetPendingState (juce::uint32 applied);   // only after refreshStateCache()
 
     std::atomic<float>* pMaster = nullptr;
+    clinamen::WavFile recording;
+    std::atomic<double> preparedRate { 44100.0 };
+    double recordingRate = 44100.0;                   // of the file that is open. Message thread
     std::array<float, clinamen::Engine::QUANTUM> monoL {}, monoR {};
     std::atomic<float> peakL { 0.0f }, peakR { 0.0f };
 

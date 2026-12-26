@@ -1,5 +1,5 @@
 // Clinamen — top bar: title, version, ixi logo (the site link), Play / Stop, the master box (L/R meters, Vol),
-// Help, Panel, Full Screen and the hints. Rec WAV comes in stage 5. SPDX-License-Identifier: GPL-3.0-or-later
+// Rec WAV, Help, Panel, Full Screen and the hints. SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 #include <JuceHeader.h>
@@ -39,6 +39,7 @@ public:
 
 private:
     void updatePeakButtons();
+    void toggleRecording();
 
     ClinamenProcessor& proc;
     ixi::ui::LogoLink logo;           // the ixi logo is the link to the site (guide §3)
@@ -51,7 +52,8 @@ private:
                       volValue { ixi::ui::mono (10.0f), ixi::ui::slate700, juce::Justification::centredRight };
     juce::Slider masterVol { juce::Slider::LinearHorizontal, juce::Slider::NoTextBox };
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> volAttach;
-    ixi::ui::StyledButton helpBtn { "Help" }, panelBtn, fullBtn;
+    ixi::ui::StyledButton recBtn { "Rec WAV" }, helpBtn { "Help" }, panelBtn, fullBtn;
+    bool shownRecording = false;
     double lastTick = 0;
     juce::Rectangle<int> masterBox, hintsArea;
     juce::String shownL, shownR;

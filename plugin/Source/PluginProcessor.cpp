@@ -45,6 +45,7 @@ void ClinamenProcessor::timerCallback()
 void ClinamenProcessor::prepareToPlay (double sampleRate, int maxBlock)
 {
     model.recorder.prepare (sampleRate, maxBlock);
+    if (sampleRate > 0) preparedRate = sampleRate;
     engine.prepare (sampleRate);
     setLatencySamples (clinamen::Engine::latency (sampleRate));
 }
@@ -85,6 +86,8 @@ void ClinamenProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer& mi
         }
 
     model.recorder.process (L, R, n);
+    const float* heard[] = { L, R != nullptr ? R : L };
+    recording.write (heard, n);
 
     const auto keepPeak = [] (std::atomic<float>& peak, float now)
     {
@@ -101,6 +104,13 @@ void ClinamenProcessor::processBlockBypassed (AudioBuffer<float>& buffer, MidiBu
     // to the output. Clinamen is an instrument: bypassed, it is silent.
     buffer.clear();
     midi.clear();
+}
+
+bool ClinamenProcessor::startRecording (String& error)
+{
+    const auto folder = recordDir != File() ? recordDir : File::getSpecialLocation (File::userMusicDirectory).getChildFile ("Clinamen");
+    recordingRate = preparedRate;
+    return recording.open (folder.getChildFile ("clinamen_" + Time::getCurrentTime().formatted ("%Y_%m_%d_%H_%M_%S") + ".wav").getNonexistentSibling(), recordingRate, 2, 24, error);
 }
 
 // ---------------------------------------------------------------- state (ixi-juce-guide §6, TimedMessageLock.h)

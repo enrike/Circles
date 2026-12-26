@@ -133,7 +133,7 @@ struct Runner : private Timer
     {
         switch (step)
         {
-            case 0: sound(); state(); fieldTests (check, shots); panelTests (check, shots); sessionTests (check, shots); mediaTests(); ++step; return;
+            case 0: sound(); state(); fieldTests (check, shots); panelTests (check, shots); sessionTests (check, shots); mediaTests (shots); ++step; return;
             case 1:
             {
                 if (! fieldsLoaded) { fieldsLoaded = fieldTestsDone (check); return; }

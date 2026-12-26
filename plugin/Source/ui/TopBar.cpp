@@ -107,13 +107,15 @@ TopBar::TopBar (ClinamenProcessor& p)
     masterVol.onValueChange = [this] { volValue.setText (formatDb ((float) masterVol.getValue())); };
     masterVol.onValueChange();
 
+    recBtn.setTooltip ("Record the stereo master output to Music/Clinamen/clinamen_YYYY_MM_DD_HH_MM_SS.wav (24-bit)");
+    recBtn.onClick = [this] { toggleRecording(); };
     helpBtn.setTooltip ("Quick help (H or ?)");
     helpBtn.onClick = [this] { if (onHelp) onHelp(); };
     setPanelButton (panelBtn, true);
     panelBtn.onClick = [this] { if (onPanel) onPanel(); };
     setFullScreenButton (fullBtn);
     fullBtn.onClick = [this] { if (onFullScreen) onFullScreen(); };
-    for (auto* b : { &helpBtn, &panelBtn, &fullBtn }) addAndMakeVisible (*b);
+    for (auto* b : { &recBtn, &helpBtn, &panelBtn, &fullBtn }) addAndMakeVisible (*b);
     updatePeakButtons();
 }
 
@@ -127,6 +129,20 @@ void TopBar::updatePlay()
     playBtn.setButtonText (playing ? "Stop" : "Play");
     playBtn.setStyle (playing ? StyledButton::stop() : StyledButton::play());
     playBtn.setIcon (playing ? stopIcon : playIcon);
+}
+
+void TopBar::toggleRecording()
+{
+    auto& model = proc.model;
+    String error;
+    if (proc.isRecording())
+    {
+        const auto file = proc.stopRecording();
+        model.notifyToast (file != File() ? "Recording saved to " + file.getFullPathName() : String ("Nothing was recorded"));
+    }
+    else if (proc.startRecording (error)) model.notifyToast ("Recording to " + proc.recordingFile().getFileName());
+    else                                  model.notifyToast ("Cannot record: " + error, true);
+    tick();
 }
 
 void TopBar::updatePeakButtons()
@@ -149,6 +165,21 @@ void TopBar::tick()
     updatePeakButtons();
 
     updatePlay();
+    if (proc.isRecording())
+    {
+        const int secs = (int) proc.recordingSeconds();
+        const String text = "Stop Rec " + String (secs / 60).paddedLeft ('0', 2) + ":" + String (secs % 60).paddedLeft ('0', 2);
+        if (text != recBtn.getButtonText()) recBtn.setButtonText (text);
+        const bool dot = (int64) (now / 500) % 2 == 0;
+        if (dot != recBtn.dotVisible || ! shownRecording) { recBtn.dotVisible = dot; recBtn.repaint(); }
+        if (! shownRecording) { shownRecording = recBtn.showDot = true; recBtn.setStyle (StyledButton::rec()); }
+    }
+    else if (shownRecording)
+    {
+        shownRecording = recBtn.showDot = false;
+        recBtn.setButtonText ("Rec WAV");
+        recBtn.setStyle (StyledButton::normal());
+    }
 }
 
 void TopBar::paint (Graphics& g)
@@ -178,7 +209,7 @@ void TopBar::resized()
     auto place = [&] (Component& c, int w, int ch = 26) { c.setBounds (r.removeFromRight (w).withSizeKeepingCentre (w, ch)); r.removeFromRight (8); };
     int mw = 124 + 2 * 66 + 22 + 76 + 54 + 7 * 6;   // 5 gaps and the two sides
     // in a narrow window the buttons stay and the numbers go, one after the other: the peaks, the Vol value
-    const int room = getWidth() - (134 + logo.idealWidth() + 8 + 78 + 52 + 2 * kIconButtonWidth + 5 * 8 + 14);
+    const int room = getWidth() - (134 + logo.idealWidth() + 8 + 78 + 128 + 52 + 2 * kIconButtonWidth + 6 * 8 + 14);
     auto showIfRoom = [&] (int w, std::initializer_list<Component*> cs)
     {
         const bool fits = mw <= room;
@@ -190,6 +221,7 @@ void TopBar::resized()
     place (fullBtn, kIconButtonWidth);
     place (panelBtn, kIconButtonWidth);
     place (helpBtn, 52);
+    place (recBtn, 128);
     masterBox = r.removeFromRight (mw).withSizeKeepingCentre (mw, 32);
     r.removeFromRight (8);
     auto m = masterBox.reduced (6, 0);
