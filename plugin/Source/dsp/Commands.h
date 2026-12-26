@@ -11,6 +11,10 @@ namespace clinamen
 
 struct SampleData;
 
+/** What a pad sounds with; the numbers are the web's. From Pluck on: struck, and then they ring by themselves. */
+enum class Source { Sample, Lines, Spectral, Breath, Pluck, Klang };
+constexpr int NUM_SOURCES = 6;
+
 /** Some fields of a pad: the ones that change (the web's `setPad (i, f)`). */
 struct PadChange
 {
@@ -24,7 +28,16 @@ struct PadChange
     std::optional<double> t0, t1;                      // region, 0..1
     std::optional<bool> reverse, loopXfade, muted;
     std::optional<double> vol;                         // linear
-    std::optional<double> detune;                      // cents
+    std::optional<double> detune;                      // cents, of every source
+    std::optional<Source> src;
+    // the other sources than Sample: 0..1 where nothing else is said
+    std::optional<double> note;                        // MIDI: what it plays at 0 st, as an oscillator has no pitch of its own
+    std::optional<double> tone, glide;                 // Lines
+    std::optional<int> bands;                          // Spectral, Breath: continuous, of the scale, harmonic
+    std::optional<double> shimmer;
+    std::optional<double> ringTime, bright, rate;      // Pluck; rate: blows per second, 0 = once per meeting
+    std::optional<double> partials, harmonic, decay, attack, blows;     // Klang; 2..12 partials; blows: its rate
+    std::optional<bool> sync;                          // Pluck, Klang: the blows follow the clock of Play
 
     /** Calls fn (a field of to, the same field of from) for all of them. `to` can be a Pad: its fields have the same names. */
     template <typename To, typename From, typename Fn>
@@ -41,6 +54,12 @@ struct PadChange
         fn (to.reverse, from.reverse);   fn (to.loopXfade, from.loopXfade);   fn (to.muted, from.muted);
         fn (to.vol, from.vol);
         fn (to.detune, from.detune);
+        fn (to.src, from.src);           fn (to.note, from.note);
+        fn (to.tone, from.tone);         fn (to.glide, from.glide);
+        fn (to.bands, from.bands);       fn (to.shimmer, from.shimmer);
+        fn (to.ringTime, from.ringTime); fn (to.bright, from.bright);         fn (to.rate, from.rate);
+        fn (to.partials, from.partials); fn (to.harmonic, from.harmonic);     fn (to.decay, from.decay);
+        fn (to.attack, from.attack);     fn (to.blows, from.blows);           fn (to.sync, from.sync);
     }
 
     /** What comes later wins. */

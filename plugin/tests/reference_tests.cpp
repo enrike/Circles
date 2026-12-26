@@ -78,6 +78,7 @@ struct Scene
 {
     double rate = 0;
     int blocks = 0, keep = 1, pads = 0;
+    bool synth = false;                                          // the state has the web's SYNTH_STATE too
     struct Order { int block; std::string text; };
     std::vector<Order> orders;
     size_t next = 0;
@@ -95,6 +96,7 @@ struct Scene
             else if (word == "blocks") in >> blocks;
             else if (word == "keep") in >> keep;
             else if (word == "pads") in >> pads;
+            else if (word == "synth") in >> synth;
             else if (! word.empty())
             {
                 std::string rest;
@@ -164,12 +166,18 @@ struct Scene
         else if (k == "reverse") f.reverse = v > 0;
         else if (k == "loopXfade") f.loopXfade = v > 0;
         else if (k == "muted") f.muted = v > 0;
+        else if (k == "src") f.src = (Source) (int) v;
+        else if (k == "bands") f.bands = (int) v;
+        else if (k == "sync") f.sync = v > 0;
         else if (k == "hx" || k == "hy") {}                       // the square: only the plate uses it (2c)
         else
         {
             const std::map<std::string, std::optional<double> PadChange::*> doubles {
                 { "x", &PadChange::x }, { "y", &PadChange::y }, { "ha", &PadChange::ha }, { "hm", &PadChange::hm }, { "sx", &PadChange::sx }, { "sy", &PadChange::sy },
-                { "tx", &PadChange::tx }, { "ty", &PadChange::ty }, { "t0", &PadChange::t0 }, { "t1", &PadChange::t1 }, { "vol", &PadChange::vol }, { "detune", &PadChange::detune } };
+                { "tx", &PadChange::tx }, { "ty", &PadChange::ty }, { "t0", &PadChange::t0 }, { "t1", &PadChange::t1 }, { "vol", &PadChange::vol }, { "detune", &PadChange::detune },
+                { "note", &PadChange::note }, { "tone", &PadChange::tone }, { "glide", &PadChange::glide }, { "shimmer", &PadChange::shimmer },
+                { "ringTime", &PadChange::ringTime }, { "bright", &PadChange::bright }, { "rate", &PadChange::rate }, { "partials", &PadChange::partials },
+                { "harmonic", &PadChange::harmonic }, { "decay", &PadChange::decay }, { "attack", &PadChange::attack }, { "blows", &PadChange::blows } };
             const auto it = doubles.find (k);
             if (it == doubles.end()) return false;
             f.*(it->second) = v;
@@ -186,7 +194,7 @@ static void sceneTest (const std::string& name, double rate)
     Scene s (name);
     if (std::abs (s.rate - rate) > 0) return;                    // each one was made at its rate
     const auto ref = readRef<float> (name + ".ref");
-    constexpr size_t STATE = 14;                                 // the web's STATE
+    const size_t STATE = s.synth ? 17 : 14;                      // the web's STATE, and SYNTH_STATE
     const size_t frame = 256 + STATE * (size_t) s.pads;
     if (ref.size() != frame * (size_t) ((s.blocks + s.keep - 1) / s.keep)) { check (false, name + ".ref is whole"); return; }
 
@@ -221,7 +229,12 @@ static void sceneTest (const std::string& name, double rate)
                 note = std::max (note, off (pd.line, w[6]));
                 level = std::max (level, off (pd.prox, w[8]));
             }
-            finite = finite && std::isfinite (pd.x + pd.y + pd.line + pd.prox + pd.pg + pd.env + pd.pos);
+            if (s.synth)                                         // src level beat
+            {
+                place = std::max (place, off ((int) pd.src, w[14]));
+                level = std::max (level, off (pd.level, w[15]));
+            }
+            finite = finite && std::isfinite (pd.level + pd.x + pd.y + pd.line + pd.prox + pd.pg + pd.env + pd.pos);
             level = std::max ({ level, off (pd.pg, w[9]), off (pd.env, w[10]) });
             head = std::max ({ head, off (pd.pos, w[11]), off (pd.dr, w[12]), off (pd.starts, w[13]) });
         }

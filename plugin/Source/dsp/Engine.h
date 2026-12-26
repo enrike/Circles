@@ -5,7 +5,7 @@
 //  - audio: process(). No locks and no allocations after prepare(). It owns the pads and moves their circles.
 //  - message: sends commands through a queue (push), hands the settings over with every process() (EngineParams) and reads Status.
 //
-// Stage 2a of the port: motion, distance, grid, Sample and the limiter. The other sources come in 2b and the plate in 2c.
+// Here: motion, distance, grid, Sample and what every source shares. The other sources, each in its file, in sources/. The plate comes in stage 2c.
 #pragma once
 
 #include "Commands.h"
@@ -61,12 +61,20 @@ struct Pad
     double t0 = 0.0, t1 = 1.0;
     bool reverse = false, loopXfade = false, muted = false;
     double vol = 0.85, detune = 0.0;
+    Source src = Source::Sample;
+    double note = 57.0, tone = 0.15, glide = 0.35;
+    int bands = 0;
+    double shimmer = 0.2, ringTime = 0.55, bright = 0.55, rate = 2.0;
+    double partials = 8.0, harmonic = 0.0, decay = 0.5, attack = 0.0, blows = 0.0;
+    bool sync = false;
 
     // running state
     double d = 0.0, prox = 0.0;                        // how near the nearest circle is: units, and 0..1 (the volume)
     double born = 1.0;                                 // 0..1: a new circle grows from nothing
     double line = 0.0;                                 // the pitch of its circle on the grid, semitones
     double dr = 0.0;                                   // -1..1: how much of its Detune it has now
+    double drTo = 0.0, drWait = 0.0;                   // where it wanders to, and samples until it changes its mind (sources with no blows nor loops)
+    double level = 0.0;                                // 0..1, as heard now (not of Sample: there it is pg)
     double pos = -1.0, env = 0.0, pg = 0.0, gl = 0.0, gr = 0.0;
     uint32_t starts = 0;                               // +1 each time that its sound starts again
     bool dying = false;                                // removed, fading out: its slot is not free yet
@@ -127,7 +135,11 @@ private:
     void restart (Pad&) const noexcept;
     void takeLine (Pad&, std::optional<double> held) const noexcept;
     void move (double dt) noexcept;
+    double pitch (const Pad& pd) const noexcept { return pd.line + pd.dr * pd.detune / 100; }
+    void wander (Pad&) noexcept;
     void samplePad (Pad&) noexcept;
+    void synthPad (int slot) noexcept;
+    void freeSynth (int slot) noexcept;
     void master() noexcept;
     const SampleData* findSample (int id) const noexcept;
 
@@ -146,7 +158,8 @@ private:
     double gain = 0.0;           // Play / Stop fade, 30 ms
     double vol = -1.0;           // the master as it is now, on its way to EngineParams::vol; < 0 = not taken yet
     Limiter limiter;
-    Random random;
+    Random random;               // one series for everything, as in the web: who asks first matters
+    double clock = -1.0;         // samples since Play, for the synced pads; -1 = stopped
     std::array<float, QUANTUM> L {}, R {};
     int used = QUANTUM;          // how much of L, R has gone out
 };
