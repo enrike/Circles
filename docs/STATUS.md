@@ -16,26 +16,28 @@ Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-promp
 | 2b Lines, Spectral, Breath, Pluck and Klang, each in its file | done and pushed on 26 Dec 2026; the owner tried the Linux build ("todo ok"). The same samples as the web's in eleven more scenes |
 | 2c The plate | done and pushed on 26 Dec 2026; the owner tried the Linux build ("todo ok"). The same samples as the web's in six more scenes |
 | 3a The field: pads, circles, arrows, sand, mouse and menu | done and pushed on 26 Dec 2026; the owner tried the Linux build ("todo ok"). Drawn as the web's |
-| 3b The panel, the top bar, the help and the cards that move and fold | done and pushed on 26 Dec 2026; not tried by the owner yet. The same as the web's, but SAMPLING, SESSIONS and Image |
+| 3b The panel, the top bar, the help and the cards that move and fold | done and pushed on 26 Dec 2026; the owner tried the Linux build of 5d3f785 ("todo bien"). The same as the web's |
 | 4 Sessions, presets and the plugin's whole state | done and pushed on 26 Dec 2026; the owner tried the Linux build ("todo ok"). It opens the web's sessions, the old ones too, and the web opens its |
-| 5 SAMPLING, Rec WAV, the background image | **next**, medium effort |
-| 6 MIDI; 7 final review | later (`docs/port-prompt.md`) |
+| 5 SAMPLING, Rec WAV, the background image | done on 26 Dec 2026, in local commits: **not pushed, not tried by the owner** |
+| 6 MIDI | **next**, medium effort: first decide with the owner what it does |
+| 7 Final review | later (`docs/port-prompt.md`) |
 
 - **Seen by hand in 3b** (the real Standalone, with a pretended mouse and keyboard on Linux): moving and folding cards, Esc, the help, full screen, F after a click on the panel.
 - **Tests**: `clinamen_engine_tests <rate>`, `clinamen_plugin_tests`, `clinamen_host_tests` (VST3 and LV2), pluginval 5 (VST3): all pass on Linux. ASan + UBSan: the three of them. TSan: the engine with two threads, and the plugin tests, without reports.
   Not tried: Windows, macOS, a real sound card, a DAW.
 - **The reference**: `node plugin/tests/web/make-reference.js` runs the web's engine and saves its output (`plugin/tests/web/README.md`); `reference_tests.cpp` does the same with the C++ one and compares. Only to be run when a scene is added.
-- **What it opens with**: the web's eight still pads with Lines. The field and the panel are whole, with mouse, menu and keys (H, V, F11, Space, F, G, C, Del, Esc).
+- **What it opens with**: the web's eight still pads with Lines. The field and the panel are whole, with mouse, menu and keys (H, V, F11, Space, F, G, C, R, Del, Esc).
 - **CPU** of the engine alone, in this container, 32 pads of the six sources with the plate: 16 to 30 % of a core at 48 kHz, 30 to 40 % at 96. The rest, and the peaks of small blocks, in DECISIONS.
 - **Build**: `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release [-DJUCE_DIR=<JUCE 9.0.6>]`, `cmake --build build`, `scripts/run-gui-tests.sh ctest --test-dir build`. A new container needs the apt packages of `.github/workflows/build.yml`.
 - **Seen by hand in 4** (the real Standalone on Linux): a preset from the menu, Save with its dialog, closed and opened again: everything comes back.
 - **Sessions**: `ModelSessions.cpp`, and the last section of DECISIONS. `node plugin/tests/web/make-sessions.js` makes the sessions of the web that the tests open, and also opens in the web the ones that `clinamen_plugin_tests <folder>` saves.
-- **For 5**, what stage 4 leaves ready:
-  - The image: `Model::image` is the object of the session as it came (from the web, with `data`); it is saved again but not drawn. Another image is another object: never change it in place (`Model::getListXml` looks at which object it is).
-    `applySessionJson`, `newSession` and `resetToDefault` already set it or remove it. From the template, `BackImage` (`unpack` for the web's `data`); the help and the text of the drop ("Drop audio files or Clinamen sessions") have to name it.
-  - SAMPLING: the card is called `smp`, between `plate` and `sess` as in the web, closed the first time (`Model::isCardOpenAtFirst` knows it already). Recorded files need a path, or a session cannot find them again: only the six sounds of the app may have none.
-  - `Model::loadFiles` and `LoadFor` say what files are for; a recording comes in by `addToLibrary` and then `linkPending`.
-  - Rec WAV goes in the top bar, with its line in the help.
+- **Seen by hand in 5** (the real Standalone on Linux, without a sound card: a null device that goes much faster than real time): R starts, the minute ends it, the file is in Music/Clinamen/recordings and in the library.
+- **Stage 5**: `SampleRecorder.*`, `WavFile.h`, `SamplingCard` and the image row in `ui/PanelCards.*`, Rec WAV in `ui/TopBar.*` and `PluginProcessor`; the why, in the last section of DECISIONS. `media_tests.cpp` tests all of it.
+- **For 6**, what there is:
+  - Nothing of MIDI is written nor decided: what notes and controllers do is the owner's to say (`docs/port-prompt.md`). See first what the guide and the other apps do.
+  - `CMakeLists.txt` and `acceptsMidi` say if the plugin takes MIDI; a host remembers it, so it is better before the first release.
+  - The engine takes orders through `EngineControl`, from the message thread. MIDI comes in the audio thread: it needs its own way in, without locks.
+- **Still not decided** (ask first): the plugin's code (`Clnm`, provisional), a global Detune, changes in "reset to default", chords in Note.
 
 ## The web prototype, closed (26 Dec 2026)
 **`web/` is closed** (owner, 26 Dec 2026), at 213b879: next is the port, in a new session that starts from `docs/port-prompt.md`.

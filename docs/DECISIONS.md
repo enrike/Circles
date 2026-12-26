@@ -678,3 +678,20 @@ Plan approved by the owner on 26 Dec 2026, with the four points marked (plan).
 - **SESSIONS and SAMPLING are closed the first time** (guide §3), and "reset to default" does not open them. Closed, SESSIONS says which session is open.
 - **The whole panel no longer fits in the window of the start**: SESSIONS takes 36 px more, closed. There is a scroll bar.
 - **The mouse wheel never changes a value** (owner, 26 Dec 2026; common rule, guide §3): over a slider it scrolls the panel. `wheelOnlyScrolls` of `IxiUiKit.h` (6ab1131), at the end of the editor's constructor and in the colour picker, that is made later.
+
+## Stage 5 of the port: the background image, SAMPLING and Rec WAV (26 Dec 2026; branch `juce-port`)
+Plan approved by the owner on 26 Dec 2026.
+- **Files**: from the templates (6ab1131), unchanged, `BackImage.h`. `SampleRecorder.*`, the meter of the SAMPLING card, its texts and Rec WAV (`ui/TopBar.*`, `PluginProcessor`) come from SpinDrum 53d59bd. `WavFile.h` is new: SpinDrum has the writing of the file twice,
+  in the recorder and in the processor; here both use one. The tests are in `media_tests.cpp`.
+- **The image**: PNG or JPG only (JUCE reads no WebP, the web does). A session of the web brings its picture inside, and it is shown and saved again as it came; one loaded here is a link to its file, as in the other JUCE apps. In the plugin's state the link goes with the
+  sessions' list and Amount and Fit with the session, so that moving Amount does not make the list again. Over the image, the guides are white or black, whichever is seen better.
+- **SAMPLING has the guide's five sources** (§6); the web has three. It starts with Clinamen output, as the web. The input is never sent to the output.
+- **Gain of Clinamen output: +12.4 dB**, as SpinDrum. Checked with the guide's test: a pad's output sampled four times in a row into that pad moves its level by 0.12 dB in all.
+- **An error of SpinDrum's recorder, corrected here**: stopped in the very block in which the sound gets to Start at, it went on "recording" without a file (the audio thread wrote its state over the one of Stop). With a test: 1663 of 4000 times before, none now. Told to the
+  guide session (26 Dec 2026). Also: the audio thread empties by itself the 10 ms that are kept, and holding R does not start and stop again and again.
+- **Names of the recordings**: rec-001.wav and on, after the highest number in the folder, in the library and among the missing samples: the library replaces a sample by another of the same name, and a missing one would link to the new file.
+- **Where a recording goes** (as the web): to the pads that were selected at Stop, with Into selected; if not, to the next pad that is clicked.
+- **Without an input**, the input sources do not start, and say why; Input + Clinamen output records only the output, and says it.
+- **The settings of SAMPLING are the plugin's, not of the sessions** (they belong to the computer, not to the piece). "reset to default" leaves them as they are.
+- **If Clinamen is closed while sampling**, the file stays in the folder, but it does not come to the library.
+- **Rec WAV**: no dialog, `clinamen_YYYY_MM_DD_HH_MM_SS.wav`, 24-bit stereo, after the limiter and Master Volume; a mono output goes to both channels.

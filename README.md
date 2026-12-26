@@ -10,7 +10,7 @@ The clinamen is the small swerve that, for Lucretius, makes the atoms meet. The 
 ([Lauki](https://github.com/enrike/Lauki), [Slicer](https://github.com/enrike/slicer), [SpinDrum](https://github.com/enrike/spindrum)).
 
 > **This is a prototype**, one web page that runs in the browser. It is being turned into a native app in C++ / [JUCE](https://juce.com), like the other ixi audio
-> apps: standalone and as a VST3, LV2 and AU plugin, for Windows, macOS and Linux (`plugin/`: it has the sound, the field, the panel, the sessions and the presets; recording, the background image and MIDI are missing). Until then it can still change a lot.
+> apps: standalone and as a VST3, LV2 and AU plugin, for Windows, macOS and Linux (`plugin/`: it has all that this page tells; MIDI is missing). Until then it can still change a lot.
 
 ## Try it
 
