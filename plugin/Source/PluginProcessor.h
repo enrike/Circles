@@ -47,7 +47,7 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
     clinamen::Engine engine;
-    clinamen::Model model { engine };
+    clinamen::Model model { engine, apvts };
 
     /** The loudest of each output channel since the last call, for the meter. */
     void takePeaks (float& l, float& r) { l = peakL.exchange (0.0f); r = peakR.exchange (0.0f); }

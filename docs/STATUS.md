@@ -11,11 +11,11 @@ Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-promp
 | Stage | State |
 |---|---|
 | 0 Plan | done, approved by the owner on 26 Dec 2026 |
-| 1 Skeleton | done. Pushed on 26 Dec 2026 without building on GitHub (owner), only to go on in a new session; not heard by the owner yet |
-| 2a Engine: motion, distance, grid, Sample, soft in and out, limiter | done, pushed on 26 Dec 2026; not heard by the owner yet. It gives the same samples as the web's in twelve scenes |
-| 2b Lines, Spectral, Breath, Pluck and Klang, each in its file | done on 26 Dec 2026, not pushed yet nor heard by the owner. The same samples as the web's in eleven more scenes |
-| 2c The plate | done on 26 Dec 2026, not pushed yet nor heard by the owner. The same samples as the web's in six more scenes |
-| 3a The field: pads, circles, arrows, sand, mouse and menu | done on 26 Dec 2026, not pushed yet nor seen by the owner. Drawn as the web's |
+| 1 Skeleton | done. Pushed on 26 Dec 2026 without building on GitHub (owner), only to go on in a new session |
+| 2a Engine: motion, distance, grid, Sample, soft in and out, limiter | done, pushed on 26 Dec 2026. It gives the same samples as the web's in twelve scenes |
+| 2b Lines, Spectral, Breath, Pluck and Klang, each in its file | done and pushed on 26 Dec 2026; the owner tried the Linux build ("todo ok"). The same samples as the web's in eleven more scenes |
+| 2c The plate | done and pushed on 26 Dec 2026; the owner tried the Linux build ("todo ok"). The same samples as the web's in six more scenes |
+| 3a The field: pads, circles, arrows, sand, mouse and menu | done and pushed on 26 Dec 2026; the owner tried the Linux build ("todo ok"). Drawn as the web's |
 | 3b The panel, the top bar, the help and the cards that move and fold | **next**, medium effort |
 
 - **Tests**: `clinamen_engine_tests <rate>`, `clinamen_plugin_tests`, `clinamen_host_tests` (VST3 and LV2), pluginval 5 (VST3): all pass on Linux. ASan + UBSan: the three of them. TSan: only the engine, with two threads.

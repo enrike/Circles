@@ -31,26 +31,70 @@ String sourceName (Source src)
     return names[(size_t) src];
 }
 
+String formatSpeed (double v)   { return String (v, 2) + String::fromUTF8 ("\xc3\x97"); }
+String formatPercent (double v) { return String (roundToInt (v * 100)) + "%"; }
+String formatRing (double v)
+{
+    const double t = 0.08 * std::pow (100.0, v);
+    return String (t, t < 1 ? 2 : 1) + " s";
+}
+
 AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
 {
     AudioProcessorValueTreeState::ParameterLayout layout;
-    layout.add (std::make_unique<AudioParameterFloat> (ParameterID { "masterVolume", 1 }, "Master Volume",
-                                                       NormalisableRange<float> (MASTER_MIN_DB, 6.0f), MASTER_DEFAULT_DB,
-                                                       AudioParameterFloatAttributes().withLabel ("dB")
-                                                           .withStringFromValueFunction ([] (float v, int) { return String (v, 1); })));
+    for (const auto& d : PARAMS)
+    {
+        const ParameterID pid (d.id, 1);
+        const String id (d.id);
+        switch (d.kind)
+        {
+            case ParamDef::Float:
+            {
+                NormalisableRange<float> range (d.min, d.max);          // no steps: the sliders move pixel by pixel (guide §3)
+                if (id == "reach")                                     // even in ratio: over about 300 nearly every circle sounds already, and that was half of the slider
+                    range = { d.min, d.max, [] (float lo, float hi, float t) { return lo * std::pow (hi / lo, t); },
+                              [] (float lo, float hi, float v) { return std::log (v / lo) / std::log (hi / lo); } };
+                layout.add (std::make_unique<AudioParameterFloat> (pid, d.name, range, d.def,
+                    AudioParameterFloatAttributes().withLabel (d.unit).withStringFromValueFunction ([id] (float v, int) -> String
+                    {
+                        if (id == "masterVolume") return String (v, 1);
+                        if (id == "speed") return String (v, 2);
+                        if (id == "reach") return String (roundToInt (v));
+                        if (id == "plateRing") return formatRing (v);
+                        if (id == "plateSize") return formatPercent ((v - PLATE_SIZE_MIN) / (PLATE_SIZE_MAX - PLATE_SIZE_MIN));
+                        return formatPercent (v);
+                    })));
+                break;
+            }
+            case ParamDef::Int:
+                layout.add (std::make_unique<AudioParameterInt> (pid, d.name, (int) d.min, (int) d.max, (int) d.def, AudioParameterIntAttributes().withLabel (d.unit)));
+                break;
+            case ParamDef::Bool:
+                layout.add (std::make_unique<AudioParameterBool> (pid, d.name, d.def > 0.5f));
+                break;
+            case ParamDef::Choice:
+            {
+                StringArray names;
+                if (id == "scale") for (auto& s : ixi::kScales) names.add (s.name);
+                else               for (auto* g : ixi::kPitchGridNames) names.add (g);
+                layout.add (std::make_unique<AudioParameterChoice> (pid, d.name, names, (int) d.def));
+                break;
+            }
+        }
+    }
     return layout;
 }
 
 // ---------------------------------------------------------------- to the engine
 static double gainOf (float db) { return db <= -60.0f ? 0.0 : std::pow (10.0, db / 20.0); }
 
-/** What the engine knows of a pad, but its circle. */
+/** What the engine knows of a pad, but its circle and whether it is heard (tellMutes). */
 static PadChange orders (const PadItem& p)
 {
     PadChange f;
     f.hx = p.hx; f.hy = p.hy; f.ha = p.ha; f.hm = p.hm;
     f.sample = p.sampleId; f.t0 = p.t0; f.t1 = p.t1;
-    f.reverse = p.reverse; f.loopXfade = p.loopXfade; f.muted = p.muted;
+    f.reverse = p.reverse; f.loopXfade = p.loopXfade;
     f.vol = gainOf (p.volDb);
     f.src = p.src;
     const auto& s = p.synth;
@@ -61,8 +105,10 @@ static PadChange orders (const PadItem& p)
     return f;
 }
 
-Model::Model (Engine& e) : control (e), status (e.status)
+Model::Model (Engine& e, AudioProcessorValueTreeState& a) : control (e), status (e.status), apvts (a)
 {
+    for (size_t i = 0; i < raw.size(); ++i) raw[i] = apvts.getRawParameterValue (PARAMS[i].id);
+    takeParams();
     formats.registerBasicFormats();
     startScene();
 }
@@ -95,13 +141,25 @@ void Model::startScene()
 EngineParams Model::engineParams() const noexcept
 {
     constexpr auto relaxed = std::memory_order_relaxed;
+    const auto get = [this] (std::string_view id) -> double
+    {
+        size_t i = 0;
+        while (id != PARAMS[i].id) ++i;                        // a dozen of them, once per block
+        return raw[i]->load (std::memory_order_relaxed);
+    };
     EngineParams p;
     p.playing = playing.load (relaxed);
     p.aspect = aspect.load (relaxed);
     p.centsStep = centsStep.load (relaxed);
-    p.freeze = freeze.load (relaxed);
-    p.bounce = bounce.load (relaxed);
-    p.plate = DEFAULT_PLATE;
+    p.speed = get ("speed");
+    p.reach = get ("reach");
+    p.freeze = get ("freeze") >= 0.5;
+    p.bounce = get ("bounce") >= 0.5;
+    p.plate = { get ("plate"), get ("plateSize"), get ("plateRing"), get ("plateDamp") };
+    p.pitchMin = get ("pitchMin");
+    p.pitchMax = std::max (get ("pitchMax"), p.pitchMin + 1);  // a host can cross them
+    p.grid = ixi::pitchGridFromIndex ((int) std::lround (get ("pitchGrid")));
+    p.scale = ixi::clampScale ((int) std::lround (get ("scale")));
     return p;
 }
 
@@ -114,8 +172,18 @@ void Model::togglePlay()
     notifySettings();
 }
 
-void Model::setFreeze (bool on) { freeze = on; notifySettings(); }
-void Model::setBounce (bool on) { bounce = on; notifySettings(); }
+void Model::setParam (const char* id, float value)
+{
+    if (auto* p = apvts.getParameter (id))
+    {
+        p->beginChangeGesture();
+        p->setValueNotifyingHost (p->convertTo0to1 (value));
+        p->endChangeGesture();
+    }
+    notifySettings();
+}
+
+void Model::takeParams() { for (size_t i = 0; i < raw.size(); ++i) seenParams[i] = raw[i]->load (std::memory_order_relaxed); }
 
 void Model::setGuides (bool on)
 {
@@ -126,6 +194,8 @@ void Model::setGuides (bool on)
 
 bool Model::readEngine()
 {
+    for (size_t i = 0; i < raw.size(); ++i)                    // the host, or a slider of the panel
+        if (! exactlyEqual (seenParams[i], raw[i]->load (std::memory_order_relaxed))) { notifySettings(); break; }
     const auto blocks = status.blocks.load (std::memory_order_acquire);
     const double now = Time::getMillisecondCounterHiRes();
     const bool worked = blocks != seenBlocks;
@@ -199,6 +269,7 @@ int Model::createPad (PadItem p)
     auto f = orders (p);
     f.active = true;
     f.held = 0;
+    f.muted = p.off = p.muted;
     f.x = p.x; f.y = p.y; f.sx = p.sx; f.sy = p.sy;
     pads.push_back (p);
     control.setPad (p.slot, f);
@@ -312,6 +383,16 @@ std::vector<int> Model::soundTargets (int id) const
     return p->selected ? selectedIds() : std::vector<int> { id };
 }
 
+/** Its circle goes the way of its handle, also after a bounce. */
+void Model::straighten (int id)
+{
+    auto* p = getPad (id);
+    PadChange f;
+    f.sx = p->sx = 1;
+    f.sy = p->sy = 1;
+    control.setPad (p->slot, f);
+}
+
 void Model::copyPad (int fromId, const std::vector<int>& to, bool all)
 {
     const auto* found = getPad (fromId);
@@ -332,14 +413,7 @@ void Model::copyPad (int fromId, const std::vector<int>& to, bool all)
         if (from.hasSound()) ++p.given;
     });
     if (all)                                                   // the circle goes the way of the handle, also after a bounce
-        for (const int id : ids)
-        {
-            auto* p = getPad (id);
-            PadChange f;
-            f.sx = p->sx = 1;
-            f.sy = p->sy = 1;
-            control.setPad (p->slot, f);
-        }
+        for (const int id : ids) straighten (id);
     notifyToast ((all ? "Pad " + String (padNumber (fromId)) : "Sound of pad " + String (padNumber (fromId)) + " (" + soundName (from) + ")")
                  + " copied to " + padsText (ids) + ".");
 }
@@ -347,6 +421,7 @@ void Model::copyPad (int fromId, const std::vector<int>& to, bool all)
 void Model::setPadSample (const std::vector<int>& ids, int sampleId)
 {
     if (getSample (sampleId) == nullptr) return;
+    lastSource = Source::Sample;
     editPads (ids, [sampleId] (PadItem& p)
     {
         const bool other = p.sampleId != sampleId;
@@ -355,6 +430,216 @@ void Model::setPadSample (const std::vector<int>& ids, int sampleId)
         p.sampleId = sampleId;
         if (other) { p.t0 = 0; p.t1 = 1; }
     });
+}
+
+// ---------------------------------------------------------------- what the panel does
+std::vector<int> Model::cardIds() const
+{
+    auto ids = selectedIds();
+    if (ids.empty()) for (auto& p : pads) ids.push_back (p.id);
+    return ids;
+}
+
+String Model::cardText() const
+{
+    const auto ids = cardIds();
+    return ids.empty() ? String ("NO PADS") : cardIsAll() ? String ("ALL PADS") : ids.size() > 1 ? String (ids.size()) + " PADS" : "PAD #" + String (padNumber (ids.front()));
+}
+
+const PadItem* Model::primary() const
+{
+    if (const auto* p = getPad (primaryId); p != nullptr && p->selected) return p;
+    for (auto& p : pads) if (p.selected) return &p;
+    return nullptr;
+}
+
+void Model::setSolo (bool on)
+{
+    if (on && ! solo) notifyToast (primary() != nullptr ? "Solo: only the selected pads are heard" : "Solo: select a pad to hear it alone");
+    solo = on;
+    notifyPads();
+}
+
+/** Solo: the engine knows nothing of it, the others are muted there. Their circles go on and count for the size of the ones that are heard. */
+void Model::tellMutes()
+{
+    const bool some = solo && primary() != nullptr;
+    for (auto& p : pads)
+        if (const bool off = p.muted || (some && ! p.selected); off != p.off)
+        {
+            PadChange f;
+            f.muted = p.off = off;
+            control.setPad (p.slot, f);
+        }
+}
+
+void Model::setSource (Source src)
+{
+    const auto ids = cardIds();
+    lastSource = src;
+    if (ids.empty()) return;
+    const int sample = getSample (lastSampleId) != nullptr ? lastSampleId : 0;
+    editPads (ids, [&] (PadItem& p)
+    {
+        if (p.src == src) return;
+        p.src = src;
+        if (src == Source::Sample && p.sampleId == 0) { p.sampleId = sample; p.t0 = 0; p.t1 = 1; }
+        if (p.hasSound()) ++p.given;
+    });
+    notifyToast (sourceName (src) + " on " + (cardIsAll() ? String ("every pad") : padsText (ids)) + ".");
+}
+
+void Model::setSynth (const std::function<void (Synth&)>& fn)
+{
+    fn (lastSynth);
+    editPads (cardIds(), [&fn] (PadItem& p) { fn (p.synth); });
+}
+
+float Model::loudest() const
+{
+    const auto ids = cardIds();
+    float db = ids.empty() ? DEFAULT_PAD_DB : -1000.0f;
+    for (const int id : ids) db = std::max (db, getPad (id)->volDb);
+    return db;
+}
+
+void Model::setVolumes (float db)
+{
+    const auto ids = cardIds();
+    bool same = mix.size() == ids.size();                      // the differences are remembered while nothing else touches these volumes
+    for (size_t i = 0; same && i < ids.size(); ++i) same = mix[i].id == ids[i] && exactlyEqual (mix[i].now, getPad (ids[i])->volDb);
+    if (! same)
+    {
+        const float top = loudest();
+        mix.clear();
+        for (const int id : ids) mix.push_back ({ id, getPad (id)->volDb - top, 0.0f });
+    }
+    for (auto& m : mix) m.now = std::max (-60.0f, db + m.difference);
+    editPads (ids, [this] (PadItem& p) { for (auto& m : mix) if (m.id == p.id) p.volDb = m.now; });
+}
+
+constexpr double PAD_GAP = 32.0;                               // units between the pads at the start
+
+/** The original's start: four in a row, around the centre. */
+Point<double> Model::clusterPlace (int k) const
+{
+    return { 0.5 + (k % 4 - 1.5) * PAD_GAP / (UNITS_H * aspect.load()), 0.5 + (k / 4 - 0.5) * PAD_GAP / UNITS_H };
+}
+
+/** Together in the middle, with its circle still: its handle already points away from the centre. */
+void Model::placePad (PadItem& p, int k)
+{
+    const auto at = clusterPlace (k);
+    p.hx = at.x;
+    p.hy = at.y;
+    p.ha = std::atan2 ((at.y - 0.5) * UNITS_H, (at.x - 0.5) * UNITS_H * aspect.load());
+    p.hm = 0;
+}
+
+void Model::sendCircle (int id, double x, double y)
+{
+    auto* p = getPad (id);
+    PadChange f;
+    f.x = p->x = x;
+    f.y = p->y = y;
+    control.setPad (p->slot, f);
+}
+
+void Model::newPad()
+{
+    auto& random = juce::Random::getSystemRandom();
+    const double angle = random.nextDouble() * MathConstants<double>::twoPi, r = PAD_GAP * (1 + random.nextDouble());
+    PadItem p;
+    p.hx = p.x = 0.5 + std::cos (angle) * r / (UNITS_H * aspect.load());
+    p.hy = p.y = 0.5 + std::sin (angle) * r / UNITS_H;
+    p.ha = angle;
+    p.src = lastSource;
+    p.synth = lastSynth;
+    p.sampleId = getSample (lastSampleId) != nullptr ? lastSampleId : library.empty() ? 0 : library.front()->id;
+    if (const int id = createPad (p); id != 0)
+    {
+        ++getPad (id)->given;
+        selectOnly (id);
+    }
+}
+
+void Model::resetPositions()
+{
+    const auto ids = cardIds();
+    if (ids.empty()) return;
+    for (const int id : ids)
+        if (! getPad (id)->locked)
+        {
+            const auto at = clusterPlace (padNumber (id) - 1);
+            editPads ({ id }, [at] (PadItem& p) { p.hx = at.x; p.hy = at.y; });
+            sendCircle (id, at.x, at.y);
+            straighten (id);
+        }
+    notifyPads();
+    notifyToast ("Pads back together in the middle");
+}
+
+std::vector<int> Model::movable()
+{
+    std::vector<int> ids;
+    for (const int id : cardIds()) if (! getPad (id)->locked) ids.push_back (id);
+    if (ids.empty()) notifyToast (pads.empty() ? "No pads" : "All those pads are locked");
+    return ids;
+}
+
+/** Always over the whole field: inside the area of the selection, that area shrank every time. */
+void Model::scramble (bool squares, bool circles)
+{
+    const auto ids = movable();
+    if (ids.empty()) return;
+    const auto at = [] { return 0.08 + juce::Random::getSystemRandom().nextDouble() * 0.84; };
+    if (squares) editPads (ids, [&at] (PadItem& p) { p.hx = at(); p.hy = at(); });
+    if (circles) for (const int id : ids) sendCircle (id, at(), at());
+    notifyPads();
+    notifyToast ((squares && circles ? "Pads and circles" : squares ? "Pads" : "Circles") + String (" scrambled") + String::fromUTF8 (" \xc2\xb7 ")
+                 + (primary() != nullptr ? padsText (ids) : "every pad"));
+}
+
+/** From slow to three quarters of the longest handle: with all of it, the circles only flash by. */
+void Model::scrambleVectors()
+{
+    const auto ids = movable();
+    if (ids.empty()) return;
+    auto& random = juce::Random::getSystemRandom();
+    editPads (ids, [&random] (PadItem& p)
+    {
+        p.ha = (random.nextDouble() * 2 - 1) * MathConstants<double>::pi;
+        p.hm = HANDLE_MAX * (0.08 + 0.67 * random.nextDouble());
+    });
+    for (const int id : ids) straighten (id);
+    const auto e = engineParams();
+    notifyToast ("Vectors scrambled" + String::fromUTF8 (" \xc2\xb7 ") + (primary() != nullptr ? padsText (ids) : "every pad")
+                 + (e.freeze ? " (Freeze is on)" : e.speed <= 0 ? " (Speed is 0)" : ""));
+}
+
+void Model::resetToDefault()
+{
+    for (const auto& d : PARAMS) if (String (d.id) != "masterVolume") setParam (d.id, d.def);
+    background = Colours::white;
+    solo = false;
+    cardOrder.clear();
+    for (auto& [name, open] : cardOpen) open = true;           // it opens cards, and closes none
+    std::vector<int> ids;
+    for (auto& p : pads) ids.push_back (p.id);
+    editPads (ids, [this] (PadItem& p)
+    {
+        placePad (p, padNumber (p.id) - 1);
+        p.volDb = DEFAULT_PAD_DB;
+        p.reverse = p.loopXfade = p.muted = p.locked = false;
+    });
+    for (const int id : ids)
+    {
+        sendCircle (id, getPad (id)->hx, getPad (id)->hy);
+        straighten (id);
+    }
+    notifyPads();
+    notifySettings();
+    notifyToast ("Settings and pad layout back to default");
 }
 
 String Model::soundName (const PadItem& p) const
@@ -434,16 +719,50 @@ int Model::addToLibrary (Loaded l)
     return id;
 }
 
+void Model::chooseSample (int id)
+{
+    const auto* s = getSample (id);
+    if (s == nullptr) return;
+    lastSampleId = id;
+    lastSource = Source::Sample;
+    armedSampleId = 0;
+    setPadSample (cardIds(), id);
+    if (primary() == nullptr) notifyToast (s->name + (pads.empty() ? " goes to the next new pad." : " on every pad."));
+}
+
+void Model::deleteSample (int id)
+{
+    const auto it = std::find_if (library.begin(), library.end(), [id] (auto& s) { return s->id == id; });
+    if (it == library.end()) return;
+    const String name = (*it)->name;
+    library.erase (it);
+    std::vector<int> users;
+    for (auto& p : pads) if (p.sampleId == id) users.push_back (p.id);
+    editPads (users, [] (PadItem& p) { p.sampleId = 0; });
+    control.removeSample (id);
+    if (lastSampleId == id) lastSampleId = library.empty() ? 0 : library.front()->id;
+    if (armedSampleId == id) armedSampleId = 0;
+    listeners.call ([] (Listener& l) { l.libraryChanged(); });
+    notifyToast ("Deleted " + name + " from the library");
+}
+
+void Model::deleteAllSamples()
+{
+    while (! library.empty()) deleteSample (library.back()->id);
+    notifyToast ("Library emptied");
+}
+
 bool Model::isAudioFile (const File& f) { return f.hasFileExtension ("wav;aif;aiff;flac;ogg;mp3;m4a;aac"); }
 
-void Model::importAudioFiles (const Array<File>& files, std::vector<int> toPads)
+void Model::importAudioFiles (const Array<File>& files, std::optional<std::vector<int>> onto)
 {
     Array<File> audio;
     for (auto& f : files) if (isAudioFile (f)) audio.add (f);
     if (audio.isEmpty()) return;
     ++loading;
     WeakReference<Model> weak (this);
-    loader.addJob ([weak, audio, toPads, fmt = &formats]
+    // the pads are fixed now: a selection that changes while the files load does not move the sound
+    loader.addJob ([weak, audio, onto, selected = selectedIds(), fmt = &formats]
     {
         auto loaded = std::make_shared<std::vector<Loaded>>();
         auto problems = std::make_shared<Problems>();
@@ -481,14 +800,14 @@ void Model::importAudioFiles (const Array<File>& files, std::vector<int> toPads)
             catch (const std::bad_alloc&) { problems->noMemory.add (f.getFileName()); continue; }
             if (ok) loaded->push_back (std::move (l)); else problems->unread.add (f.getFileName());
         }
-        MessageManager::callAsync ([weak, loaded, problems, toPads]
+        MessageManager::callAsync ([weak, loaded, problems, onto, selected]
         {
-            if (auto* m = weak.get()) m->onFilesLoaded (std::move (*loaded), *problems, toPads);
+            if (auto* m = weak.get()) m->onFilesLoaded (std::move (*loaded), *problems, onto, selected);
         });
     });
 }
 
-void Model::onFilesLoaded (std::vector<Loaded> files, const Problems& problems, const std::vector<int>& toPads)
+void Model::onFilesLoaded (std::vector<Loaded> files, const Problems& problems, const std::optional<std::vector<int>>& onto, const std::vector<int>& selected)
 {
     --loading;
     std::vector<int> added;
@@ -496,8 +815,27 @@ void Model::onFilesLoaded (std::vector<Loaded> files, const Problems& problems, 
         if (const int id = addToLibrary (std::move (f)); id != 0) added.push_back (id);
         else { notifyToast ("The library is full", true); break; }
     std::vector<int> ids;                                      // the ones that are still there
-    for (const int id : toPads) if (getPad (id) != nullptr) ids.push_back (id);
-    if (! added.empty())
+    for (const int id : onto ? *onto : selected) if (getPad (id) != nullptr) ids.push_back (id);
+    if (! added.empty())                                       // the menu of the panel needs them before they are given
+        listeners.call ([] (Listener& l) { l.libraryChanged(); });
+    const String dot = String::fromUTF8 (" \xc2\xb7 ");
+    if (added.size() == 1 && ! onto)
+    {
+        const auto& s = *getSample (added.front());
+        lastSampleId = armedSampleId = s.id;
+        setPadSample (ids, s.id);
+        notifyToast ("Loaded " + s.name + (ids.empty() ? String() : dot + "on " + padsText (ids)) + dot + "the next pad you click takes it too");
+    }
+    else if (added.size() > 1 && ! onto)
+    {
+        lastSampleId = added.back();
+        size_t k = 0;
+        std::vector<int> empty;
+        for (auto& p : pads) if (! p.hasSound()) empty.push_back (p.id);
+        for (const int id : empty) if (k < added.size()) setPadSample ({ id }, added[k++]);
+        notifyToast ("Loaded " + String (added.size()) + " samples" + (k > 0 ? dot + String (k) + " given to empty pads" : String()));
+    }
+    else if (! added.empty())
     {
         const auto& s = *getSample (added.front());
         lastSampleId = s.id;
@@ -506,7 +844,6 @@ void Model::onFilesLoaded (std::vector<Loaded> files, const Problems& problems, 
         if (! ids.empty()) text << String::fromUTF8 (" \xc2\xb7 on ") << padsText (ids);
         text << ".";
         if (added.size() > 1) text << " " << String (added.size() - 1) << " more in the library.";
-        listeners.call ([] (Listener& l) { l.libraryChanged(); });
         notifyToast (text);
     }
     StringArray bad;
@@ -514,6 +851,40 @@ void Model::onFilesLoaded (std::vector<Loaded> files, const Problems& problems, 
     if (! problems.noMemory.isEmpty()) bad.add ("Not enough memory for: " + problems.noMemory.joinIntoString (", "));
     if (! problems.unread.isEmpty())   bad.add ("Could not read: " + problems.unread.joinIntoString (", "));
     if (! bad.isEmpty()) notifyToast (bad.joinIntoString (String::fromUTF8 (" \xc2\xb7 ")), true);
+}
+
+// ---------------------------------------------------------------- what the app remembers of its interface
+ValueTree Model::toValueTree() const
+{
+    ValueTree v ("MODEL"), cards ("CARDS");
+    v.setProperty ("panel", panelShown, nullptr);
+    v.setProperty ("guides", guides, nullptr);
+    v.setProperty ("background", background.toString(), nullptr);
+    v.setProperty ("sand", sand, nullptr);
+    v.setProperty ("padAnimation", padAnimation, nullptr);
+    v.setProperty ("padOutline", padOutline, nullptr);
+    if (! cardOrder.isEmpty()) cards.setProperty ("order", cardOrder.joinIntoString (","), nullptr);
+    for (auto& [name, open] : cardOpen) cards.setProperty (name, open, nullptr);
+    v.appendChild (cards, nullptr);
+    return v;
+}
+
+void Model::fromValueTree (const ValueTree& v)
+{
+    panelShown = v.getProperty ("panel", panelShown);
+    guides = v.getProperty ("guides", guides);
+    background = Colour::fromString (v.getProperty ("background", background.toString()).toString()).withAlpha (1.0f);
+    sand = v.getProperty ("sand", sand);
+    padAnimation = v.getProperty ("padAnimation", padAnimation);
+    padOutline = v.getProperty ("padOutline", padOutline);
+    if (const auto cards = v.getChildWithName ("CARDS"); cards.isValid())
+    {
+        cardOrder = StringArray::fromTokens (cards.getProperty ("order").toString(), ",", {});
+        cardOpen.clear();
+        for (int i = 0; i < cards.getNumProperties(); ++i)
+            if (const auto name = cards.getPropertyName (i).toString(); name != "order") cardOpen[name] = (bool) cards.getProperty (name);
+    }
+    notifySettings();
 }
 
 } // namespace clinamen

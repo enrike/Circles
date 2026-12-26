@@ -9,3 +9,6 @@ using Check = std::function<void (bool, const juce::String&)>;
 void fieldTests (const Check&, const juce::File& shots);
 /** To be asked until it says yes: the files that they load come from another thread. */
 bool fieldTestsDone (const Check&);
+
+/** The settings, the cards of the panel (panel_tests.cpp). */
+void panelTests (const Check&, const juce::File& shots);

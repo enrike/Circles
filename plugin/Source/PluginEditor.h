@@ -38,7 +38,7 @@ public:
 private:
     void timerCallback() override;
     void toast (const juce::String& s, bool isError) override { toastView.show (s, isError); toastView.toFront (false); }
-    void importSound (std::vector<int> toPads);
+    void importSound (std::optional<std::vector<int>> toPads);
     void showDrop (bool on, int pad);
     void checkHeldKeys();
 

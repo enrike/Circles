@@ -297,7 +297,7 @@ void menu (Bench& b)
     b.model.select ([] (const PadItem& p) { return p.locked; });
     choose (a, "lock position");
     b.model.selectOnly (c);
-    b.check (choose (c, "freeze circles") && b.model.freeze, "freeze circles");
+    b.check (choose (c, "freeze circles") && b.model.isFrozen(), "freeze circles");
     choose (c, "freeze circles");
     b.check (choose (c, "stop") && ! b.model.isPlaying() && choose (c, "play") && b.model.isPlaying(), "stop and play");
     b.model.select ([&] (const PadItem& p) { return p.id != a; });
@@ -342,10 +342,10 @@ void keys (Bench& b)
     for (int i = 0; i < 5; ++i) press (esc);
     b.check (sounds(), "and again, and again: it never stops the sound");
 
-    b.check (press (KeyPress (' ', {}, ' ')) && b.model.bounce && press (KeyPress (' ', {}, ' ')) && ! b.model.bounce && b.model.isPlaying(), "Space: bounce or wrap, not Play");
-    b.check (press (KeyPress ('f', {}, 'f')) && b.model.freeze && press (KeyPress ('f', {}, 'f')) && ! b.model.freeze, "F: freeze");
+    b.check (press (KeyPress (' ', {}, ' ')) && b.model.isBouncing() && press (KeyPress (' ', {}, ' ')) && ! b.model.isBouncing() && b.model.isPlaying(), "Space: bounce or wrap, not Play");
+    b.check (press (KeyPress ('f', {}, 'f')) && b.model.isFrozen() && press (KeyPress ('f', {}, 'f')) && ! b.model.isFrozen(), "F: freeze");
     b.check (press (KeyPress ('g', {}, 'g')) && ! b.model.guides && press (KeyPress ('g', {}, 'g')) && b.model.guides, "G: guides");
-    b.check (! press (KeyPress ('f', ModifierKeys::ctrlModifier, 'f')) && ! b.model.freeze, "with Ctrl they are the host's");
+    b.check (! press (KeyPress ('f', ModifierKeys::ctrlModifier, 'f')) && ! b.model.isFrozen(), "with Ctrl they are the host's");
     press (KeyPress (KeyPress::deleteKey));
     b.check (b.model.pads.size() == 2, "Delete with nothing selected: nothing");
     b.model.selectOnly (c);

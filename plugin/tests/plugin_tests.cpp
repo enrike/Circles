@@ -132,7 +132,7 @@ struct Runner : private Timer
     {
         switch (step)
         {
-            case 0: sound(); state(); fieldTests (check, shots); ++step; return;
+            case 0: sound(); state(); fieldTests (check, shots); panelTests (check, shots); ++step; return;
             case 1:
             {
                 if (! fieldTestsDone (check)) return;

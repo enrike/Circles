@@ -111,7 +111,7 @@ FieldComponent::Under FieldComponent::under (P at) const
 }
 
 // ---------------------------------------------------------------- what moves
-bool FieldComponent::isSounding (const PadItem& p) const { return model.isPlaying() && p.hasSound() && ! p.muted && p.level > 0.002f; }
+bool FieldComponent::isSounding (const PadItem& p) const { return model.isPlaying() && p.hasSound() && ! p.off && p.level > 0.002f; }
 
 /** How loud a pad is, 0..1: its circle times its Vol. (the default Vol. = 1). The root keeps the quiet ones visible. */
 float FieldComponent::pulseSize (const PadItem& p, double level) const
@@ -128,7 +128,7 @@ void FieldComponent::showNote (const PadItem& p, Look& l)
     const bool steps = e.playing && p.line && (e.grid == ixi::PitchGrid::Scale || e.grid == ixi::PitchGrid::Harmonic);
     const auto was = l.shown;
     l.shown = steps ? std::optional<double> (model.pitchOf (p)) : std::nullopt;
-    if (! steps || ! was || std::abs (*l.shown - *was) < 1e-4 || ! model.padAnimation || p.muted || ! p.hasSound()) return;
+    if (! steps || ! was || std::abs (*l.shown - *was) < 1e-4 || ! model.padAnimation || p.off || ! p.hasSound()) return;
     const double range = std::max (e.pitchMax, e.pitchMin + 1) - e.pitchMin, level = p.isStruck() ? p.d / e.reach : p.level;
     if (level < 0.002 || std::abs (e.pitchMin + (1 - p.y) * range - *l.shown) > 0.02 * range) return;
     l.turn = 1;
@@ -261,7 +261,7 @@ void FieldComponent::paintCircle (Graphics& g, const PadItem& p)
 {
     const P at = circleOf (p);
     const float r = std::max (1.0f, (float) p.d / 2) * unit();
-    const bool audible = ! p.muted && p.hasSound();
+    const bool audible = ! p.off && p.hasSound();
     g.setColour (audible ? padColour (p.id).withAlpha (0.18f + 0.32f * std::min (1.0f, model.isPlaying() ? p.level : 0.6f)) : GREY_FILL.withMultipliedAlpha (0.25f));
     g.fillEllipse (around (at, r));
     if (! p.isStruck() || ! isSounding (p)) return;
@@ -298,9 +298,9 @@ void FieldComponent::paintCentre (Graphics& g, const PadItem& p)
     const float r = sound ? 7.0f : 4.5f;
     if (sound) { g.setColour (Colours::white.withAlpha (0.85f)); g.fillEllipse (around (at, r)); }
     if (l.turn > 0.5f) { g.setColour (colour.withAlpha ((2 * l.turn - 1) * (0.3f + 0.7f * l.turnSize))); g.fillEllipse (around (at, r)); }
-    g.setColour (colour.withAlpha (p.muted ? 0.4f : 1.0f));
+    g.setColour (colour.withAlpha (p.off ? 0.4f : 1.0f));
     g.drawEllipse (around (at, r), 1);
-    if (sound) drawSourceIcon (g, p.src, at, p.muted ? slate400 : colour, 0.5f);
+    if (sound) drawSourceIcon (g, p.src, at, p.off ? slate400 : colour, 0.5f);
     if (p.selected)                                 // the same mark as its square, round
     {
         g.setColour (blue);
@@ -331,8 +331,8 @@ void FieldComponent::paintPad (Graphics& g, const PadItem& p, bool dark)
     g.fillPath (shape.outline, here);
     if (p.hasSound())                               // flat colour, and its sound drawn inside
     {
-        const float faint = p.muted ? 0.35f : 1.0f;
-        const auto ink = p.muted ? PAD_DARK : padInk (p.id);
+        const float faint = p.off ? 0.35f : 1.0f;
+        const auto ink = p.off ? PAD_DARK : padInk (p.id);
         g.setColour (colour.withAlpha (faint));
         g.fillPath (shape.outline, here);
         if (l.flash > 0)
@@ -348,7 +348,7 @@ void FieldComponent::paintPad (Graphics& g, const PadItem& p, bool dark)
             g.setColour (padInk (p.id) == Colours::white ? PAD_DARK : Colours::white);
             g.fillRect (at.x - BOX / 2 + std::round (p.phase * (BOX - 1)), at.y - BOX / 2, 1.5f, BOX);
         }
-        if (model.padOutline) { g.setColour (PAD_DARK.withAlpha (p.muted ? 0.4f : 1.0f)); g.strokePath (shape.outline, PathStrokeType (1.0f), here); }
+        if (model.padOutline) { g.setColour (PAD_DARK.withAlpha (p.off ? 0.4f : 1.0f)); g.strokePath (shape.outline, PathStrokeType (1.0f), here); }
         if (isSounding (p) && ! model.padAnimation)  // no pulses: a still ring tells that it sounds
         {
             g.setColour (colour);
@@ -374,7 +374,7 @@ void FieldComponent::paintPad (Graphics& g, const PadItem& p, bool dark)
     }
     paintBeside (g, p, shape, at, dark);
     if (p.muted) { g.setColour (dark ? Colours::white : PAD_DARK); g.drawLine (at.x - 13, at.y + 13, at.x + 13, at.y - 13, 1.4f); }
-    if (model.padAnimation && model.isPlaying() && p.isStruck() && ! p.muted && p.phase >= 0)      // Repeat: a dot goes round once per blow, at the top when it strikes
+    if (model.padAnimation && model.isPlaying() && p.isStruck() && ! p.off && p.phase >= 0)      // Repeat: a dot goes round once per blow, at the top when it strikes
     {
         const float a = p.phase * MathConstants<float>::twoPi - MathConstants<float>::halfPi, orbit = shape.reach + 4;
         const P dot = at + P (std::cos (a), std::sin (a)) * orbit;
@@ -406,7 +406,7 @@ void FieldComponent::paintBeside (Graphics& g, const PadItem& p, const PadShape&
     const auto place = AffineTransform::translation (side > 0 ? x + 0.8f : x - 0.8f - digits.getBounds().getWidth(), marks ? y - 5 : y);
     g.setColour (model.background.withAlpha (0.7f));      // a rim, to be read on anything
     g.strokePath (digits, PathStrokeType (3.0f, PathStrokeType::curved), place);
-    g.setColour (ink.withAlpha (p.muted || ! p.hasSound() ? 0.55f : 1.0f));
+    g.setColour (ink.withAlpha (p.off || ! p.hasSound() ? 0.55f : 1.0f));
     g.fillPath (digits, place);
     if (! marks) return;
     g.setColour (ink);
@@ -625,6 +625,12 @@ void FieldComponent::mouseDown (const MouseEvent& e)
                 model.holdCircle (c.id, at.x / (float) getWidth(), at.y / (float) getHeight());
             }
         }
+        else if (const auto* armed = model.getSample (model.armedSampleId))         // just loaded
+        {
+            model.setPadSample ({ u.id }, armed->id);
+            model.notifyToast ("Pad " + String (model.padNumber (u.id)) + ": " + armed->name);
+            model.armedSampleId = 0;
+        }
         else if (! p->hasSound() && model.lastSampleId != 0) model.setPadSample ({ u.id }, model.lastSampleId);      // an empty pad takes the last sound
         setMouseCursor (p->locked ? MouseCursor::PointingHandCursor : MouseCursor::DraggingHandCursor);
     }
@@ -797,7 +803,7 @@ PopupMenu FieldComponent::makeMenu (int id) const
     m.addColouredItem (Delete, many ? "delete pads" : "delete pad", rose);
     m.addSeparator();
     if (model.isPlaying()) m.addItem (Stop, "stop"); else m.addItem (Play, "play");
-    m.addItem (Freeze, "freeze circles", true, model.freeze);
+    m.addItem (Freeze, "freeze circles", true, model.isFrozen());
     return m;
 }
 
@@ -817,7 +823,7 @@ void FieldComponent::menuChosen (int id, int item)
         case Delete:  model.removePads (ids); return;
         case Stop:
         case Play:    if (model.isPlaying() == (item == Stop)) model.togglePlay(); return;      // it may have changed while the menu was open
-        case Freeze:  model.setFreeze (! model.freeze); return;
+        case Freeze:  model.setFreeze (! model.isFrozen()); return;
         default: break;
     }
     if (item >= CopySoundBase)

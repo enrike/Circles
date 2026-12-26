@@ -97,7 +97,7 @@ bool ClinamenEditor::keyPressed (const KeyPress& k)
     if (mods.isCommandDown() || mods.isCtrlDown() || mods.isAltDown()) return false;
     if (k.isKeyCode (KeyPress::spaceKey))           // bounce / wrap, the original's key; not Play (docs/DECISIONS.md)
     {
-        if (! spaceDown) model.setBounce (! model.bounce);
+        if (! spaceDown) model.setBounce (! model.isBouncing());
         spaceDown = true;
         return true;
     }
@@ -105,14 +105,14 @@ bool ClinamenEditor::keyPressed (const KeyPress& k)
     switch (CharacterFunctions::toLowerCase (k.getTextCharacter()))
     {
         case 'c': cDown = true; return true;
-        case 'f': model.setFreeze (! model.freeze); return true;
+        case 'f': model.setFreeze (! model.isFrozen()); return true;
         case 'g': model.setGuides (! model.guides); return true;
         default: return false;
     }
 }
 
 // ---------------------------------------------------------------- files
-void ClinamenEditor::importSound (std::vector<int> toPads)
+void ClinamenEditor::importSound (std::optional<std::vector<int>> toPads)
 {
     chooser = std::make_unique<FileChooser> ("Load Sample(s)", File::getSpecialLocation (File::userMusicDirectory),
                                              // both cases: zenity / kdialog (Linux) match the patterns case-sensitively
@@ -151,7 +151,8 @@ void ClinamenEditor::filesDropped (const StringArray& names, int x, int y)
     showDrop (false, 0);
     Array<File> files;
     for (auto& f : names) files.add (File (f));
-    proc.model.importAudioFiles (files, pad != 0 ? proc.model.soundTargets (pad) : proc.model.selectedIds());
+    if (pad != 0) proc.model.importAudioFiles (files, proc.model.soundTargets (pad));
+    else          proc.model.importAudioFiles (files);
 }
 
 void ClinamenEditor::paintOverChildren (Graphics& g)

@@ -4,6 +4,9 @@
 
 #include <JuceHeader.h>
 
+#include <map>
+#include <optional>
+
 #include "dsp/BuiltInSounds.h"
 #include "dsp/EngineControl.h"
 
@@ -16,7 +19,33 @@ constexpr float DEFAULT_PAD_DB = -1.4f;
 constexpr double HANDLE_R0 = 20.0, HANDLE_MAX = 80.0;         // units: the handle's ring (speed 0) and its longest reach past it
 constexpr int MAX_SAMPLE_MINUTES = 30;                        // longer files are refused, as in Slicer (a damaged header can claim hours)
 
-constexpr Plate::Settings DEFAULT_PLATE { 0.5, 0.5, 0.5, 0.5 };       // Amount, Size, Ring, Damp: the web's app. Its card comes in stage 3b
+constexpr double REACH_MIN = 40.0, REACH_MAX = 600.0;         // units
+
+// ---------------------------------------------------------------- parameters: the settings of the whole app, which a host can automate
+struct ParamDef
+{
+    const char* id;
+    const char* name;
+    float min, max, def;
+    const char* unit;
+    enum Kind { Float, Int, Bool, Choice } kind;
+};
+inline constexpr ParamDef PARAMS[] = {
+    { "masterVolume", "Master Volume",   MASTER_MIN_DB, 6.0f, MASTER_DEFAULT_DB, "dB", ParamDef::Float },
+    { "speed",        "Speed",           0.0f,   3.0f,   1.0f,   "x",  ParamDef::Float },
+    { "reach",        "Reach",           (float) REACH_MIN, (float) REACH_MAX, 200.0f, "", ParamDef::Float },
+    { "bounce",       "Bounce",          0.0f,   1.0f,   0.0f,   "",   ParamDef::Bool },
+    { "freeze",       "Freeze",          0.0f,   1.0f,   0.0f,   "",   ParamDef::Bool },
+    { "plate",        "Plate Amount",    0.0f,   1.0f,   0.5f,   "",   ParamDef::Float },
+    { "plateSize",    "Plate Size",      (float) PLATE_SIZE_MIN, (float) PLATE_SIZE_MAX, 0.5f,   "",   ParamDef::Float },
+    { "plateRing",    "Plate Ring",      0.0f,   1.0f,   0.5f,   "",   ParamDef::Float },
+    { "plateDamp",    "Plate Damp",      0.0f,   1.0f,   0.5f,   "",   ParamDef::Float },
+    { "pitchMin",     "Pitch Range Min", -36.0f, 36.0f,  -12.0f, "st", ParamDef::Int },
+    { "pitchMax",     "Pitch Range Max", -36.0f, 36.0f,  12.0f,  "st", ParamDef::Int },
+    { "pitchGrid",    "Pitch Grid",      0.0f,   (float) (ixi::kNumPitchGrids - 1), 0.0f, "", ParamDef::Choice },
+    { "scale",        "Scale",           0.0f,   (float) (ixi::kNumScales - 1), (float) ixi::kDefaultScale, "", ParamDef::Choice },
+};
+constexpr int NUM_PARAMS = (int) std::size (PARAMS);
 
 inline juce::String formatDb (float db)
 {
@@ -26,6 +55,11 @@ juce::String formatPitch (double st, bool cents);             // cents: two deci
 juce::String formatPan (double pan);
 juce::String noteName (int midi);
 juce::String sourceName (Source);
+
+/** How the panel writes them. */
+juce::String formatSpeed (double);
+juce::String formatPercent (double);
+juce::String formatRing (double);                             // of the plate, seconds
 
 juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
@@ -54,6 +88,7 @@ struct PadItem
     bool reverse = false, loopXfade = false, muted = false, locked = false;
     float volDb = DEFAULT_PAD_DB;
     bool selected = false;
+    bool off = false;                                         // not heard: muted, or left out by Solo. What the engine was told
     uint32_t given = 0;                                       // +1 when it gets a sound: it flashes
 
     // from the engine
@@ -79,7 +114,7 @@ struct SampleItem
 class Model
 {
 public:
-    explicit Model (Engine&);
+    Model (Engine&, juce::AudioProcessorValueTreeState&);
     ~Model();
 
     struct Listener
@@ -99,22 +134,36 @@ public:
     /** The app opens playing, as the others: a plugin that opened stopped would be silent in its song. */
     std::atomic<bool> playing { true };
     /** The shape of the field, which gives the distances. The last one stays with the editor closed, as in the web. */
-    std::atomic<double> aspect { 4.0 / 3.0 };
+    std::atomic<double> aspect { 959.0 / 946.0 };             // the one of the window that opens first
     /** The ruler's tick, 10 cents or 50 in a low field: what Cents rounds to. */
     std::atomic<double> centsStep { 10.0 };
-    std::atomic<bool> freeze { false }, bounce { false };
     /** All but the master volume. From any thread. */
     EngineParams engineParams() const noexcept;
 
     bool isPlaying() const { return playing.load(); }
     void togglePlay();
-    void setFreeze (bool);
-    void setBounce (bool);
+    float param (const char* id) const { return apvts.getRawParameterValue (id)->load(); }
+    void setParam (const char* id, float value);              // as an edit of the user, with its gesture
+    bool isFrozen() const   { return param ("freeze") >= 0.5f; }
+    bool isBouncing() const { return param ("bounce") >= 0.5f; }
+    void setFreeze (bool on) { setParam ("freeze", on ? 1.0f : 0.0f); }
+    void setBounce (bool on) { setParam ("bounce", on ? 1.0f : 0.0f); }
 
     // ---- of the interface only ----
     juce::Colour background = juce::Colours::white;
     bool guides = true, padAnimation = true, padOutline = false, sand = true;
     void setGuides (bool);
+    void setSand (bool on)         { sand = on; notifySettings(); }
+    void setPadAnimation (bool on) { padAnimation = on; notifySettings(); }
+    void setPadOutline (bool on)   { padOutline = on; notifySettings(); }
+    void setBackground (juce::Colour c) { background = c.withAlpha (1.0f); notifySettings(); }
+
+    // ---- the panel: shown or not, the cards that are open, and their order when the user has changed it (docs/DECISIONS.md) ----
+    bool panelShown = true;
+    void setPanelShown (bool on)   { panelShown = on; notifySettings(); }
+    std::map<juce::String, bool> cardOpen;                    // by the name of the card
+    juce::StringArray cardOrder;                              // empty: that of the app
+
     bool isFieldDark() const { return background.getPerceivedBrightness() < 0.5f; }
 
     // ---- pads ----
@@ -135,6 +184,30 @@ public:
     void select (const std::function<bool (const PadItem&)>& which);
     void selectOnly (int id)      { select ([id] (const PadItem& p) { return p.id == id; }); primaryId = id; }
     void toggleSelected (int id);
+
+    // what the panel's cards do; they act on the selected pads, or on all of them with none selected (guide §3)
+    std::vector<int> cardIds() const;
+    /** ALL PADS, 3 PADS, PAD #1, NO PADS. */
+    juce::String cardText() const;
+    bool cardIsAll() const { return pads.size() > 1 && cardIds().size() == pads.size(); }
+    /** The one whose values the cards show: the last one clicked, or the first of all. */
+    const PadItem* primary() const;                           // selected; nullptr with none
+    const PadItem* shown() const { return primary() != nullptr ? primary() : pads.empty() ? nullptr : &pads.front(); }
+    bool solo = false;                                        // only the selected pads are heard. Never saved
+    void setSolo (bool);
+    void setSource (Source);
+    /** One of the settings of the sources, on every pad of the card; New Pad takes it too. */
+    void setSynth (const std::function<void (Synth&)>&);
+    /** The loudest one gets this and the others keep their difference with it, also after having been at the bottom. */
+    void setVolumes (float db);
+    float loudest() const;
+    void newPad();
+    void removeCardPads()     { removePads (cardIds()); }
+    void resetPositions();
+    void scramble (bool squares, bool circles);
+    void scrambleVectors();
+    /** The settings, the places of the pads and the cards of the panel. The sounds stay. */
+    void resetToDefault();
 
     /** Carried by hand, 0..1: it goes there and waits. Then let go. */
     void holdCircle (int id, double x, double y);
@@ -158,9 +231,18 @@ public:
     // ---- library ----
     std::vector<std::unique_ptr<SampleItem>> library;
     const SampleItem* getSample (int id) const;
-    int lastSampleId = 0;                                     // for the next empty pad that is clicked
-    /** Reads audio files in the background; the first one goes to those pads. */
-    void importAudioFiles (const juce::Array<juce::File>&, std::vector<int> toPads);
+    int lastSampleId = 0;                                     // for the next empty pad that is clicked, and for New Pad
+    int armedSampleId = 0;                                    // just loaded: the next pad that is clicked takes it, whatever it has
+    Synth lastSynth;                                          // the last ones chosen, for New Pad
+    Source lastSource = Source::Lines;
+    /** Chosen in the menu of the card: the pads of the card play it. */
+    void chooseSample (int sampleId);
+    /** The pads that use it are left empty. */
+    void deleteSample (int id);
+    void deleteAllSamples();
+    /** Reads audio files in the background. `onto`: the first one goes to those pads (a drop on a pad, its menu). Without it one file goes to the
+        selected pads and to the next one that is clicked, and several go to the empty ones. */
+    void importAudioFiles (const juce::Array<juce::File>&, std::optional<std::vector<int>> onto = {});
     bool isLoading() const { return loading > 0; }
     static bool isAudioFile (const juce::File&);
 
@@ -170,18 +252,32 @@ public:
     /** Brings what the engine says to the pads; for the editor's timer. True when something has changed. */
     bool readEngine();
 
-    juce::ValueTree toValueTree() const { return juce::ValueTree ("MODEL"); }   // pads and settings: stage 4
-    void fromValueTree (const juce::ValueTree&) {}
+    /** What the app remembers of its interface. The pads and the library: stage 4. */
+    juce::ValueTree toValueTree() const;
+    void fromValueTree (const juce::ValueTree&);
 
 private:
     struct Loaded { juce::String name, path; SampleData data; std::vector<float> peaks; };
     struct Problems { juce::StringArray tooLong, noMemory, unread; };
-    void onFilesLoaded (std::vector<Loaded>, const Problems&, const std::vector<int>& toPads);
+    void onFilesLoaded (std::vector<Loaded>, const Problems&, const std::optional<std::vector<int>>& onto, const std::vector<int>& selected);
     int addToLibrary (Loaded);
     void startScene();
     void measureDistances();
-    void notifyPads()     { listeners.call ([] (Listener& l) { l.padsChanged(); }); }
-    void notifySettings() { listeners.call ([] (Listener& l) { l.settingsChanged(); }); }
+    juce::Point<double> clusterPlace (int index) const;       // 0..1
+    void placePad (PadItem&, int index);
+    void sendCircle (int id, double x, double y);
+    void straighten (int id);
+    std::vector<int> movable();                               // of the card, without the locked ones; says so when there are none
+    void tellMutes();
+    void takeParams();
+    void notifyPads()     { tellMutes(); listeners.call ([] (Listener& l) { l.padsChanged(); }); }
+    void notifySettings() { takeParams(); listeners.call ([] (Listener& l) { l.settingsChanged(); }); }
+
+    juce::AudioProcessorValueTreeState& apvts;
+    std::array<const std::atomic<float>*, NUM_PARAMS> raw {};
+    std::array<float, NUM_PARAMS> seenParams {};              // the host changes them too: the editor hears of it
+    struct Mix { int id; float difference, now; };
+    std::vector<Mix> mix;
 
     juce::ListenerList<Listener> listeners;
     int nextPadId = 1;
