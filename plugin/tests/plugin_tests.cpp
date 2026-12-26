@@ -138,7 +138,7 @@ struct Runner : private Timer
                 if (! fieldTestsDone (check)) return;
                 // the host's thread asks for the state and gives it back while the message thread runs the editor
                 editor.reset (static_cast<ClinamenEditor*> (proc->createEditor()));
-                editor->setSize (1280, 800);
+                editor->setSize (1280, 990);
                 editor->addToDesktop (ComponentPeer::windowHasTitleBar);
                 editor->setVisible (true);
                 editor->toFront (true);
@@ -179,7 +179,7 @@ struct Runner : private Timer
                 }
                 {
                     auto& e = proc->engine;
-                    check (std::abs (proc->model.aspect.load() - 1280.0 / (800 - 44)) < 1e-9, "the engine knows the shape of the field");
+                    check (std::abs (proc->model.aspect.load() - 960.0 / (990 - 44)) < 1e-9, "the engine knows the shape of the field");
                     const float x = e.status.pads[0].x;
                     render (*proc, 100);
                     check (e.status.pads[0].active && ! approximatelyEqual (x, e.status.pads[0].x.load()) && ! e.status.pads[9].active, "the circles travel, and the interface can see where");

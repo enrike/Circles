@@ -174,12 +174,15 @@ void Model::togglePlay()
 
 void Model::setParam (const char* id, float value)
 {
-    if (auto* p = apvts.getParameter (id))
-    {
-        p->beginChangeGesture();
-        p->setValueNotifyingHost (p->convertTo0to1 (value));
-        p->endChangeGesture();
-    }
+    beginParam (id);
+    moveParam (id, value);
+    endParam (id);
+}
+
+void Model::moveParam (const char* id, float value)
+{
+    auto* p = apvts.getParameter (id);
+    p->setValueNotifyingHost (p->convertTo0to1 (value));
     notifySettings();
 }
 

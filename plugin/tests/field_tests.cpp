@@ -35,6 +35,7 @@ struct Bench
     explicit Bench (const Check& c) : check (c)
     {
         proc.prepareToPlay (48000, 512);
+        model.setPanelShown (false);                            // the field as wide as the window
         editor.setSize (1280, 800);
         field.clock = [this] { return ms; };
         field.mouseIsDown = [] { return true; };

@@ -5,6 +5,8 @@
 #include "PluginProcessor.h"
 #include "ui/TopBar.h"
 #include "ui/FieldComponent.h"
+#include "ui/CardStack.h"
+#include "ui/PanelCards.h"
 #include "ixi/standalone/MaximiseButton.h"
 #include "ixi/ui/Toast.h"
 
@@ -32,11 +34,17 @@ public:
 
     clinamen::FieldComponent& getField() { return field; }
     ixi::Toast& getToast() { return toastView; }
+    clinamen::CardPanel& getPanel() { return panel; }
 
     static constexpr int MIN_W = 820, MIN_H = 560;
 
 private:
     void timerCallback() override;
+    void padsChanged() override     { syncPanel(); }
+    void libraryChanged() override  { syncPanel(); }
+    void settingsChanged() override;
+    void syncPanel()                { for (auto* c : panel.stack.getCards()) static_cast<clinamen::ModelCard*> (c)->sync(); }
+    void addCards();
     void toast (const juce::String& s, bool isError) override { toastView.show (s, isError); toastView.toFront (false); }
     void importSound (std::optional<std::vector<int>> toPads);
     void showDrop (bool on, int pad);
@@ -46,6 +54,8 @@ private:
     ixi::ui::IxiLookAndFeel lnf;
     clinamen::TopBar topBar;
     clinamen::FieldComponent field;
+    clinamen::CardPanel panel;
+    bool shownPlaying = false;
     ixi::Toast toastView;
     ixi::MaximiseButton maximise;
     juce::TooltipWindow tooltips { this, 600 };

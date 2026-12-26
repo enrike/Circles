@@ -819,7 +819,7 @@ void FieldComponent::menuChosen (int id, int item)
         case Reverse: model.editPads (ids, [&] (PadItem& q) { q.reverse = ! p.reverse; }); return;
         case Import:  if (onImportSound) onImportSound (ids); return;
         case Lock:    model.editPads (ids, [&] (PadItem& q) { q.locked = ! p.locked; }); return;
-        case Clone:   model.clonePads (ids, (BOX + 6) / std::max (1, getWidth())); return;
+        case Clone:   model.clonePads (ids, cloneStep()); return;
         case Delete:  model.removePads (ids); return;
         case Stop:
         case Play:    if (model.isPlaying() == (item == Stop)) model.togglePlay(); return;      // it may have changed while the menu was open

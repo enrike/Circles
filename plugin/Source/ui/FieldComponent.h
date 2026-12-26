@@ -39,6 +39,8 @@ public:
     juce::Point<float> handleOf (const PadItem&) const;
     int padAt (juce::Point<float>) const;                      // the square under it; 0 = none
 
+    double cloneStep() const { return (BOX + 6) / std::max (1, getWidth()); }      // how far a copy goes: beside its pad
+
     void tick() { timerCallback(); }                           // for the tests
     juce::PopupMenu makeMenu (int id) const;
     void menuChosen (int id, int item);

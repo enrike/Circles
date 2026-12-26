@@ -189,10 +189,206 @@ void cards (Rig& r)
     r.check (! r.at (b).locked && std::abs (r.at (b).hx - (0.5 - 16 / W)) < 1e-9 && exactlyEqual (r.at (a).hm, 0.0) && approximatelyEqual (r.at (a).volDb, DEFAULT_PAD_DB) && r.at (a).src == Source::Sample,
              "reset to default: the places, the volumes and the switches; the sounds stay");
 }
+
+/** The panel in its editor, with a pretended mouse. */
+struct Desk
+{
+    explicit Desk (const Check& c) : check (c) { editor.setSize (1280, 990); }
+    const Check& check;
+    ClinamenProcessor proc;
+    ClinamenEditor editor { proc };
+    Model& model = proc.model;
+    CardStack& stack = editor.getPanel().stack;
+
+    template <class C> C& card() const { for (auto* c : stack.getCards()) if (auto* p = dynamic_cast<C*> (c)) return *p; std::abort(); }
+    static MouseEvent event (Component& c, Point<int> at, Point<int> down, int clicks = 1)
+    {
+        const auto now = Time::getCurrentTime();
+        return { Desktop::getInstance().getMainMouseSource(), at.toFloat(), ModifierKeys::leftButtonModifier, 1.0f, 0, 0, 0, 0, &c, &c, now, down.toFloat(), now, clicks, at != down };
+    }
+    static void click (Component& c, Point<int> at) { c.mouseDown (event (c, at, at)); c.mouseUp (event (c, at, at)); }
+    /** On one of the sides of a switch. */
+    static void click (SwitchRow& s, bool on) { click (s.sw, { on ? s.sw.getWidth() - 8 : 8, 10 }); }
+    /** Drags the bar of a card (as they were added) to a height of the stack. */
+    void drag (int which, int y, bool drop = true)
+    {
+        auto& grip = stack.getGrip (which);
+        const Point<int> from (36, 9);
+        stack.pointerY = [y] { return y; };
+        grip.mouseDown (event (grip, from, from));
+        grip.mouseDrag (event (grip, from + Point<int> (0, 5), from));
+        if (drop) grip.mouseUp (event (grip, from, from));
+    }
+    String order() const { StringArray n; for (auto* c : stack.getCards()) n.add (c->name); return n.joinIntoString (" "); }
+};
+
+void folding (Desk& d)
+{
+    auto& motion = d.card<MotionCard>();
+    d.check (d.order() == "pad src ctl motion plate set", "the cards, in the order of the app");
+    const int open = motion.getHeight();
+    d.check (! motion.badge.isVisible(), "open, MOTION says nothing in its title");
+    Desk::click (motion.head, { 20, 10 });
+    d.check (! motion.isOpen() && motion.getHeight() == ixi::ui::FoldHead::kClosed && ! motion.speed.slider.isVisible() && ! d.model.isCardOpen ("motion"), "a click on the title closes a card");
+    d.check (motion.badge.isVisible() && motion.badge.getText() == String::fromUTF8 ("1.00\xc3\x97"), "closed, it still tells the speed");
+    d.model.setFreeze (true);
+    d.check (motion.badge.getText() == "Frozen", "or that it is frozen");
+    d.model.setFreeze (false);
+    d.stack.getGrip (3).mouseDoubleClick (Desk::event (d.stack.getGrip (3), { 36, 9 }, { 36, 9 }, 2));
+    d.check (motion.isOpen() && motion.getHeight() == open && motion.speed.slider.isVisible(), "a double-click on the bar opens it");
+    int y = 6;
+    bool stacked = true;
+    for (auto* c : d.stack.getCards()) { stacked = stacked && c->getY() == y; y = c->getBottom() + 6; }
+    d.check (stacked && d.stack.getHeight() == y, "one under the other, 6 px apart");
+}
+
+void ordering (Desk& d)
+{
+    d.drag (5, 10, false);
+    d.check (d.order().startsWith ("pad") && d.stack.cancelDrag() && ! d.stack.cancelDrag(), "a card in the hand can be let go");
+    auto& grip = d.stack.getGrip (5);
+    grip.mouseDrag (Desk::event (grip, { 36, 40 }, { 36, 9 }));
+    grip.mouseUp (Desk::event (grip, { 36, 40 }, { 36, 9 }));
+    d.check (d.order() == "pad src ctl motion plate set", "and the same drag does not take it again");
+    d.drag (5, 10);
+    d.check (d.order() == "set pad src ctl motion plate" && d.model.cardOrder.joinIntoString (" ") == d.order(), "SETTINGS to the top, and the app remembers it");
+    d.drag (0, 5000);
+    d.check (d.order() == "set src ctl motion plate pad", "PAD to the end");
+    d.drag (1, d.stack.getCards()[2]->getBounds().getCentreY() - 2);
+    d.check (d.order() == "set src ctl motion plate pad", "over its own place it stays");
+    {
+        ClinamenEditor other (d.proc);
+        StringArray n;
+        for (auto* c : other.getPanel().stack.getCards()) n.add (c->name);
+        d.check (n.joinIntoString (" ") == d.order(), "a window opened again has the same order");
+    }
+    d.stack.setOrder ({ "plate", "gone", "pad", "plate" });
+    d.check (d.order() == "plate set pad src ctl motion", "an order from another version: unknown names out, new cards after the one they follow in the app");
+    d.model.resetToDefault();
+    d.check (d.order() == "pad src ctl motion plate set" && d.model.cardOrder.isEmpty() && d.stack.getOrder().isEmpty(), "reset to default: the order of the app");
+}
+
+void controls (Desk& d)
+{
+    auto& m = d.model;
+    auto& pad = d.card<PadCard>();
+    auto& src = d.card<SourceCard>();
+    auto& ctl = d.card<ControlCard>();
+    auto& motion = d.card<MotionCard>();
+    auto& plate = d.card<PlateCard>();
+    auto& set = d.card<SettingsCard>();
+    const int a = m.pads[0].id, b = m.pads[1].id;
+
+    d.check (pad.badge.getText() == "ALL PADS" && src.badge.getText() == "ALL PADS" && ctl.badge.getText() == "ALL PADS" && ! ctl.cloneBtn.isEnabled(), "none selected: the three cards say ALL PADS");
+    m.selectOnly (a);
+    m.setSource (Source::Lines);
+    d.check (pad.badge.getText() == String::fromUTF8 ("Lines \xc2\xb7 ") + noteName (roundToInt (m.getPad (a)->synth.note)) && src.badge.getText() == "PAD #1" && ctl.cloneBtn.isEnabled(), "one selected: its number and its sound");
+    pad.volume.slider.setValue (-20, sendNotificationSync);
+    d.check (approximatelyEqual (m.getPad (a)->volDb, -20.0f) && ! approximatelyEqual (m.getPad (b)->volDb, -20.0f) && pad.volume.value.getText() == "-20.0 dB", "Vol.");
+    pad.volume.slider.mouseDoubleClick (Desk::event (pad.volume.slider, { 20, 10 }, { 20, 10 }, 2));
+    d.check (approximatelyEqual (m.getPad (a)->volDb, DEFAULT_PAD_DB) && std::abs (pad.volume.slider.getValue() - DEFAULT_PAD_DB) < 1e-4, "double-click: its first value");
+    Desk::click (pad.mute, true);
+    Desk::click (pad.lock, true);
+    d.check (m.getPad (a)->muted && m.getPad (a)->locked && ! m.getPad (b)->muted && pad.tags[2].getText() == "MUTED" && pad.tags[3].getText() == "LOCKED", "Mute and Lock, and the title says them");
+    m.select ([] (const PadItem&) { return false; });
+    d.check (pad.mute.sw.isMixed() && pad.lock.sw.isMixed() && ! pad.solo.sw.isMixed(), "some on and some off: neither side is lit");
+    Desk::click (pad.mute, false);
+    Desk::click (pad.lock, false);
+    d.check (! m.getPad (a)->muted && ! pad.mute.sw.isMixed(), "a click sets them all");
+    Desk::click (pad.solo, true);
+    d.check (m.solo, "Solo");
+    Desk::click (pad.solo, false);
+
+    // the sources, and only their own controls
+    m.selectOnly (a);
+    int open[NUM_SOURCES] {};
+    for (int i = 0; i < NUM_SOURCES; ++i)
+    {
+        Desk::click (src.sources, src.sources.cell (i).getCentre());
+        open[i] = src.getHeight();
+        d.check (m.getPad (a)->src == (Source) i && src.control ("Detune", (Source) i).slider.isVisible() && src.region.isVisible() == (i == 0) && src.reverse.sw.isVisible() == (i == 0)
+                 && src.bandsBox.isVisible() == (i == 2 || i == 3) && src.syncRow.sw.isVisible() == (i >= 4) && src.control ("Tone", Source::Lines).slider.isVisible() == (i == 1),
+                 "the button of " + sourceName ((Source) i) + " and its controls");
+    }
+    d.check (open[0] > open[1] && open[5] > open[2] && src.getBottom() + 6 == ctl.getY(), "the card is as high as what it shows");
+    auto& repeat = src.control ("Repeat", Source::Klang);
+    repeat.slider.setValue (200, sendNotificationSync);
+    d.check (std::abs (m.getPad (a)->synth.blows - 12) < 1e-9 && repeat.value.getText() == "720 BPM", "Repeat at its top: 720 BPM");
+    Desk::click (src.syncRow, true);
+    d.check (m.getPad (a)->synth.sync && ! m.getPad (b)->synth.sync, "Sync");
+    repeat.slider.setValue (1, sendNotificationSync);
+    d.check (std::abs (m.getPad (a)->synth.blows * 60 - 20) < 1e-9 && approximatelyEqual (repeat.slider.getValue(), 1.0), "its first step: 20");
+    repeat.slider.setValue (0, sendNotificationSync);
+    d.check (repeat.value.getText() == "once" && ! src.syncRow.sw.isEnabled(), "and at its bottom, once: there is nothing to keep in time");
+    src.control ("Note", Source::Klang).slider.setValue (60, sendNotificationSync);
+    d.check (approximatelyEqual (m.getPad (a)->synth.note, 60.0) && src.control ("Note", Source::Klang).value.getText() == "C4" && approximatelyEqual (m.lastSynth.note, 60.0), "Note");
+    m.setSource (Source::Spectral);
+    d.check (! set.scaleBox.isEnabled(), "the Scale waits for something that uses it");
+    src.bandsBox.setSelectedItemIndex (1, sendNotificationSync);
+    d.check (m.getPad (a)->synth.bands == 1 && set.scaleBox.isEnabled(), "Bands on the notes of the scale: it can be chosen");
+
+    // a sample
+    m.setSource (Source::Sample);
+    src.sampleBox.setSelectedId (m.library[3]->id, sendNotificationSync);
+    d.check (m.getPad (a)->sampleId == m.library[3]->id && pad.badge.getText().startsWith (m.library[3]->name.substring (0, 3)), "the menu of samples");
+    src.region.editor.onChange (0.25f, 0.5f);
+    d.check (std::abs (m.getPad (a)->t0 - 0.25) < 1e-6 && std::abs (m.getPad (a)->t1 - 0.5) < 1e-6 && std::abs (src.region.editor.start() - 0.25f) < 1e-6f, "the region of the selected pad");
+    src.region.editor.reset();
+    d.check (exactlyEqual (m.getPad (a)->t1, 1.0), "and Full");
+    m.select ([] (const PadItem&) { return false; });
+    d.check (src.region.editor.getHint() == "Select a pad", "none selected: Region says so");
+
+    // the settings of all of them
+    motion.reach.slider.setValue (300, sendNotificationSync);
+    d.check (std::abs (m.engineParams().reach - 300) < 0.01 && motion.reach.value.getText() == "300", "Reach");
+    Desk::click (motion.edges, true);
+    d.check (m.isBouncing(), "Edges");
+    plate.amount.slider.setValue (0, sendNotificationSync);
+    d.check (m.engineParams().plate.amount <= 0 && plate.amount.value.getText() == "off", "the plate off");
+    set.range.setMinAndMaxValues (-24, 5, sendNotificationSync);
+    d.check (exactlyEqual (m.engineParams().pitchMin, -24.0) && exactlyEqual (m.engineParams().pitchMax, 5.0), "Pitch Range");
+    set.gridBox.setSelectedItemIndex (2, sendNotificationSync);
+    d.check (m.engineParams().grid == ixi::PitchGrid::Scale && set.scaleBox.isEnabled(), "Grid");
+    Desk::click (set.outline, true);
+    d.check (m.padOutline, "Pad outline");
+    auto* host = d.proc.apvts.getParameter ("speed");
+    host->setValueNotifyingHost (host->convertTo0to1 (3));
+    m.readEngine();
+    d.check (std::abs (motion.speed.slider.getValue() - 3) < 1e-4, "what the host moves is seen in the panel");
+
+    // Kill
+    ctl.killBtn.onClick();
+    d.check (m.pads.size() == 8 && ctl.killBtn.isArmed(), "Kill with none selected asks first");
+    m.selectOnly (a);
+    d.check (! ctl.killBtn.isArmed(), "and forgets it when one is selected");
+    ctl.killBtn.onClick();
+    d.check (m.pads.size() == 7, "a selected one goes at once");
+    m.select ([] (const PadItem&) { return false; });
+    ctl.killBtn.onClick();
+    ctl.killBtn.onClick();
+    d.check (m.pads.size() == 7 && ! ctl.killBtn.isArmed(), "quick clicks in a row never get to all of them");
+    m.removeCardPads();
+    d.check (pad.badge.getText() == "NO PADS" && ! ctl.killBtn.isEnabled() && ! pad.volume.slider.isEnabled() && src.region.editor.getHint() == "No pads", "without pads the panel says so");
+    ctl.newBtn.onClick();
+    d.check (m.pads.size() == 1 && src.badge.getText() == "PAD #1", "New Pad");
+
+    d.editor.setSize (ClinamenEditor::MIN_W, ClinamenEditor::MIN_H);
+    bool inside = true;
+    for (auto* c : d.stack.getCards())
+        for (auto* k : c->getChildren())
+            if (k->isVisible()) inside = inside && c->getLocalBounds().contains (k->getBounds());
+    d.check (inside && d.editor.getPanel().getWidth() == 300, "everything fits in the narrowest panel");
+}
 } // namespace
 
 void panelTests (const Check& check, const File&)
 {
+    {
+        Desk d (check);
+        folding (d);
+        ordering (d);
+        controls (d);
+    }
     Rig r (check);
     parameters (r);
     cards (r);

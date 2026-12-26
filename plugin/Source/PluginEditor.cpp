@@ -11,12 +11,27 @@ static constexpr int ESC_KEY = 0xff1b;              // its X keysym (HeldKeys.h)
 static const int ESC_KEY = KeyPress::escapeKey;
 #endif
 
+/** Only the menus take the keyboard when they are clicked. A click on a label or a button goes up to the container, and JUCE would give the focus to its first menu:
+    then the keys stop doing what they do in the field (guide §10). */
+static void keepFocus (Component& parent)
+{
+    for (auto* c : parent.getChildren())
+    {
+        if (dynamic_cast<ComboBox*> (c) != nullptr) continue;
+        c->setMouseClickGrabsKeyboardFocus (false);
+        c->setWantsKeyboardFocus (false);
+        keepFocus (*c);
+    }
+}
+
 ClinamenEditor::ClinamenEditor (ClinamenProcessor& p)
     : AudioProcessorEditor (p), proc (p), topBar (p), field (p.model)
 {
     setLookAndFeel (&lnf);
     addAndMakeVisible (topBar);
     addAndMakeVisible (field);
+    addCards();
+    addChildComponent (panel);
     addChildComponent (toastView);
     toastView.relayout = [this] { toastView.placeIn (field.getBounds()); };
     field.circlesFirst = [this] { return cDown; };
@@ -33,7 +48,39 @@ ClinamenEditor::ClinamenEditor (ClinamenProcessor& p)
         h = jmin (h, (int) d->userBounds.getHeight() - 60);
     }
     setSize (jmax (MIN_W, w), jmax (MIN_H, h));
+    settingsChanged();
+    keepFocus (*this);
     startTimerHz (15);
+}
+
+void ClinamenEditor::addCards()
+{
+    auto& model = proc.model;
+    auto source = std::make_unique<clinamen::SourceCard> (model);
+    source->onLoad = [this] { importSound ({}); };
+    auto control = std::make_unique<clinamen::ControlCard> (model);
+    control->onClone = [this, &model] { model.clonePads (model.selectedIds(), field.cloneStep()); };
+    panel.stack.addCard (std::make_unique<clinamen::PadCard> (model));
+    panel.stack.addCard (std::move (source));
+    panel.stack.addCard (std::move (control));
+    panel.stack.addCard (std::make_unique<clinamen::MotionCard> (model));
+    panel.stack.addCard (std::make_unique<clinamen::PlateCard> (model));
+    panel.stack.addCard (std::make_unique<clinamen::SettingsCard> (model));
+    panel.stack.onFold = [&model] (clinamen::Card& c) { model.setCardOpen (c.name, ! c.isOpen()); };
+    panel.stack.onOrder = [this, &model] { model.cardOrder = panel.stack.getOrder(); };
+}
+
+void ClinamenEditor::settingsChanged()
+{
+    const auto& model = proc.model;
+    panel.stack.setOrder (model.cardOrder);
+    for (auto* c : panel.stack.getCards()) c->setOpen (model.isCardOpen (c->name));
+    syncPanel();
+    if (panel.isVisible() != model.panelShown)
+    {
+        panel.setVisible (model.panelShown);
+        resized();
+    }
 }
 
 ClinamenEditor::~ClinamenEditor()
@@ -46,6 +93,7 @@ void ClinamenEditor::resized()
 {
     auto r = getLocalBounds();
     topBar.setBounds (r.removeFromTop (44));
+    if (panel.isVisible()) panel.setBounds (r.removeFromRight (jlimit (300, 350, getWidth() / 4)));
     field.setBounds (r);
     if (toastView.isVisible()) toastView.placeIn (field.getBounds());
 }
@@ -88,9 +136,11 @@ bool ClinamenEditor::keyPressed (const KeyPress& k)
         // guide §3, "Esc never stops the sound": each press does one thing, the first that applies
         if (escDown) return true;                   // held down: it does not go on to the next one
         escDown = true;
-        if (field.cancelDrag()) return true;
-        if (Desktop::getInstance().getMainMouseSource().isDragging()) return true;      // a control in use
+        if (field.cancelDrag() || panel.stack.cancelDrag()) return true;
+        if (Desktop::getInstance().getMainMouseSource().isDragging()) return true;      // a control in use: without the selection it would act on every pad
+        const bool inMenu = dynamic_cast<ComboBox*> (getCurrentlyFocusedComponent()) != nullptr;
         grabKeyboardFocus();   // never unfocusAllComponents(): with no focus at all the keys would not get here (guide §10)
+        if (inMenu) return true;
         model.select ([] (const clinamen::PadItem&) { return false; });
         return true;
     }

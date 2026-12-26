@@ -144,6 +144,11 @@ public:
     void togglePlay();
     float param (const char* id) const { return apvts.getRawParameterValue (id)->load(); }
     void setParam (const char* id, float value);              // as an edit of the user, with its gesture
+    // a slider: the host records it as one gesture
+    void beginParam (const char* id) { apvts.getParameter (id)->beginChangeGesture(); }
+    void moveParam (const char* id, float value);
+    void endParam (const char* id)   { apvts.getParameter (id)->endChangeGesture(); }
+    const juce::NormalisableRange<float>& paramRange (const char* id) const { return apvts.getParameter (id)->getNormalisableRange(); }
     bool isFrozen() const   { return param ("freeze") >= 0.5f; }
     bool isBouncing() const { return param ("bounce") >= 0.5f; }
     void setFreeze (bool on) { setParam ("freeze", on ? 1.0f : 0.0f); }
@@ -161,7 +166,9 @@ public:
     // ---- the panel: shown or not, the cards that are open, and their order when the user has changed it (docs/DECISIONS.md) ----
     bool panelShown = true;
     void setPanelShown (bool on)   { panelShown = on; notifySettings(); }
-    std::map<juce::String, bool> cardOpen;                    // by the name of the card
+    std::map<juce::String, bool> cardOpen;                    // by the name of the card; the others, as the first time
+    bool isCardOpen (const juce::String& name) const { const auto it = cardOpen.find (name); return it == cardOpen.end() || it->second; }
+    void setCardOpen (const juce::String& name, bool on) { cardOpen[name] = on; notifySettings(); }
     juce::StringArray cardOrder;                              // empty: that of the app
 
     bool isFieldDark() const { return background.getPerceivedBrightness() < 0.5f; }
