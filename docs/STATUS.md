@@ -22,7 +22,7 @@ Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-promp
 | 6 MIDI; 7 final review | later (`docs/port-prompt.md`) |
 
 - **Seen by hand in 3b** (the real Standalone, with a pretended mouse and keyboard on Linux): moving and folding cards, Esc, the help, full screen, F after a click on the panel.
-- **Tests**: `clinamen_engine_tests <rate>`, `clinamen_plugin_tests`, `clinamen_host_tests` (VST3 and LV2), pluginval 5 (VST3): all pass on Linux. ASan + UBSan: the three of them. TSan: only the engine, with two threads.
+- **Tests**: `clinamen_engine_tests <rate>`, `clinamen_plugin_tests`, `clinamen_host_tests` (VST3 and LV2), pluginval 5 (VST3): all pass on Linux. ASan + UBSan: the three of them. TSan: the engine with two threads, and the plugin tests, without reports.
   Not tried: Windows, macOS, a real sound card, a DAW.
 - **The reference**: `node plugin/tests/web/make-reference.js` runs the web's engine and saves its output (`plugin/tests/web/README.md`); `reference_tests.cpp` does the same with the C++ one and compares. Only to be run when a scene is added.
 - **What it opens with**: the web's eight still pads with Lines. The field and the panel are whole, with mouse, menu and keys (H, V, F11, Space, F, G, C, Del, Esc).
