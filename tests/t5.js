@@ -11,7 +11,7 @@ const at=await p.evaluate(()=>px(pads[0]));await p.mouse.click(at[0],at[1],{butt
 await p.keyboard.press('Escape');await w();a=await s();ok('Esc closes menu, still full',a.full&&!await p.isVisible('#menu')&&a.playing);
 await p.keyboard.press('h');ok('help visible',await p.isVisible('#help .box'));await p.keyboard.press('h');
 await p.keyboard.press('Escape');await w();a=await s();ok('Esc leaves, goes on playing',!a.full&&!a.fs&&a.playing&&a.head==44&&a.pan>0);
-await p.keyboard.press('Escape');await w();ok('next Esc stops',!(await s()).playing);await p.click('#play');
+await p.keyboard.press('Escape');await w();ok('next Esc: the sound goes on',(await s()).playing);
 for(const k of ['v','F11']){await p.keyboard.press(k);await w();const i=(await s()).full;await p.keyboard.press(k);await w();ok(k+' in and out',i&&!(await s()).full&&!(await s()).fs);}
 await p.keyboard.press('v');await w();await p.evaluate(()=>document.exitFullscreen());await p.waitForTimeout(100);await p.keyboard.press('Escape');await w();a=await s();ok('browser leaves by itself + its Esc: sound goes on',!a.full&&a.playing);
 await p.keyboard.press('v');await w();await p.mouse.move(600,30);await p.click('#fullExit');await w();ok('exit button',!(await s()).full);
