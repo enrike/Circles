@@ -14,8 +14,8 @@ Work branch: **`card-order`** (it contains `pad-look`). Not merged; the owner ha
 - **Every card folds now** (owner), in the same branch; closed, they still tell what matters. Not yet confirmed by the owner in use.
 - Scramble has a fourth button, **Vectors** (asked by the owner), in the same branch. Phones looked at: see DECISIONS.
 - **First thing to decide (owner): the name.** Clinamen (no synth or plugin of that name in a quick search), Prise ("plug" in French) or Circles (there is a synth called Circle2). Not a trademark check.
-- The owner tried moving the cards and asked for the bar, the folding and the double-click. **Proposed to the guide session** (26 Dec 2026, owner's yes): cards that move and all fold. No answer yet; tell the owner when it comes.
-- Also sent to it, as an idea to think about (owner's yes): the common C++ linked, not copied. The owner then asked to evaluate it: see "Common code" below. The result is not sent yet: ask the owner.
+- The owner tried moving the cards and asked for the bar, the folding and the double-click. **Proposed to the guide session** (26 Dec 2026, owner's yes): cards that move and all fold. Answer: noted in the guide as an idea, its rule does not change for now; suggested there: Circles first, in its JUCE port, then the shared part goes to `templates/`.
+- Also sent to it, as an idea to think about (owner's yes): the common C++ linked, not copied. The owner then asked to evaluate it: see "Common code" below. The guide session noted the idea too: not before Circles is in JUCE and the other apps are up to date.
 - In line with the guide at f60a586 (26 Dec 2026): what was new since 3cbcb46 is "Select a pad" in Region, which came from here.
 
 ## Common code of the apps: copied or linked? (evaluated 26 Dec 2026; not decided, and the guide session's to do)
