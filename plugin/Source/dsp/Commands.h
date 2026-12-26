@@ -20,6 +20,7 @@ struct PadChange
 {
     std::optional<bool> active;                        // true: a new pad; false: removed
     std::optional<double> x, y;                        // its circle, 0..1
+    std::optional<double> hx, hy;                      // its square, 0..1: where its sound goes into the plate
     std::optional<double> ha, hm;                      // the circle's direction (radians) and speed (the handle's length, units)
     std::optional<double> sx, sy;                      // +-1: turned round by a bounce
     std::optional<int> held;                           // 1 = carried by hand to tx, ty; 2 = let go
@@ -45,6 +46,7 @@ struct PadChange
     {
         fn (to.active, from.active);
         fn (to.x, from.x);               fn (to.y, from.y);
+        fn (to.hx, from.hx);             fn (to.hy, from.hy);
         fn (to.ha, from.ha);             fn (to.hm, from.hm);
         fn (to.sx, from.sx);             fn (to.sy, from.sy);
         fn (to.held, from.held);

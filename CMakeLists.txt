@@ -63,6 +63,7 @@ juce_generate_juce_header(Clinamen)
 set(CLINAMEN_SOURCES
     plugin/Source/dsp/Engine.cpp
     plugin/Source/dsp/EngineControl.cpp
+    plugin/Source/dsp/Plate.cpp
     plugin/Source/PluginProcessor.cpp
     plugin/Source/PluginEditor.cpp
     plugin/Source/ui/TopBar.cpp
@@ -114,7 +115,7 @@ if(CLINAMEN_BUILD_TESTS)
     # Engine tests: the pure DSP (no JUCE), at 44.1 / 48 / 96 kHz
     # (the C++ engine against the web's: plugin/tests/web/README.md)
     add_executable(clinamen_engine_tests plugin/tests/engine_tests.cpp plugin/tests/reference_tests.cpp
-        plugin/Source/dsp/Engine.cpp plugin/Source/dsp/EngineControl.cpp)
+        plugin/Source/dsp/Engine.cpp plugin/Source/dsp/EngineControl.cpp plugin/Source/dsp/Plate.cpp)
     target_include_directories(clinamen_engine_tests PRIVATE plugin/Source)
     find_package(Threads REQUIRED)
     target_link_libraries(clinamen_engine_tests PRIVATE Threads::Threads)

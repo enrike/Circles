@@ -39,6 +39,8 @@ void Engine::prepare (double sampleRate)
     vol = -1.0;
     limiter.prepare (sr);
     pluck.prepare (sr);
+    plate.prepare (sr);
+    plateOn = false;
     used = QUANTUM;
     clock = -1.0;
     for (int k = 0; k < MAX_PADS; ++k)
@@ -72,6 +74,7 @@ void Engine::process (float* outL, float* outR, int n, const EngineParams& param
 void Engine::publish() noexcept
 {
     constexpr auto relaxed = std::memory_order_relaxed;
+    for (size_t j = 0; j < (size_t) PLATE_MODES; ++j) status.plate[j].store (plateOn ? plate.levels()[j] : 0.0f, relaxed);
     for (int k = 0; k < MAX_PADS; ++k)
     {
         const auto& pd = pads[(size_t) k];
@@ -115,6 +118,9 @@ void Engine::quantum() noexcept
 {
     for (Command c; commands.pop (c);) handle (c);
     move (QUANTUM / sr);
+    plateOn = plate.isOn (p.plate);
+    if (plate.isRinging() && (! plateOn || (! p.playing && same (gain, 0.0)))) plate.clear();
+    if (plateOn) plate.begin (p.plate);
     if (numRemoved > 0) sweep();
     L.fill (0.0f);
     R.fill (0.0f);
@@ -124,10 +130,11 @@ void Engine::quantum() noexcept
         settle (k, false);
         auto& pd = pads[(size_t) k];
         if (! pd.active && ! pd.dying) continue;
-        if (pd.src == Source::Sample) samplePad (pd);
+        if (pd.src == Source::Sample) samplePad (k);
         else synthPad (k);
     }
     if (p.playing) clock += QUANTUM;
+    if (plateOn) plate.end (L.data(), R.data());
     master();
     if (p.playing || gain > 0 || ! limiter.empty()) limiter.process (L.data(), R.data(), QUANTUM);   // stopped: until its 3 ms are out
 }
@@ -319,6 +326,32 @@ void Engine::move (double dt) noexcept
 }
 
 // ---------------------------------------------------------------- sound
+void Engine::beginPad() noexcept
+{
+    if (! plateOn) return;
+    padL.fill (0.0f);
+    padR.fill (0.0f);
+}
+
+/** The pad has written its block: through the plate, in at its square and out at its circle. */
+void Engine::endPad (int slot, bool struck) noexcept
+{
+    if (! plateOn) return;
+    const auto& pd = pads[(size_t) slot];
+    Plate::Input in;
+    in.squareX = pd.hx;
+    in.squareY = pd.hy;
+    in.circleX = pd.x;
+    in.circleY = pd.y;
+    in.mono = mono.data();
+    in.left = padL.data();
+    in.right = padR.data();
+    in.gainL = pd.gl;
+    in.gainR = pd.gr;
+    in.struck = struck;
+    plate.pad (slot, in, L.data(), R.data());
+}
+
 /** Detune of the sources without blows nor loops: a new target every 0.3 to 1.2 s, reached slowly. */
 void Engine::wander (Pad& pd) noexcept
 {
@@ -355,7 +388,9 @@ void Engine::synthPad (int slot) noexcept
     const double th = std::max (0.0, std::min (1.0, pd.x)) * PI / 2;
     const double tl = std::cos (th) * pd.vol * 0.5, tr = std::sin (th) * pd.vol * 0.5;
     if (same (pd.pg, 0.0)) { pd.gl = tl; pd.gr = tr; }       // silent until now: nothing to smooth
-    const double de = pd.hold ? -cutStep : envStep;
+    const double de = pd.hold ? -cutStep : envStep, mv = pd.vol * 0.5;
+    beginPad();
+    auto *A = outL(), *B = outR();
     BandSettings rows;                                       // Spectral, Breath: around the pitch of the circle, and Detune moves them all
     rows.kind = (BandKind) pd.bands;
     rows.note = pd.note;
@@ -398,16 +433,19 @@ void Engine::synthPad (int slot) noexcept
             pd.gr += (tr - pd.gr) * smooth;
             pd.env = std::max (0.0, std::min (1.0, pd.env + de));
             const double g = voice[(size_t) i] * pd.pg * pd.env * pd.env * (3 - 2 * pd.env);
-            const auto at = (size_t) (o + i);
-            L[at] = (float) (L[at] + g * pd.gl);
-            R[at] = (float) (R[at] + g * pd.gr);
+            const int at = o + i;
+            A[at] = (float) (A[at] + g * pd.gl);
+            B[at] = (float) (B[at] + g * pd.gr);
+            mono[(size_t) at] = (float) (g * mv);
         }
     }
     pd.level = struck ? level * pd.pg : pd.pg;
+    endPad (slot, struck);
 }
 
-void Engine::samplePad (Pad& pd) noexcept
+void Engine::samplePad (int slot) noexcept
 {
+    auto& pd = pads[(size_t) slot];
     const auto* sample = findSample (pd.sample);
     if (sample == nullptr || sample->data.size() < 2) { pd.pg = 0; return; }
     const double target = p.playing && pd.active ? pd.prox : 0.0;
@@ -448,7 +486,9 @@ void Engine::samplePad (Pad& pd) noexcept
         return s0 + (s1 - s0) * f;
     };
 
-    const double de = pd.hold ? -cutStep : envStep;
+    const double de = pd.hold ? -cutStep : envStep, mv = pd.vol * 0.5;
+    beginPad();
+    auto *A = outL(), *B = outR();
     for (int i = 0; i < QUANTUM; ++i)
     {
         pd.pg += (target - pd.pg) * smooth;
@@ -477,9 +517,11 @@ void Engine::samplePad (Pad& pd) noexcept
             if (pd.pos < a) { pd.pos = last - std::fmod (a - pd.pos, turn); again(); }
         }
         const double g = v * pd.pg * pd.env * pd.env * (3 - 2 * pd.env);   // rounded: a straight ramp has audible corners
-        L[(size_t) i] = (float) (L[(size_t) i] + g * pd.gl);
-        R[(size_t) i] = (float) (R[(size_t) i] + g * pd.gr);
+        A[i] = (float) (A[i] + g * pd.gl);
+        B[i] = (float) (B[i] + g * pd.gr);
+        mono[(size_t) i] = (float) (g * mv);
     }
+    endPad (slot, true);
 }
 
 void Engine::master() noexcept

@@ -99,6 +99,7 @@ struct Scene
 {
     double rate = 0;
     int blocks = 0, keep = 1, pads = 0;
+    bool plate = false;                                          // and PLATE_STATE
     bool synth = false;                                          // the state has the web's SYNTH_STATE too
     struct Order { int block; std::string text; };
     std::vector<Order> orders;
@@ -118,6 +119,7 @@ struct Scene
             else if (word == "keep") in >> keep;
             else if (word == "pads") in >> pads;
             else if (word == "synth") in >> synth;
+            else if (word == "plate") in >> plate;
             else if (! word.empty())
             {
                 std::string rest;
@@ -175,6 +177,10 @@ struct Scene
         else if (k == "centsStep") p.centsStep = v;
         else if (k == "pitchMin") p.pitchMin = v;
         else if (k == "pitchMax") p.pitchMax = v;
+        else if (k == "plate") p.plate.amount = v;
+        else if (k == "plateSize") p.plate.size = v;
+        else if (k == "plateRing") p.plate.ring = v;
+        else if (k == "plateDamp") p.plate.damp = v;
         else return false;
         return true;
     }
@@ -190,11 +196,10 @@ struct Scene
         else if (k == "src") f.src = (Source) (int) v;
         else if (k == "bands") f.bands = (int) v;
         else if (k == "sync") f.sync = v > 0;
-        else if (k == "hx" || k == "hy") {}                       // the square: only the plate uses it (2c)
         else
         {
             const std::map<std::string, std::optional<double> PadChange::*> doubles {
-                { "x", &PadChange::x }, { "y", &PadChange::y }, { "ha", &PadChange::ha }, { "hm", &PadChange::hm }, { "sx", &PadChange::sx }, { "sy", &PadChange::sy },
+                { "x", &PadChange::x }, { "y", &PadChange::y }, { "hx", &PadChange::hx }, { "hy", &PadChange::hy }, { "ha", &PadChange::ha }, { "hm", &PadChange::hm }, { "sx", &PadChange::sx }, { "sy", &PadChange::sy },
                 { "tx", &PadChange::tx }, { "ty", &PadChange::ty }, { "t0", &PadChange::t0 }, { "t1", &PadChange::t1 }, { "vol", &PadChange::vol }, { "detune", &PadChange::detune },
                 { "note", &PadChange::note }, { "tone", &PadChange::tone }, { "glide", &PadChange::glide }, { "shimmer", &PadChange::shimmer },
                 { "ringTime", &PadChange::ringTime }, { "bright", &PadChange::bright }, { "rate", &PadChange::rate }, { "partials", &PadChange::partials },
@@ -215,15 +220,15 @@ static void sceneTest (const std::string& name, double rate)
     Scene s (name);
     if (std::abs (s.rate - rate) > 0) return;                    // each one was made at its rate
     const auto ref = readRef<float> (name + ".ref");
-    const size_t STATE = s.synth ? 17 : 14;                      // the web's STATE, and SYNTH_STATE
-    const size_t frame = 256 + STATE * (size_t) s.pads;
+    const size_t STATE = s.plate ? 20 : s.synth ? 17 : 14;       // the web's STATE, SYNTH_STATE and PLATE_STATE
+    const size_t frame = 256 + STATE * (size_t) s.pads + (s.plate ? PLATE_MODES : 0);
     if (ref.size() != frame * (size_t) ((s.blocks + s.keep - 1) / s.keep)) { check (false, name + ".ref is whole"); return; }
 
     Engine e;
     e.prepare (rate);
     std::array<float, 128> L {}, R {};
     bool finite = true;
-    double heard = 0, audio = 0, place = 0, note = 0, level = 0, head = 0;
+    double heard = 0, audio = 0, plate = 0, place = 0, note = 0, level = 0, head = 0;
     int firstBad = -1;
     size_t at = 0;
     for (int b = 0; b < s.blocks; ++b)
@@ -256,14 +261,23 @@ static void sceneTest (const std::string& name, double rate)
                 level = std::max (level, off (pd.level, w[15]));
                 if (pd.src >= Source::Pluck) level = std::max (level, off (e.beat (k), w[16]));
             }
+            if (s.plate)                                         // rings gain rough: relative, they go up to 60
+            {
+                const auto& pl = e.getPlate();
+                plate = std::max ({ plate, off (pl.rings (k) ? 1 : 0, w[17]), off (pl.gain (k), w[18]), off (pl.rub (k), w[19]) / std::max (1.0, (double) w[19]) });
+            }
             finite = finite && std::isfinite (pd.level + pd.x + pd.y + pd.line + pd.prox + pd.pg + pd.env + pd.pos);
             level = std::max ({ level, off (pd.pg, w[9]), off (pd.env, w[10]) });
             head = std::max ({ head, off (pd.pos, w[11]), off (pd.dr, w[12]), off (pd.starts, w[13]) });
         }
-        if (firstBad < 0 && (place > 1e-6 || note > 1e-5 || level > 1e-6 || audio > 1e-6 || head > 0.02)) firstBad = b;
+        if (s.plate)
+            for (size_t j = 0; j < (size_t) PLATE_MODES; ++j)
+                plate = std::max (plate, (double) std::abs (e.getPlate().levels()[j] - r[256 + STATE * (size_t) s.pads + j]));
+        if (firstBad < 0 && (plate > 1e-4 || place > 1e-6 || note > 1e-5 || level > 1e-6 || audio > 1e-6 || head > 0.02)) firstBad = b;
     }
     const std::string where = firstBad < 0 ? "" : "; first at block " + std::to_string (firstBad);
     check (place < 1e-6 && note < 1e-5 && level < 1e-6, name + ": the circles as in the web: at most " + sci (place) + " of the field, " + sci (note) + " st, " + sci (level) + " of level away" + where);
+    if (s.plate) check (plate < 1e-4, name + ": the plate rings as the web's: at most " + sci (plate) + " away" + where);
     check (finite && heard > 0.01 && audio < 1e-6 && head < 0.02, name + ": it sounds as the web: at most " + sci (audio) + " away, peak " + sci (heard) + where);
 }
 
@@ -274,5 +288,6 @@ void referenceTests (double sampleRate)
     shapesTest();
     for (const char* name : { "still", "motion-wrap", "motion-bounce", "held", "grids", "sample", "detune", "loud", "soft", "lines", "spectral", "breath", "pluck", "klang", "changes",
                               "everything-44100", "everything-48000", "everything-96000",
-                              "edges-44100", "edges-96000", "sources-44100", "sources-48000", "sources-96000" }) sceneTest (name, sampleRate);
+                              "edges-44100", "edges-96000", "sources-44100", "sources-48000", "sources-96000",
+                              "plate", "plate-controls", "plate-tails", "plates-44100", "plates-48000", "plates-96000" }) sceneTest (name, sampleRate);
 }

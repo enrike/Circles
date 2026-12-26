@@ -5,12 +5,14 @@
 //  - audio: process(). No locks and no allocations after prepare(). It owns the pads and moves their circles.
 //  - message: sends commands through a queue (push), hands the settings over with every process() (EngineParams) and reads Status.
 //
-// Here: motion, distance, grid, Sample and what every source shares. The other sources, each in its file, in sources/. The plate comes in stage 2c.
+// Here: motion, distance, grid, Sample and what every source shares. The other sources, each in its file, in sources/.
+// The plate, in Plate.h.
 #pragma once
 
 #include "Commands.h"
 #include "Grid.h"
 #include "Limiter.h"
+#include "Plate.h"
 #include "Random.h"
 #include "sources/Blows.h"
 #include "sources/Breath.h"
@@ -27,7 +29,7 @@
 namespace clinamen
 {
 
-constexpr int MAX_PADS = 32;
+constexpr int MAX_PADS = Plate::PADS;
 constexpr int MAX_SAMPLES = 512;     // of the library, as SpinDrum
 constexpr double UNITS_H = 600.0;    // the height of the field in units: distances and speeds are in them
 constexpr double HANDLE_K = 0.6;     // units per second of a circle, per unit of its handle (Speed 1x)
@@ -52,6 +54,7 @@ struct EngineParams
     double centsStep = 10.0;
     double aspect = 4.0 / 3.0;                         // the field's width over its height
     bool bounce = false, freeze = false;
+    Plate::Settings plate;                             // off, as in the web's engine: the app turns it on
 };
 
 /** JavaScript counts in double: so do these. Only the audio blocks and the samples are float (Float32Array). */
@@ -60,6 +63,7 @@ struct Pad
     // what the message thread sets (PadChange has the same names)
     bool active = false;
     double x = 0.5, y = 0.5;                           // the circle, 0..1 from the top left: pan and pitch
+    double hx = 0.5, hy = 0.5;                         // the square
     double ha = 0.0, hm = 0.0, sx = 1.0, sy = 1.0;
     int held = 0;
     double tx = 0.0, ty = 0.0;
@@ -103,6 +107,7 @@ struct Status
         std::atomic<uint32_t> starts { 0 };
     };
     std::array<Pad, MAX_PADS> pads;
+    std::array<std::atomic<float>, PLATE_MODES> plate {};      // how much each mode of the plate rings; 0 with the plate off
 };
 
 class Engine
@@ -114,7 +119,7 @@ public:
 
     /** The engine always works in blocks of 128, as the web, whatever the host asks for: what is left over waits for the next
         call. So the output is the same with any block size, it can be compared with the web's, and nothing is delayed. */
-    static constexpr int QUANTUM = 128;
+    static constexpr int QUANTUM = Plate::BLOCK;
 
     /** Before the first process(), and when the sample rate changes: the pads stay as they are, their sound starts again. */
     void prepare (double sampleRate);
@@ -131,6 +136,7 @@ public:
     const Pad& pad (int slot) const noexcept { return pads[(size_t) slot]; }
     /** Pluck, Klang: how far the next blow of Repeat is, 0..1; -1 = none is coming. As pad(). */
     double beat (int slot) const noexcept;
+    const Plate& getPlate() const noexcept { return plate; }
 
 private:
     void quantum() noexcept;
@@ -145,8 +151,12 @@ private:
     void move (double dt) noexcept;
     double pitch (const Pad& pd) const noexcept { return pd.line + pd.dr * pd.detune / 100; }
     void wander (Pad&) noexcept;
-    void samplePad (Pad&) noexcept;
+    void samplePad (int slot) noexcept;
     void synthPad (int slot) noexcept;
+    float* outL() noexcept { return plateOn ? padL.data() : L.data(); }       // where a pad writes: through the plate, on its own
+    float* outR() noexcept { return plateOn ? padR.data() : R.data(); }
+    void beginPad() noexcept;
+    void endPad (int slot, bool struck) noexcept;
     void freeSynth (int slot) noexcept;
     void master() noexcept;
     const SampleData* findSample (int id) const noexcept;
@@ -174,6 +184,9 @@ private:
     std::array<Klang, MAX_PADS> klang;
     Random random;               // one series for everything, as in the web: who asks first matters
     double clock = -1.0;         // samples since Play, for the synced pads; -1 = stopped
+    Plate plate;
+    bool plateOn = false;        // in this block
+    std::array<float, QUANTUM> padL {}, padR {}, mono {};      // one pad, for the plate
     std::array<float, QUANTUM> L {}, R {};
     int used = QUANTUM;          // how much of L, R has gone out
 };
