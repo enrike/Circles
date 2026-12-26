@@ -99,7 +99,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 - Region (Start / End) as `templates/ui/RegionEditor.h`: a click outside the band moves the nearest edge, a
   double-click anywhere resets, In / Dur / Out. Kept from before: the pad's red playhead over the waveform.
 - Right-click menu at mouse up, with the common items and words (mute, reverse sound, import sound…, sound ▸, copy
-  sound to ▸), then lock position, clone pad, delete pad, then stop all sounds and freeze circles. Adaptations: the
+  sound to ▸), then lock position, clone pad, delete pad, then stop / play and freeze circles (copy all to ▸ since 26 Dec 2026, last section). Adaptations: the
   header also shows the pitch and pan (as Lauki); there is no "pause all", the transport is Play / Stop and
   freeze circles stops the motion only. PAD CONTROL keeps Lauki's words (Clone, Kill).
 - Right-button drag from pad to pad copies the sound (sample, region, reverse; also a missing sample's name). The
@@ -252,7 +252,7 @@ Where it differs from the pads version below; not merged, `pads` keeps pitch and
 The first three were accepted by the owner on 24 Dec 2026.
 - Redraw at 60 fps all the time (guide: 15 fps, 60 while dragging): frame time is for the C++ version.
   The engine does not depend on the frame rate.
-- Space = wrap / bounce (the original's key), not play/stop. Only the Stop button (and "stop all sounds" in the right-click menu) stops; Esc did until 26 Dec 2026.
+- Space = wrap / bounce (the original's key), not play/stop. Only the Stop button (and "stop" in the right-click menu) stops; Esc did until 26 Dec 2026.
 - No MIDI in the prototype: it is for the JUCE version.
 - The ixi logo is embedded in the page as base64 (from ixi-juce-guide `templates/Resources/ixi_logo.png`).
 - Browser limits: sessions keep only the sample *name*; samples loaded by the user are not kept
@@ -530,7 +530,14 @@ The small swerve that, for Lucretius, makes the atoms meet: here the circles tra
 Pressed by mistake it would leave a concert in silence. Each press does one thing, the first that applies: cancels a drag (also of a card), closes the menu or Help, leaves full screen, clears the selection; else nothing.
 Held down it counts once. After the browser leaves its full screen by itself, an Esc in the next 400 ms does nothing, so that the same press does not clear the selection too. There are no text boxes here.
 - With Solo on, clearing the selection lets all the pads be heard again, as clicking on the empty field does.
-- No key stops the sound now (Space is wrap / bounce): only Stop in the top bar and "stop all sounds" in the right-click menu. No key for it (owner, 26 Dec 2026).
+- No key stops the sound now (Space is wrap / bounce): only Stop in the top bar and "stop" in the right-click menu. No key for it (owner, 26 Dec 2026).
 
 ## Panel and Full Screen, only the icon (owner, 26 Dec 2026; common rule, guide §3)
 The last two buttons of the top bar, 32 px wide, with the drawings of `IxiUiKit.h`; the right part of the panel icon is filled while the panel is shown. Tooltips and `aria-label` say what they do; Help says "the panel button" and "the full screen button".
+
+## Copy sound and copy all (owner, 26 Dec 2026; common rule, guide §3)
+- *Copy sound*: the sample, its region, Reverse and Loop crossfade; only from a pad with a sample. Before, it took the synthesis settings and the Detune along.
+- *Copy all*: the source with every setting, the volume, and the direction and speed of the circle. The other pad keeps its place, number, Mute, Lock and selection. On a pad without a sample, the only one of the two.
+- **The circle of the other pad stays where it is**, as its square does (ours: the guide says "the circle", and its place is a place): on the same point both circles would be one, at full volume.
+- Right-button drag: the sound; with Shift, all. A label by the pointer says which, live, and what it says at the release counts. Firefox opens its own menu with Shift + right button: there, press Shift once the drag has started (not tried).
+- "stop all sounds" is now "stop" / "play", the same as the button of the top bar.

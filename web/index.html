@@ -421,10 +421,11 @@
         Brightness. <b>Klang</b>: an irregular pentagon, a different one for each pad; Partials turns it. The other controls do not change the shape. In Pluck and Klang a dot goes round the pad while it is being struck, once per blow of Repeat, and is at the top when it strikes: pads with Sync and the same BPM turn together.</li>
     <li>A sounding pad has pulses, bigger and stronger the louder it is: waves (Lines, faster the higher), rows (Spectral),
         grains (Breath), a ring at every pluck (Pluck), two at every blow (Klang), or bars that follow the level of its Sample, whose playhead crosses the square once per loop, also while the pad is silent, and from right to left with Reverse. With Pad animation off, a still ring of its colour tells that it sounds.</li>
-    <li>Right-click a pad for its menu: mute, copy its sound to another pad, lock, clone, delete, stop all sounds, freeze the circles; with a
-        Sample, also reverse, import or choose the sound. On a selected pad it acts on the whole selection.</li>
-    <li><b>Copy a sound</b>: drag from one pad to another with the right button (<kbd>Ctrl</kbd>+drag on a Mac). The source and all its
-        settings are copied (of a sample, also its region, Reverse and Loop crossfade), not the volume or the place. On a selected pad, every selected pad gets it. <kbd>Esc</kbd> cancels.</li>
+    <li>Right-click a pad for its menu: mute, copy all to another pad, lock, clone, delete, stop or play, freeze the circles; with a
+        Sample, also reverse, import, choose or copy the sound. On a selected pad it acts on the whole selection.</li>
+    <li><b>Copy a pad</b>: drag from one pad to another with the right button (<kbd>Ctrl</kbd>+drag on a Mac). It copies the <b>sound</b>: the sample, its region, Reverse
+        and Loop crossfade; with <kbd>Shift</kbd>, <b>all</b>: also the volume, every setting and the direction and speed of the circle. A pad of synthesis always copies all. A label by the pointer says which.
+        The other pad keeps its place, Mute and Lock. On a selected pad, every selected pad gets it. <kbd>Esc</kbd> cancels.</li>
     <li>PAD CONTROL: New Pad (its circle grows little by little, so it comes in softly) and Clone (the selected pads) make pads, up to 32.
         Reset Positions, Kill and Scramble act on the pads its label says: PAD #1, 3 PADS or, with none selected, ALL PADS. To remove all of them,
         Kill asks “Sure?” first; <kbd>Del</kbd> only removes selected pads. To stop the sound: Stop, above.</li>
@@ -523,7 +524,7 @@
   <h4>SHORTCUTS</h4>
   <p><kbd>Space</kbd> wrap / bounce · <kbd>F</kbd> freeze · <kbd>C</kbd>+drag take a circle under a square · <kbd>G</kbd> guides · <kbd>V</kbd> / <kbd>F11</kbd> full screen · <kbd>R</kbd> sampling · <kbd>Del</kbd> kill selected ·
      <kbd>H</kbd> / <kbd>?</kbd> help · <kbd>Esc</kbd> cancel a drag / close menu or help / leave full screen / select none · right-click pad menu ·
-     right-drag copy a sound</p>
+     right-drag copy a sound · <kbd>Shift</kbd>+right-drag copy all</p>
   <p class="about">Clinamen · ixi audio · www.ixi-audio.net — free software under the GPL-3.0-or-later.
      Based on Circles, a Python / Mirra app by ixi software, and on Lauki; synthesis from SonicPen.</p>
 </div></div>
@@ -1597,17 +1598,19 @@ function setPadSample (p, id, link) {       // the pad plays its sample from now
 // The pads that get a sound given to `pad`: the whole selection when it is part of it (guide §3).
 const soundTargets = pad => !pad ? [] : pad.selected ? selectedPads() : [pad];
 const padsText = list => list.length === 1 ? 'pad ' + padNum(list[0]) : list.length + ' pads';
-function copySound (from, list) {          // sample, region, reverse and crossfade; not the place, the volume or the circle
-  list = list.filter(p => p !== from);
+// Two things (guide §3): the sound is the sample, its region, Reverse and Loop crossfade; all is every setting of the pad, with the direction and speed of its circle.
+// The other pad keeps its place and that of its circle, its number, Mute and Lock, and whether it is selected. A pad without a sample has only "all".
+const hasSample = p => p.src === 0 && !!(getSample(p.sampleId) || p.pending);
+function copyPad (from, list, all) {
+  list = list.filter(p => p !== from); all = all || !hasSample(from);
   if (!list.length) return;
-  const s = from.src || getSample(from.sampleId);
-  if (!s && !from.pending) { toast('Pad ' + padNum(from) + ' has no sound to copy.'); return; }
   for (const p of list) {
-    const f = { src: from.src, ...synthOf(from), sampleId: from.sampleId, pending: from.pending, t0: from.t0, t1: from.t1, loopXfade: from.loopXfade };
+    const f = { src: from.src, sampleId: from.sampleId, pending: from.pending, t0: from.t0, t1: from.t1, loopXfade: from.loopXfade };
     if (p.reverse !== from.reverse) f.reverse = from.reverse;
-    padField(p, f); if (s) p.flash = p.ring = 1;
+    if (all) Object.assign(f, synthOf(from), { volDb: from.volDb, ha: from.ha, hm: from.hm, sx: 1, sy: 1 });
+    padField(p, f); if (hasSound(from)) p.flash = p.ring = 1;
   }
-  toast('Sound of pad ' + padNum(from) + ' (' + soundName(from) + ') copied to ' + padsText(list) + '.');
+  toast((all ? 'Pad ' + padNum(from) : 'Sound of pad ' + padNum(from) + ' (' + soundName(from) + ')') + ' copied to ' + padsText(list) + '.');
   refreshPanel();
 }
 function killPads (list) {
@@ -2331,6 +2334,10 @@ function draw () {
       ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(endX, endY); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(sx, sy, 2.5, 0, 2 * Math.PI); ctx.fill();
     }
+    const t = gesture.all ? 'copy all' : 'copy sound'; ctx.font = '11px ' + mono;
+    const tw = ctx.measureText(t).width + 12, lx = endX + 16 + tw > W - 4 ? endX - tw - 10 : endX + 16, ly = Math.max(4, Math.min(H - 22, endY + 14));
+    ctx.fillStyle = 'rgba(15,23,42,.88)'; ctx.beginPath(); ctx.roundRect(lx, ly, tw, 18, 3); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, lx + 6, ly + 9.5);
   }
   if (dropPad) ringPads(soundTargets(dropPad));
   if (gesture && !gesture.target && !gesture.handle && !gesture.circle && !gesture.sound && gesture.moved) {
@@ -2412,6 +2419,10 @@ function pointed (x, y) {              // what is under the pointer: { circle | 
   const target = hit(x, y); if (target) return { target };
   return { circle: hitCircle(x, y) };
 }
+// What a right-button drag copies: the sound or, with Shift, all; a pad without a sample, always all. The label by the pointer says it, and counts at the release.
+function copyKey (shift) { const g = gesture; if (g && g.sound) { g.all = shift || !hasSample(g.sound); needDraw = true; } }
+window.addEventListener('keydown', e => { if (e.key === 'Shift') copyKey(true); });
+window.addEventListener('keyup', e => { if (e.key === 'Shift') copyKey(false); });
 let soundDragEnd = -1e9;               // Windows sends contextmenu at mouse up, maybe outside the field
 window.addEventListener('contextmenu', e => { if ($('field').contains(e.target) || performance.now() - soundDragEnd < 300) e.preventDefault(); });
 canvas.addEventListener('pointerdown', e => {
@@ -2477,7 +2488,7 @@ canvas.addEventListener('pointermove', e => {
   const g = gesture; needDraw = true;
   if (!g.moved && Math.hypot(x - g.x, y - g.y) < (g.sound ? 4 : 3)) return;
   g.endX = x; g.endY = y; g.moved = true;
-  if (g.sound) { const o = hit(x, y); g.over = o === g.sound ? null : o || null; canvas.style.cursor = 'copy'; return; }
+  if (g.sound) { copyKey(e.shiftKey); const o = hit(x, y); g.over = o === g.sound ? null : o || null; canvas.style.cursor = 'copy'; return; }
   if (g.handle) { aimHandle(g.handle, x, y); return; }
   if (g.circle) {
     if (g.circle.locked) { if (!g.warned) { toast('Pad ' + padNum(g.circle) + ' is locked'); g.warned = true; } return; }
@@ -2524,7 +2535,7 @@ canvas.addEventListener('pointerup', e => {
   if (!g.moved) { openMenu(g.sound, g.x, g.y); return; }
   soundDragEnd = performance.now();
   const [x, y] = point(e), to = hit(x, y);
-  if (to && to !== g.sound) copySound(g.sound, soundTargets(to));      // on itself or on the field: nothing
+  if (to && to !== g.sound) copyPad(g.sound, soundTargets(to), g.all);      // on itself or on the field: nothing
 });
 canvas.addEventListener('lostpointercapture', e => { if (gesture && gesture.id === e.pointerId) endGesture(); });
 
@@ -2556,6 +2567,7 @@ function openMenu (p, x, y) {
   const head = document.createElement('div'); head.className = 'head';
   head.textContent = many ? list.length + ' pads' : 'Pad ' + padNum(p) + ' · ' + padNote(p) + formatPitch(soundingSemitones(p)) + ' · ' + formatPan(padPan(p));
   m.replaceChildren(head);
+  const copyTo = (text, all) => ({ text, off: pads.length < 2, sub: pads.filter(q => q !== p).map(q => ({ text: 'pad ' + padNum(q), act: () => copyPad(p, [q], all) })) });
   const giveSample = s => { lastSampleId = s.id; list.forEach(q => setPadSample(q, s.id)); };
   fillMenu(m, [
     // the sound: the same items, words and order in every ixi app
@@ -2565,14 +2577,13 @@ function openMenu (p, x, y) {
     { text: 'import sound…', act: () => { importTargets = list; $('fileSample').click(); } },
     { text: 'sound', off: !library.length, sub: library.map(s => ({ text: s.name, on: s.id === p.sampleId, act: () => giveSample(s) })) },
     ]),
-    { text: 'copy sound to', off: pads.length < 2 || !(hasSound(p) || p.pending),
-      sub: pads.filter(q => q !== p).map(q => ({ text: 'pad ' + padNum(q), act: () => copySound(p, [q]) })) },
+    ...(hasSample(p) ? [copyTo('copy sound to', false)] : []), copyTo('copy all to', true),
     null,
     { text: 'lock position', on: p.locked, act: () => { const v = !p.locked; list.forEach(q => { q.locked = v; }); dirty = true; } },
     { text: many ? 'clone pads' : 'clone pad', off: pads.length >= MAX_PADS, act: () => clonePads(list) },
     { text: many ? 'delete pads' : 'delete pad', danger: true, act: () => killPads(list) },
     null,
-    { text: 'stop all sounds', off: !playing, act: () => setPlaying(false) },
+    { text: playing ? 'stop' : 'play', act: () => setPlaying(!playing) },
     { text: 'freeze circles', on: st.freeze, act: () => setFreeze(!st.freeze) },
   ]);
   m.style.display = 'block';
