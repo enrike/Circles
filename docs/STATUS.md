@@ -3,10 +3,10 @@
 Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `docs/DECISIONS.md` (the why of everything), then this.
 The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it to others: keep them up to date. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
 
-Guide: 93ff5d6 (the guide commit this app is up to date with).
+Guide: 9ef1b94 (the guide commit this app is up to date with).
 
 ## In progress (26 Dec 2026; go on from here)
-`web/` is open again: the owner is still tuning it, so the port waits. When the owner closes it, write the new commit in "Next: the port" and give them `docs/port-prompt.md`, the prompt for that session.
+**`web/` is closed** (owner, 26 Dec 2026), at 213b879: next is the port, in a new session that starts from `docs/port-prompt.md`.
 **`card-order`** (it contains `pad-look`) was merged into `main` on 26 Dec 2026, when the owner said so. What it brought:
 - **`pad-look`: a designer's icons in the pads.** Approved by the owner (26 Dec 2026); README, screenshots and the test `kq` are up to date with them. Selection stays the blue frame (decided). Pad outline is an option in SETTINGS, Off (decided). The pulse of Sample was made stronger: approved by the owner (26 Dec 2026).
 - **`card-order`: the cards of the panel can be moved**, by a small bar at the top, **and every card folds**; closed, they still tell what matters. Both confirmed by the owner (26 Dec 2026).
@@ -14,7 +14,7 @@ Guide: 93ff5d6 (the guide commit this app is up to date with).
 - **The name is Clinamen** (owner, 26 Dec 2026), in the same branch; who else uses it, in DECISIONS. The repository is still `enrike/Circles`: renaming it is up to the owner.
 - The owner tried moving the cards and asked for the bar, the folding and the double-click. **Proposed to the guide session** (26 Dec 2026, owner's yes): cards that move and all fold. Answer: noted in the guide as an idea, its rule does not change for now; suggested there: Circles first, in its JUCE port, then the shared part goes to `templates/`.
 - Also sent to it, as an idea to think about (owner's yes): the common C++ linked, not copied. The owner then asked to evaluate it: see "Common code" below. The guide session noted the idea too: not before Circles is in JUCE and the other apps are up to date.
-- In line with the guide at 93ff5d6 (26 Dec 2026): **Esc never stops the sound** (its row 21) and **Panel and Full Screen as icons** (row 22) and **copy sound / copy all, stop / play in the menu** (row 24), in the same branch; not yet tried by the owner. Tell the guide session when it is pushed and when it is merged.
+- In line with the guide at 9ef1b94 (26 Dec 2026): **Esc never stops the sound** (its row 21) and **Panel and Full Screen as icons** (row 22) and **copy sound / copy all, stop / play in the menu** (row 24), in the same branch; merged and told to the guide session. Closing `web/` added two small rules of the guide: the bar keeps its buttons in narrow windows, and Esc does nothing with a control of the panel held.
 
 ## Common code of the apps: copied or linked? (evaluated 26 Dec 2026; not decided, and the guide session's to do)
 - On GitHub that day, `main` of each app against the guide at f60a586: Slicer, SpinDrum and SHELL are behind only in `RegionEditor.h` (one day old). GrainBox has 7 old files and StockSynth 5 (fewer in their work branches), Lauki 2.
@@ -63,14 +63,15 @@ Guide: 93ff5d6 (the guide commit this app is up to date with).
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-Everything in the branch is approved (26 Dec 2026). 1. Anything else to tune in the web. 2. Then close `web/` and start the port (new screenshots if something seen changes). 3. Before the first public version: a trademark check of the name.
+1. Start the port (new session, `docs/port-prompt.md`). 2. Before the first public version: a trademark check of the name, and the code of the plugin.
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
 - The questions by ear are closed (25 Dec 2026).
-- **`web/` was frozen as the reference at 995d614 and is open again: write the new commit here when the owner closes it** (its last change): the port is compared with it. A change to it from now on is told to the owner first, and its commit written here.
+- **`web/` is frozen as the reference at 213b879** (26 Dec 2026): the port is compared with it. A change to it from now on is told to the owner first, and its commit written here.
 - A **new session** does the port, on a branch, and `web/` stays: guide §12 and `templates/` first, then DECISIONS ("Port notes").
   Order: skeleton from the templates; engine, compared by measurements with the web's (same state, same output within a tolerance);
   interface with the common parts; sessions and the four presets; background image; MIDI last. Small builds that can be tried soon.
+- `docs/port-prompt.md` has the stages with the effort each one needs, what to take from the other apps (SpinDrum as the base, the common files from `templates/`) and the errors not to bring along. One stage per session.
 - The name is Clinamen. Keep it and the codes of the plugin in one place: they cannot change after the first release. The codes are not decided: ask the owner.
 - Each sound source in its own file, with nothing of the rest of the app (they may go to other apps, not decided). The JUCE app opens the web's sessions, which carry the image
   inside (`BackImage::unpack`), and saves its own with the image linked. Not in the port, not decided: global detune, changes to `reset to default`.
