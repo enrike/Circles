@@ -233,6 +233,7 @@ static void sceneTest (const std::string& name, double rate)
             {
                 place = std::max (place, off ((int) pd.src, w[14]));
                 level = std::max (level, off (pd.level, w[15]));
+                if (pd.src >= Source::Pluck) level = std::max (level, off (e.beat (k), w[16]));
             }
             finite = finite && std::isfinite (pd.level + pd.x + pd.y + pd.line + pd.prox + pd.pg + pd.env + pd.pos);
             level = std::max ({ level, off (pd.pg, w[9]), off (pd.env, w[10]) });
@@ -249,6 +250,6 @@ void referenceTests (double sampleRate)
 {
     soundsTest();
     gridTest();
-    for (const char* name : { "still", "motion-wrap", "motion-bounce", "held", "grids", "sample", "detune", "loud", "soft", "lines", "spectral", "breath",
+    for (const char* name : { "still", "motion-wrap", "motion-bounce", "held", "grids", "sample", "detune", "loud", "soft", "lines", "spectral", "breath", "pluck",
                               "everything-44100", "everything-48000", "everything-96000" }) sceneTest (name, sampleRate);
 }

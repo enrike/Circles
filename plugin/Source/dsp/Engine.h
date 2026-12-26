@@ -12,8 +12,10 @@
 #include "Grid.h"
 #include "Limiter.h"
 #include "Random.h"
+#include "sources/Blows.h"
 #include "sources/Breath.h"
 #include "sources/Lines.h"
+#include "sources/Pluck.h"
 #include "sources/Spectral.h"
 
 #include <array>
@@ -94,7 +96,7 @@ struct Status
         std::atomic<float> x { 0.5f }, y { 0.5f };     // where the circle is now
         std::atomic<float> d { 0.0f };                 // its diameter, units
         std::atomic<float> level { 0.0f };             // 0..1, as heard now
-        std::atomic<float> phase { 0.0f };             // of the playhead in the region, from left to right
+        std::atomic<float> phase { 0.0f };             // of the playhead in the region, from left to right; of Pluck and Klang, beat()
         std::atomic<float> line { 0.0f };              // its note, semitones
         std::atomic<float> sx { 1.0f }, sy { 1.0f };
         std::atomic<uint32_t> starts { 0 };
@@ -126,6 +128,8 @@ public:
 
     /** Only for the audio thread, or while nothing plays (tests). */
     const Pad& pad (int slot) const noexcept { return pads[(size_t) slot]; }
+    /** Pluck, Klang: how far the next blow of Repeat is, 0..1; -1 = none is coming. As pad(). */
+    double beat (int slot) const noexcept;
 
 private:
     void quantum() noexcept;
@@ -164,6 +168,8 @@ private:
     std::array<Lines, MAX_PADS> lines;                 // the voices of each pad
     std::array<Bands, MAX_PADS> bands;                 // of Spectral and Breath
     std::array<Breath, MAX_PADS> breath;
+    std::array<Blows, MAX_PADS> blows;                 // of Pluck and Klang
+    Pluck pluck;                                       // one for all: they share the strings
     Random random;               // one series for everything, as in the web: who asks first matters
     double clock = -1.0;         // samples since Play, for the synced pads; -1 = stopped
     std::array<float, QUANTUM> L {}, R {};

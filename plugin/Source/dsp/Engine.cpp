@@ -38,6 +38,7 @@ void Engine::prepare (double sampleRate)
     gain = 0.0;
     vol = -1.0;
     limiter.prepare (sr);
+    pluck.prepare (sr);
     used = QUANTUM;
     clock = -1.0;
     for (int k = 0; k < MAX_PADS; ++k)
@@ -46,6 +47,7 @@ void Engine::prepare (double sampleRate)
         pd.env = pd.pg = pd.gl = pd.gr = pd.level = 0.0;
         lines[(size_t) k].prepare (sr);
         bands[(size_t) k].prepare (sr);
+        blows[(size_t) k].prepare (sr);
         freeSynth (k);
         settle (k, true);                               // nothing sounds: what waited comes now
     }
@@ -97,8 +99,15 @@ void Engine::publish() noexcept
             const auto [a, b] = region (pd, (int) sample->data.size());
             phase = (pd.pos - a) / std::max (1, b - a);
         }
+        if (pd.src >= Source::Pluck) phase = beat (k);
         s.phase.store ((float) phase, relaxed);
     }
+}
+
+double Engine::beat (int slot) const noexcept
+{
+    const auto& pd = pads[(size_t) slot];
+    return p.playing ? blows[(size_t) slot].beat (pd.src == Source::Klang ? pd.blows : pd.rate) : -1.0;
 }
 
 void Engine::quantum() noexcept
@@ -322,7 +331,11 @@ void Engine::wander (Pad& pd) noexcept
 }
 
 /** What rings in a pad stops at once: only when it is not heard. */
-void Engine::freeSynth (int) noexcept {}
+void Engine::freeSynth (int slot) noexcept
+{
+    pluck.free (slot);
+    blows[(size_t) slot].reset();
+}
 
 /** A pad with another source than Sample. Its circle is the level, as with samples; a struck one takes it when it is struck, and then rings by itself. */
 void Engine::synthPad (int slot) noexcept
@@ -358,6 +371,16 @@ void Engine::synthPad (int slot) noexcept
         if (pd.src == Source::Lines) lines[(size_t) slot].render (voice.data(), SUB_BLOCK, pd.note, pitch (pd), pd.tone, pd.glide, pd.pg < 1e-5);
         else if (pd.src == Source::Spectral) Spectral::render (bands[(size_t) slot], voice.data(), SUB_BLOCK, rows);
         else if (pd.src == Source::Breath) breath[(size_t) slot].render (bands[(size_t) slot], voice.data(), SUB_BLOCK, rows, random);
+        else if (pd.src == Source::Pluck)
+        {
+            if (blows[(size_t) slot].next (pd.rate, prox, SUB_BLOCK, pd.sync ? clock + o : -1.0))
+            {
+                if (pd.detune > 0) pd.dr = random.next();    // every blow, another pitch
+                pluck.strike (slot, pd.note, pitch (pd), prox, pd.ringTime, pd.bright);
+                ++pd.starts;
+            }
+            level = std::max (level, pluck.render (slot, voice.data(), SUB_BLOCK, random));
+        }
         for (int i = 0; i < SUB_BLOCK; ++i)
         {
             pd.pg += (target - pd.pg) * smooth;
