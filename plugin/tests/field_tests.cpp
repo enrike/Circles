@@ -313,6 +313,37 @@ void menu (Bench& b)
     b.check (b.model.pads.empty() && b.model.primaryId == -1, "all of them removed");
 }
 
+void keys (Bench& b)
+{
+    const int a = b.pad (0.2, 0.2, 0.5, 0.5), c = b.pad (0.4, 0.2, 0.52, 0.5);
+    b.run (10);
+    const auto press = [&] (const KeyPress& k)                 // and let go: the keyboard has nothing down
+    {
+        const bool taken = b.editor.keyPressed (k);
+        b.editor.keyStateChanged (false);
+        return taken;
+    };
+    const auto sounds = [&] { b.run (4); return b.model.isPlaying() && b.proc.engine.pad (b.at (a).slot).level > 0.01; };
+    const KeyPress esc (KeyPress::escapeKey);
+    const P square = b.field.squareOf (b.at (a));
+    b.down (square);
+    b.drag (square, square + P (40, 0));
+    b.check (press (esc) && ! b.field.isDragging() && b.at (a).selected && sounds(), "Esc in a drag: only ends the drag, and it goes on sounding");
+    b.check (press (esc) && b.model.selectedIds().empty() && sounds(), "Esc again: clears the selection");
+    for (int i = 0; i < 5; ++i) press (esc);
+    b.check (sounds(), "and again, and again: it never stops the sound");
+
+    b.check (press (KeyPress (' ', {}, ' ')) && b.model.bounce && press (KeyPress (' ', {}, ' ')) && ! b.model.bounce && b.model.isPlaying(), "Space: bounce or wrap, not Play");
+    b.check (press (KeyPress ('f', {}, 'f')) && b.model.freeze && press (KeyPress ('f', {}, 'f')) && ! b.model.freeze, "F: freeze");
+    b.check (press (KeyPress ('g', {}, 'g')) && ! b.model.guides && press (KeyPress ('g', {}, 'g')) && b.model.guides, "G: guides");
+    b.check (! press (KeyPress ('f', ModifierKeys::ctrlModifier, 'f')) && ! b.model.freeze, "with Ctrl they are the host's");
+    press (KeyPress (KeyPress::deleteKey));
+    b.check (b.model.pads.size() == 2, "Delete with nothing selected: nothing");
+    b.model.selectOnly (c);
+    b.check (press (KeyPress (KeyPress::deleteKey)) && b.model.pads.size() == 1 && b.model.getPad (a) != nullptr, "Delete: the selected pads");
+    b.model.removePads (b.ids());
+}
+
 void orders (Bench& b)
 {
     const int a = b.pad (0.2, 0.2, 0.5, 0.5, Source::Sample), c = b.pad (0.4, 0.2, 0.5, 0.52);
@@ -472,6 +503,7 @@ void fieldTests (const Check& check, const File& shots)
         circles (b);
         sounds (b);
         menu (b);
+        keys (b);
         orders (b);
         frameTime (b);
     }
