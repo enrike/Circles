@@ -9,6 +9,7 @@
 
 #include "dsp/BuiltInSounds.h"
 #include "dsp/EngineControl.h"
+#include "SampleRecorder.h"
 #include "ixi/look/BackImage.h"
 #include "ixi/session/SessionStore.h"
 
@@ -285,6 +286,20 @@ public:
     bool isLoading() const { return loading > 0; }
     static bool isAudioFile (const juce::File&);
 
+    // ---- SAMPLING: what is recorded comes to the library as a file does. Its settings are the app's, not the sessions' ----
+    SampleRecorder recorder;
+    RecSource recSource() const           { return (RecSource) recorder.source.load(); }
+    void setRecSource (RecSource);                            // not while it records
+    float recGainDb() const               { return recorder.gainDb[(int) recSource()].load(); }
+    void setRecGainDb (float db)          { recorder.gainDb[(int) recSource()] = juce::jlimit (REC_GAIN_MIN, REC_GAIN_MAX, db); notifySettings(); }
+    void setRecStartAtDb (float db)       { recorder.startAtDb = juce::jlimit (REC_START_OFF, 0.0f, db); notifySettings(); }
+    bool recIntoSelected = false;                             // or to the next pad that is clicked
+    void setRecIntoSelected (bool on)     { recIntoSelected = on; notifySettings(); }
+    void toggleSampling();
+    /** For the processor's timer: a recording ends by itself after a minute. */
+    void checkSampling();
+    juce::File recordingsDir;                                 // empty: Music/Clinamen/recordings (the tests use another)
+
     // ---- the engine ----
     EngineControl control;                                    // the pads and the samples go to the engine through it
     const Status& status;
@@ -318,12 +333,16 @@ private:
         std::vector<int> selected;
         uint32_t pads = 0;                                    // padsSerial: other pads have come since when it is not the same
         uint32_t session = 0;                                 // not 0: the samples of a session, sessionLoads
+        bool recorded = false, limit = false;                 // it comes from SAMPLING; and the minute ended
     };
     void loadFiles (const juce::Array<juce::File>&, LoadFor);
     void onFilesLoaded (std::vector<Loaded>, const Problems&, const LoadFor&);
     void onSessionLoaded (std::vector<Loaded>, const Problems&);
     void tellProblems (const Problems&);
     int addToLibrary (Loaded);
+    void stopSampling (bool limit);
+    juce::File nextRecording() const;
+    void giveRecording (int sampleId, const std::vector<int>& selected, bool limit);
     /** The pads that waited for a sample get it, with the region that they had. */
     void linkPending();
     void startPads (bool withSamples);

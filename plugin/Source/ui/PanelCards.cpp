@@ -532,6 +532,141 @@ static constexpr const char* GRID_TOASTS[] = { "Pitch grid off: the pitch glides
                                                "Every pad plays in the scale (root = each sample's own pitch).",
                                                "Every pad plays on the harmonic series of the lowest pitch of the range." };
 
+// ---------------------------------------------------------------- SAMPLING
+static constexpr float REC_MIN = -60, REC_MAX = 6, REC_FLOOR = -90, REC_FALL = 22;       // dB; dB per second
+
+float RecMeter::xOf (float db) const { return 1 + (jlimit (REC_MIN, REC_MAX, db) - REC_MIN) / (REC_MAX - REC_MIN) * ((float) getWidth() - 2); }
+
+void RecMeter::update (float l, float r, bool two, float start, double seconds)
+{
+    const double now = Time::getMillisecondCounterHiRes();
+    const float loud[] = { Decibels::gainToDecibels (l, REC_FLOOR), Decibels::gainToDecibels (r, REC_FLOOR) };
+    const float fall = REC_FALL * (float) seconds;
+    stereo = two;
+    startAt = start;
+    String key;
+    key << (int) two << ":" << roundToInt (xOf (start));
+    for (int i = 0; i < 2; ++i)
+    {
+        auto& s = sides[i];
+        s.now = std::max (loud[i], s.now - fall);
+        if (loud[i] >= s.hold) { s.hold = loud[i]; s.holdUntil = now + 1500; }
+        else if (now > s.holdUntil) s.hold = std::max (s.now, s.hold - fall);
+        key << "|" << roundToInt (xOf (s.now)) << ":" << roundToInt (xOf (s.hold));
+    }
+    if (key != shown) { shown = key; repaint(); }
+}
+
+void RecMeter::paint (Graphics& g)
+{
+    const float w = (float) getWidth(), h = (float) getHeight();
+    g.setColour (Colour (0xff171b22));
+    g.fillRoundedRectangle (0, 0, w, h, 2);
+    ColourGradient colours (Colour (0xff15803d), xOf (REC_MIN), 0, Colour (0xffb91c1c), xOf (REC_MAX), 0, false);
+    for (auto& [db, c] : { std::pair (-18.f, 0xff22c55eu), { -9.f, 0xffa3e635u }, { -6.f, 0xfffacc15u }, { -3.f, 0xfffb923cu }, { 0.f, 0xffef4444u } })
+        colours.addColour ((db - REC_MIN) / (REC_MAX - REC_MIN), Colour (c));
+    const int bars = stereo ? 2 : 1;
+    const float high = (h - 2 - 2 * (float) (bars - 1)) / (float) bars;
+    for (int i = 0; i < bars; ++i)
+    {
+        const auto& s = sides[i];
+        const float y = 1 + (float) i * (high + 2);
+        if (s.now > REC_MIN) { g.setGradientFill (colours); g.fillRect (1.0f, y, xOf (s.now) - 1, high); }
+        if (s.hold > REC_MIN) { g.setColour (s.hold > 0 ? Colour (0xffef4444) : Colours::white.withAlpha (0.8f)); g.fillRect (xOf (s.hold) - 1, y, 2.0f, high); }
+    }
+    g.setColour (Colours::white.withAlpha (0.25f));
+    g.fillRect (xOf (0), 1.0f, 1.0f, h - 2);
+    if (startAt > REC_START_OFF) { g.setColour (Colour (0xfffbbf24)); g.fillRect (xOf (startAt) - 1, 0.0f, 2.0f, h); }
+}
+
+SamplingCard::SamplingCard (Model& m) : ModelCard (m, "smp", "Sampling")
+{
+    addAndMakeVisible (meter);
+    head.alsoOn (meter);
+    meter.setTooltip ("Level of the source (amber mark = Start at)");
+    sourceName.setText ("Source");
+    for (int i = 0; i < NUM_REC_SOURCES; ++i) sourceBox.addItem (REC_SOURCE_NAMES[i], i + 1);
+    sourceBox.setTooltip ("What is recorded: an input of the sound card (in a plugin, of the host), what Clinamen sounds like, or both. The input is never heard through Clinamen");
+    sourceBox.onChange = [this] { if (! updating && sourceBox.getSelectedItemIndex() >= 0) model.setRecSource ((RecSource) sourceBox.getSelectedItemIndex()); };
+    gain.slider.setRange (REC_GAIN_MIN, REC_GAIN_MAX, 0.1);
+    init (gain, "Gain", "Level of what is recorded, one setting per source (double-click: default). Clinamen output is recorded at +12.4 dB, because a pad plays its sample about 12 dB lower: so it comes back as loud as it was");
+    gain.slider.onValueChange = [this] { if (! updating) model.setRecGainDb ((float) gain.slider.getValue()); };
+    gain.slider.onDefault = [this] { model.setRecGainDb (REC_GAIN_DEFAULTS[(int) model.recSource()]); };
+    startAt.slider.setRange (REC_START_OFF, 0);
+    init (startAt, "Start at", "Wait until the source reaches this level (all the way left: off, record at once)");
+    startAt.slider.onValueChange = [this] { if (! updating) model.setRecStartAtDb ((float) startAt.slider.getValue()); };
+    startAt.slider.onDefault = [this] { model.setRecStartAtDb (REC_START_OFF); };
+    init (into, "Into selected", "Off: the recording goes to the next pad that you click. On: to the selected pads", [this] (bool on) { model.setRecIntoSelected (on); });
+    button.setTooltip ("Start / stop sampling (R). It is saved in Music/Clinamen/recordings and added to the library");
+    button.onClick = [this] { model.toggleSampling(); };
+    add ({ &sourceName, &sourceBox, &intoTag, &button });
+    sync();
+}
+
+void SamplingCard::sync()
+{
+    const ScopedValueSetter<bool> svs (updating, true);
+    const float db = model.recGainDb(), start = model.recorder.startAtDb.load();
+    sourceBox.setSelectedItemIndex ((int) model.recSource(), dontSendNotification);
+    gain.slider.setValue (db, dontSendNotification);
+    gain.value.setText (formatDb (db));
+    startAt.slider.setValue (start, dontSendNotification);
+    startAt.value.setText (start <= REC_START_OFF ? String ("off") : formatDb (start));
+    into.sw.setState (model.recIntoSelected);
+    intoTag.set (model.recIntoSelected ? "SELECTED PAD" : "NEXT PAD CLICKED", model.recIntoSelected ? Badge::Tone::info : Badge::Tone::neutral);
+    setShape (model.recIntoSelected ? 1 : 0);
+    tick();
+}
+
+void SamplingCard::tick()
+{
+    const double now = Time::getMillisecondCounterHiRes();
+    float l = 0, r = 0;
+    model.recorder.takePeaks (l, r);
+    meter.update (l, r, model.recorder.isStereo (model.recSource()), model.recorder.startAtDb.load(), std::min (0.1, (now - lastTick) / 1000));
+    lastTick = now;
+    using State = SampleRecorder::State;
+    const auto state = model.recorder.getState();
+    if (state == State::Recording)
+    {
+        const double s = model.recorder.seconds();
+        const int tenths = (int) (s * 10);
+        setBadge (u8 ("\xe2\x97\x8f REC ") + String (tenths / 600) + ":" + String (tenths / 10 % 60).paddedLeft ('0', 2) + "." + String (tenths % 10), Badge::Tone::bad, "Recording");
+    }
+    if ((int) state == shownState) return;
+    shownState = (int) state;
+    sourceBox.setEnabled (state == State::Idle);
+    if (state == State::Recording) { button.setButtonText (u8 ("\xe2\x96\xa0 Stop (R)")); button.setStyle (PanelButton::rec()); return; }
+    const bool waiting = state == State::Waiting;
+    setBadge (waiting ? "WAITING" : "READY", waiting ? Badge::Tone::warn : Badge::Tone::neutral, waiting ? "It records when the source reaches the Start at level" : "Ready to record");
+    button.setButtonText (waiting ? u8 ("Waiting\xe2\x80\xa6 (R to cancel)") : u8 ("\xe2\x97\x8f Sample (R)"));
+    button.setStyle (waiting ? PanelButton::active() : PanelButton::danger());
+}
+
+void SamplingCard::placeHead()
+{
+    const int left = head.getTextEnd() + 8;
+    placeBadge (left);
+    meter.setBounds (left, FoldHead::kPad + 1, std::max (0, badge.getX() - 8 - left), 12);
+}
+
+void SamplingCard::rows (CardRows& r)
+{
+    auto line = r.row (22);
+    r.put (sourceName, line.removeFromLeft (52));
+    r.put (sourceBox, line);
+    r.slider (gain, 52);
+    r.slider (startAt, 52);
+    r.separator();
+    line = r.row (20);
+    r.put (into.sw, line.removeFromRight (std::max (76, into.sw.getIdealWidth())));
+    line.removeFromRight (6);
+    r.put (intoTag, line.removeFromRight (intoTag.getIdealWidth()).withSizeKeepingCentre (intoTag.getIdealWidth(), 16));
+    r.put (into.name, line);
+    r.put (button, r.row (26));
+}
+
+// ---------------------------------------------------------------- SESSIONS
 SessionsCard::SessionsCard (Model& m) : ModelCard (m, "sess", "Sessions")
 {
     row.setNewSessionTooltip ("Start from scratch: eight pads with Lines together in the middle and default settings (keeps the samples)");

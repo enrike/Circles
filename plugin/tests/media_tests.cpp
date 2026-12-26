@@ -1,7 +1,9 @@
-// Clinamen — tests of the background image. Part of clinamen_plugin_tests. Everything here waits for other threads: it goes in steps, with the message loop.
+// Clinamen — tests of the background image and of SAMPLING. Part of clinamen_plugin_tests. Everything here waits for other threads: it goes in steps, with the message loop.
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "field_tests.h"
 #include "PluginEditor.h"
+
+#include <thread>
 
 using namespace juce;
 using namespace clinamen;
@@ -13,6 +15,7 @@ struct Bench : Model::Listener
 {
     Bench()
     {
+        proc.enableAllBuses();                                 // as the Standalone: with an input
         proc.prepareToPlay (48000, 512);
         editor.setSize (1280, 990);
         model.addListener (this);
@@ -173,6 +176,245 @@ bool imageStep (const Check& check, Media& t, int step)
     }
 }
 constexpr int IMAGE_STEPS = 7;
+
+// ---------------------------------------------------------------- SAMPLING
+/** Blocks with that at the input; the loudest of the output. */
+float run (Bench& a, int blocks, float input = 0)
+{
+    AudioBuffer<float> buf (2, 512);
+    MidiBuffer midi;
+    float peak = 0;
+    for (int i = 0; i < blocks; ++i)
+    {
+        FloatVectorOperations::fill (buf.getWritePointer (0), input, 512);
+        FloatVectorOperations::fill (buf.getWritePointer (1), -input / 2, 512);
+        a.proc.processBlock (buf, midi);
+        peak = std::max (peak, buf.getMagnitude (0, 512));
+    }
+    a.model.control.update();
+    a.model.readEngine();
+    return peak;
+}
+
+std::unique_ptr<AudioFormatReader> reader (const File& f)
+{
+    return std::unique_ptr<AudioFormatReader> (WavAudioFormat().createReaderFor (f.createInputStream().release(), true));
+}
+
+/** The recorder alone. */
+void recorder (const Check& check, const File& folder)
+{
+    std::vector<float> low (64, 0.01f), loud (64, 0.5f);
+    const auto file = folder.getChildFile ("alone.wav");
+    String error;
+    SampleRecorder r;
+    r.process (loud.data(), loud.data(), 64);
+    check (! r.isActive(), "the recorder before prepare() comes back at once");
+    r.prepare (48000, 64);
+    AudioBuffer<float> in (2, 64), got (2, 544);
+    for (int i = 0; i < 64; ++i) { in.setSample (0, i, 0.1f); in.setSample (1, i, -0.05f); }
+    const auto level = [&] (RecSource s, int inputs, float a, float b)
+    {
+        float x = 0, y = 0;
+        r.source = (int) s;
+        r.captureInput (in, inputs, 64);
+        r.process (loud.data(), nullptr, 64);
+        r.takePeaks (x, y);
+        return std::abs (x - a) < 0.003f && std::abs (y - b) < 0.003f;
+    };
+    r.takePeaks (got.getWritePointer (0)[0], got.getWritePointer (1)[0]);
+    const float up = Decibels::decibelsToGain (12.4f);
+    check (level (RecSource::Input1, 2, 0.1f, 0.1f) && level (RecSource::Input2, 2, 0.05f, 0.05f) && level (RecSource::Input12, 2, 0.1f, 0.05f)
+           && level (RecSource::Output, 2, 0.5f * up, 0.5f * up) && level (RecSource::InputPlusOutput, 2, 0.6f * up, 0.45f * up), "the five sources, each with its gain");
+    check (level (RecSource::Input2, 1, 0, 0) && level (RecSource::Input12, 1, 0.1f, 0.1f) && level (RecSource::Input1, 0, 0, 0), "with one input, or none, too");
+
+    // Start at: the 10 ms before it are kept
+    r.source = (int) RecSource::Output;
+    r.gainDb[(int) RecSource::Output] = 0;
+    r.startAtDb = -20;
+    check (r.start (file, error) && r.getState() == SampleRecorder::State::Waiting, "it waits for the Start at level " + error);
+    for (int i = 0; i < 100; ++i) r.process (low.data(), low.data(), 64);
+    check (r.getState() == SampleRecorder::State::Waiting && r.seconds() <= 0, "with less than that nothing is recorded");
+    r.process (loud.data(), loud.data(), 64);
+    check (r.getState() == SampleRecorder::State::Recording && r.stop() == file, "it starts by itself");
+    auto done = reader (file);
+    check (done != nullptr && done->lengthInSamples == 480 + 64 && done->numChannels == 2 && done->bitsPerSample == 32 && done->usesFloatingPointData, "with the 10 ms before, in 32-bit floating point");
+    if (done != nullptr) done->read (&got, 0, 544, 0, true, true);
+    check (std::abs (got.getSample (0, 479) - 0.01f) < 1e-6f && std::abs (got.getSample (0, 480) - 0.5f) < 1e-6f, "and the attack is whole");
+    done.reset();
+
+    file.deleteFile();
+    r.startAtDb = REC_START_OFF;
+    r.gainDb[(int) RecSource::Output] = 24;
+    r.start (file, error);
+    for (int i = 0; i < 4; ++i) r.process (loud.data(), loud.data(), 64);
+    r.stop();
+    done = reader (file);
+    if (done != nullptr) done->read (&got, 0, 256, 0, true, true);
+    check (got.getMagnitude (0, 200, 56) > 7.8f, "over 0 dBFS nothing is cut");
+    done.reset();
+
+    file.deleteFile();
+    r.start (file, error);
+    check (r.stop() == File() && ! file.existsAsFile(), "with nothing recorded no file is left");
+
+    r.start (file, error);
+    std::vector<float> second (48000, 0.25f);
+    for (int i = 0; i < 61; ++i)                               // no faster than the disk
+    {
+        r.process (second.data(), second.data(), 48000);
+        Thread::sleep (12);
+    }
+    check (r.hasReachedLimit() && r.isActive(), "after a minute it asks to be stopped");
+    r.stop();
+    done = reader (file);
+    check (done != nullptr && done->lengthInSamples == 60 * 48000, "and the file has exactly that: " + String (done != nullptr ? done->lengthInSamples : 0));
+    done.reset();
+    file.deleteFile();
+
+    // stopped just when the sound gets to Start at: with a plain store it went on recording, without a file (as SpinDrum)
+    r.startAtDb = -20;
+    std::atomic<bool> end { false };
+    std::atomic<int> blocks { 0 };
+    std::thread audio ([&] { while (! end) { r.process (loud.data(), loud.data(), 64); ++blocks; } });
+    int stuck = 0;
+    auto& random = juce::Random::getSystemRandom();
+    for (int i = 0; i < 4000; ++i)
+    {
+        r.start (file, error);
+        for (volatile int k = random.nextInt (600); k > 0;) k = k - 1;
+        r.stop();
+        const int seen = blocks;
+        while (blocks < seen + 2) std::this_thread::yield();   // the block that was being done has ended
+        if (r.isActive()) { ++stuck; r.stop(); }
+        file.deleteFile();
+    }
+    end = true;
+    audio.join();
+    check (stuck == 0, "stopped just when the sound arrives, it is stopped (" + String (stuck) + " of 4000 went on)");
+}
+
+float loudness = 0;
+
+bool samplingStep (const Check& check, Media& t, int step)
+{
+    auto& a = *t.app;
+    auto& m = a.model;
+    auto& card = a.card<SamplingCard>();
+    const auto press = [&a] (int key) { a.editor.keyPressed (key == 'r' ? KeyPress ('r', {}, 'r') : KeyPress (key)); a.editor.keyStateChanged (false); };
+    if (m.isLoading()) return false;
+    switch (step)
+    {
+        case 0:
+        {
+            recorder (check, t.folder);
+            m.recordingsDir = t.folder.getChildFile ("recordings");
+            m.recordingsDir.createDirectory();
+            m.recordingsDir.getChildFile ("rec-004.wav").replaceWithText ("an older one");
+            check (! card.isOpen() && card.meter.isVisible() && card.meter.getWidth() > 60 && card.badge.getText() == "READY" && m.recSource() == RecSource::Output && ! card.button.isVisible(),
+                   "SAMPLING is closed the first time, and still shows its meter and READY");
+            m.setCardOpen ("smp", true);
+            check (card.button.isVisible() && card.intoTag.getText() == "NEXT PAD CLICKED" && card.gain.value.getText() == "+12.4 dB" && card.startAt.value.getText() == "off", "open, its controls");
+            run (a, 20);
+            press ('r');
+            run (a, 100);
+            card.tick();
+            check (m.recorder.isActive() && card.badge.getText().endsWith ("REC 0:01.0") && ! card.sourceBox.isEnabled() && card.button.getButtonText().contains ("Stop"), "R starts, and the card tells the time: " + card.badge.getText());
+            m.setRecSource (RecSource::Input1);
+            check (m.recSource() == RecSource::Output, "the source stays while it records");
+            press (KeyPress::escapeKey);
+            check (m.recorder.isActive(), "Esc does not stop it");
+            press ('r');
+            check (! m.recorder.isActive() && card.badge.getText() == "READY", "R stops it");
+            return true;
+        }
+        case 1:
+        {
+            const auto& s = *m.library.back();
+            check (s.name == "rec-005.wav" && File (s.path).existsAsFile() && std::abs (s.seconds - 512 * 100 / 48000.0) < 1e-3, "it is in the library, with the next number, and with its file");
+            check (m.armedSampleId == s.id && a.last == String::fromUTF8 ("rec-005.wav (1.1 s) added \xc2\xb7 click a pad to give it this sound"), "it waits for the next pad that is clicked: " + a.last);
+            check (std::none_of (m.pads.begin(), m.pads.end(), [&] (auto& p) { return p.sampleId == s.id; }), "and nobody has it yet");
+            m.recordingsDir.getChildFile ("rec-005.wav").deleteFile();       // free on the disk, taken in the library
+            m.setRecIntoSelected (true);
+            check (card.intoTag.getText() == "SELECTED PAD", "Into selected says so");
+            const int one = m.pads[1].id, two = m.pads[3].id;
+            m.select ([=] (const PadItem& p) { return p.id == one || p.id == two; });
+            press ('r');
+            run (a, 50);
+            press ('r');
+            m.selectOnly (m.pads[0].id);                       // too late
+            return true;
+        }
+        case 2:
+        {
+            const auto& s = *m.library.back();
+            check (s.name == "rec-006.wav" && m.pads[1].sampleId == s.id && m.pads[3].sampleId == s.id && m.pads[0].sampleId != s.id && m.pads[1].src == Source::Sample, "Into selected: the ones that were selected get it");
+            m.setRecSource (RecSource::Input12);
+            check (std::abs (m.recGainDb()) < 1e-6f, "each source has its gain");
+            m.setRecStartAtDb (-10);
+            press ('r');
+            run (a, 20, 0.1f);
+            card.tick();
+            check (card.badge.getText() == "WAITING" && card.button.getButtonText().startsWith ("Waiting"), "it waits, and says so");
+            press ('r');
+            check (a.last == "Sampling stopped: nothing reached the Start at level" && ! a.error, a.last);
+            m.setRecGainDb (-3.5f);
+            m.setRecStartAtDb (-21);
+            MemoryBlock state;
+            a.proc.getStateInformation (state);
+            {
+                Bench other;
+                other.proc.setStateInformation (state.getData(), (int) state.getSize());
+                auto& b = other.model;
+                check (b.recSource() == RecSource::Input12 && std::abs (b.recGainDb() + 3.5f) < 1e-4f && std::abs (b.recorder.gainDb[(int) RecSource::Output].load() - 12.4f) < 1e-4f
+                       && std::abs (b.recorder.startAtDb.load() + 21) < 1e-4f && b.recIntoSelected, "its settings are in the plugin's state");
+            }
+            check (! JSON::toString (m.toSessionJson()).contains ("recGain"), "and not in the sessions");
+            m.setRecStartAtDb (REC_START_OFF);
+            m.recorder.captureInput (AudioBuffer<float> (2, 512), 0, 512);
+            press ('r');
+            check (! m.recorder.isActive() && a.error && a.last.startsWith ("No audio input"), "without an input it says it, in red");
+
+            // sampled into the pad that plays it, four times in a row: the level stays (guide §6)
+            m.setRecSource (RecSource::Output);
+            std::vector<int> all;
+            for (auto& p : m.pads) all.push_back (p.id);
+            m.removePads (all);
+            m.setParam ("plate", 0);
+            const auto tone = t.folder.getChildFile ("tone.wav");
+            WavFile w;
+            String error;
+            w.open (tone, 48000, 1, 32, error);
+            std::vector<float> wave (48000);
+            for (size_t i = 0; i < wave.size(); ++i) wave[i] = 0.25f * (float) std::sin (MathConstants<double>::twoPi * 480 * (double) i / 48000);
+            const float* data[] = { wave.data() };
+            w.write (data, 48000);
+            w.close();
+            PadItem p;                                         // two circles in the same place, as loud as they get; one is not heard
+            p.src = Source::Sample;
+            const int heard = m.createPad (p);
+            p.muted = true;
+            m.createPad (p);
+            m.selectOnly (heard);
+            m.importAudioFiles ({ tone }, std::vector<int> { heard });
+            return true;
+        }
+        case 3: case 4: case 5: case 6: case 7:
+        {
+            run (a, 200);
+            const float now = Decibels::gainToDecibels (run (a, 100));
+            if (step == 3) loudness = now;
+            else check (std::abs (now - loudness) < 1, "the output sampled into its pad, time " + String (step - 3) + ": " + String (loudness, 2) + " -> " + String (now, 2) + " dBFS");
+            if (step == 7) return true;
+            press ('r');
+            run (a, 100);
+            press ('r');
+            return true;
+        }
+        default: return true;
+    }
+}
+constexpr int SAMPLING_STEPS = 8;
 } // namespace
 
 void mediaTests()
@@ -187,6 +429,7 @@ bool mediaTestsDone (const Check& check)
 {
     auto& t = *media;
     if (t.step < IMAGE_STEPS) { if (imageStep (check, t, t.step)) ++t.step; return false; }
+    if (const int s = t.step - IMAGE_STEPS; s < SAMPLING_STEPS) { if (samplingStep (check, t, s)) ++t.step; return false; }
     t.app.reset();
     t.folder.deleteRecursively();
     media.reset();

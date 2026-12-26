@@ -14,7 +14,7 @@ bool fieldTestsDone (const Check&);
 void sessionTests (const Check&, const juce::File& shots);
 bool sessionTestsDone (const Check&);
 
-/** The background image (media_tests.cpp). To be asked until it says yes. */
+/** The background image and SAMPLING (media_tests.cpp). To be asked until it says yes. */
 void mediaTests();
 bool mediaTestsDone (const Check&);
 

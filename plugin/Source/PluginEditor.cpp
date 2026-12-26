@@ -78,6 +78,9 @@ void ClinamenEditor::addCards()
     panel.stack.addCard (std::move (control));
     panel.stack.addCard (std::make_unique<clinamen::MotionCard> (model));
     panel.stack.addCard (std::make_unique<clinamen::PlateCard> (model));
+    auto recorder = std::make_unique<clinamen::SamplingCard> (model);
+    sampling = recorder.get();
+    panel.stack.addCard (std::move (recorder));
     auto sessions = std::make_unique<clinamen::SessionsCard> (model);
     sessions->onSave = [this] { saveSession(); };
     sessions->onImport = [this] { importSession(); };
@@ -155,6 +158,7 @@ void ClinamenEditor::resized()
 void ClinamenEditor::timerCallback()
 {
     topBar.tick();
+    sampling->tick();
     maximise.remember (*this);
     if (! full && Desktop::getInstance().getKioskModeComponent() == nullptr)
         if (const auto* window = findParentComponentOfClass<DocumentWindow>(); proc.wrapperType != AudioProcessor::wrapperType_Standalone || (window != nullptr && ! window->isFullScreen()))
@@ -181,6 +185,7 @@ void ClinamenEditor::checkHeldKeys()
     if (escDown && ! isKeyReallyDown (ESC_KEY)) escDown = false;
     if (spaceDown && ! isKeyReallyDown (' ')) spaceDown = false;
     if (cDown && ! isKeyReallyDown ('c')) cDown = false;
+    if (rDown && ! isKeyReallyDown ('r')) rDown = false;
     if (fullKey != 0 && ! isKeyReallyDown (fullKey)) fullKey = 0;
 }
 
@@ -230,6 +235,7 @@ bool ClinamenEditor::keyPressed (const KeyPress& k)
     {
         case 'c': cDown = true; return true;
         case 'f': model.setFreeze (! model.isFrozen()); return true;
+        case 'r': if (! rDown) model.toggleSampling(); rDown = true; return true;
         case 'g': model.setGuides (! model.guides); return true;
         default: return false;
     }

@@ -452,6 +452,10 @@ ValueTree Model::toValueTree() const
     v.setProperty ("sand", sand, nullptr);
     v.setProperty ("padAnimation", padAnimation, nullptr);
     v.setProperty ("padOutline", padOutline, nullptr);
+    v.setProperty ("recSource", REC_SOURCE_IDS[(int) recSource()], nullptr);
+    v.setProperty ("recStartAt", recorder.startAtDb.load(), nullptr);
+    v.setProperty ("recInto", recIntoSelected, nullptr);
+    for (int i = 0; i < NUM_REC_SOURCES; ++i) v.setProperty (String ("recGain_") + REC_SOURCE_IDS[i], recorder.gainDb[i].load(), nullptr);
     if (! cardOrder.isEmpty()) cards.setProperty ("order", cardOrder.joinIntoString (","), nullptr);
     for (auto& [name, open] : cardOpen) cards.setProperty (name, open, nullptr);
     v.appendChild (cards, nullptr);
@@ -491,6 +495,16 @@ void Model::fromValueTree (const ValueTree& v, const ValueTree& list)
     sand = v.getProperty ("sand", sand);
     padAnimation = v.getProperty ("padAnimation", padAnimation);
     padOutline = v.getProperty ("padOutline", padOutline);
+    // the numbers come back as text
+    const auto db = [&v] (const String& key, float lo, float hi, float fallback)
+    {
+        const float x = v.hasProperty (key) ? v[key].toString().getFloatValue() : fallback;
+        return std::isfinite (x) ? jlimit (lo, hi, x) : fallback;
+    };
+    if (const int i = indexIn (REC_SOURCE_IDS, v["recSource"]); i >= 0 && ! recorder.isActive()) recorder.source = i;
+    recorder.startAtDb = db ("recStartAt", REC_START_OFF, 0, REC_START_OFF);
+    recIntoSelected = v.getProperty ("recInto", false);
+    for (int i = 0; i < NUM_REC_SOURCES; ++i) recorder.gainDb[i] = db (String ("recGain_") + REC_SOURCE_IDS[i], REC_GAIN_MIN, REC_GAIN_MAX, REC_GAIN_DEFAULTS[i]);
     if (const auto cards = v.getChildWithName ("CARDS"); cards.isValid())
     {
         cardOrder = StringArray::fromTokens (cards.getProperty ("order").toString(), ",", {});

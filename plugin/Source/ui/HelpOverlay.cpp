@@ -60,6 +60,13 @@ PLATE
 - Amount: from off (the dry sound) to 100% (only the plate). Size: from a small, high plate to a large, low one; in between, the two sound together. Ring: how long it goes on ringing, also after a pad falls silent. Stop silences it. Damp: what it is made of: the high resonances ring longer and louder, like metal (left), or die at once, like wood (right). It is easiest to hear with Pluck and Klang.
 - The faint sand on the field gathers where the plate stands still at that moment, so it moves with what sounds. Its colour does not change: it tells what a square wakes at that place, from mostly low resonances (red) to higher ones (violet). Sand off hides it; the sound stays the same.
 
+SAMPLING
+- Records a sound into the library. Source: an input of the sound card (Input 1, Input 2, or the two), Clinamen output, or both together. The input is never heard through Clinamen. In a DAW, it has to give Clinamen an input.
+- Gain: the level of the recording, one setting per source. Clinamen output starts at +12.4 dB, so that a pad plays the recording about as loud as what you sampled.
+- Start at (off all the way left) waits until the source reaches that level, and keeps the 10 ms before it. Sample (R) starts and stops; a recording stops by itself after 1 minute. They are saved as rec-001.wav, rec-002.wav… in Music/Clinamen/recordings.
+- Into selected off: the recording goes to the next pad you click. On: straight to the selected pads.
+- Its card may be closed: its line still shows the level and the state (READY, WAITING or the time), and R works the same.
+
 SESSIONS, SETTINGS, TOP BAR
 - A click on the title of a card, or a double-click on its bar, opens or closes it; closed, it still tells what matters (SESSIONS, the name of the session that is open). Drag a card by the small bar at its top to move it (Esc cancels): the app remembers the order.
 - Save, in SESSIONS, writes the settings, every pad and its sample (its name and where its file is) to a JSON file. Import opens one or several, also the ones of the web version; you can drop them on the window too. A sample that is not where it was is looked for in the folder of the session. If it is not there either, the pad says that it is missing: load a file with that name and it links by itself, with its Region.
@@ -80,6 +87,7 @@ Space ................. Edges: wrap / bounce
 F ..................... Freeze
 C + drag .............. Take a circle that is under a square
 G ..................... Guides
+R ..................... Start / stop sampling
 Del ................... Kill the selected pads
 V / F11 ............... Full screen: only the field
 Esc ................... Cancel a drag / close / leave full screen / select none

@@ -51,7 +51,7 @@ juce_add_plugin(Clinamen
     NEEDS_MIDI_OUTPUT            FALSE
     IS_MIDI_EFFECT               FALSE
     EDITOR_WANTS_KEYBOARD_FOCUS  TRUE
-    MICROPHONE_PERMISSION_ENABLED TRUE    # SAMPLING will record the audio input (Standalone on macOS)
+    MICROPHONE_PERMISSION_ENABLED TRUE    # SAMPLING records the audio input (Standalone on macOS)
     MICROPHONE_PERMISSION_TEXT   "${CLINAMEN_NAME} records the audio input when you sample a sound."
     VST3_CATEGORIES              Instrument Synth
     AU_MAIN_TYPE                 kAudioUnitType_MusicDevice
@@ -66,6 +66,7 @@ set(CLINAMEN_SOURCES
     plugin/Source/dsp/Plate.cpp
     plugin/Source/Model.cpp
     plugin/Source/ModelSessions.cpp
+    plugin/Source/SampleRecorder.cpp
     plugin/Source/PluginProcessor.cpp
     plugin/Source/PluginEditor.cpp
     plugin/Source/ui/TopBar.cpp

@@ -67,6 +67,7 @@ private:
     clinamen::TopBar topBar;
     clinamen::FieldComponent field;
     clinamen::CardPanel panel;
+    clinamen::SamplingCard* sampling = nullptr;                 // in the panel
     bool shownPlaying = false, shownPanel = false;
     ixi::ui::StyledButton exitFullBtn { "Exit Full Screen", ixi::ui::StyledButton::dark(), 12.0f };
     ixi::Toast toastView;
@@ -79,7 +80,7 @@ private:
     juce::File lastSessionDir = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory);
     bool focusedOnce = false, dropping = false;
     int dropPad = 0;
-    bool escDown = false, spaceDown = false, cDown = false;     // held: one press does one thing
+    bool escDown = false, spaceDown = false, cDown = false, rDown = false;     // held: one press does one thing
     int escTicks = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ClinamenEditor)

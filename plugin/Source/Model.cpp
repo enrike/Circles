@@ -125,7 +125,11 @@ Model::Model (Engine& e, AudioProcessorValueTreeState& a) : control (e), status 
     startPads (true);
 }
 
-Model::~Model() { loader.removeAllJobs (true, 5000); }
+Model::~Model()
+{
+    recorder.stop();
+    loader.removeAllJobs (true, 5000);
+}
 
 /** As the web's: eight pads with Lines, together in the middle, and their circles still until somebody pulls a handle. The notes: A minor pentatonic.
     withSamples: each one has already a sound of the library for when Sample is chosen. */
@@ -940,7 +944,8 @@ void Model::onFilesLoaded (std::vector<Loaded> files, const Problems& problems, 
     if (! added.empty())                                       // the menu of the panel needs them before they are given
         listeners.call ([] (Listener& l) { l.libraryChanged(); });
     const String dot = String::fromUTF8 (" \xc2\xb7 ");
-    if (added.size() == 1 && ! onto)
+    if (what.recorded) { if (! added.empty()) giveRecording (added.front(), ids, what.limit); }
+    else if (added.size() == 1 && ! onto)
     {
         const auto& s = *getSample (added.front());
         lastSampleId = armedSampleId = s.id;
@@ -968,6 +973,76 @@ void Model::onFilesLoaded (std::vector<Loaded> files, const Problems& problems, 
         notifyToast (text);
     }
     tellProblems (problems);
+}
+
+// ---------------------------------------------------------------- SAMPLING
+/** rec-001.wav, rec-002.wav...: after all that are in the folder, in the library, or in a session that misses them (a new one with that name would take their place). */
+File Model::nextRecording() const
+{
+    const auto folder = recordingsDir != File() ? recordingsDir : File::getSpecialLocation (File::userMusicDirectory).getChildFile ("Clinamen").getChildFile ("recordings");
+    int last = 0;
+    const auto seen = [&last] (const String& name) { if (name.startsWith ("rec-")) last = std::max (last, name.substring (4).getIntValue()); };
+    for (const auto& f : folder.findChildFiles (File::findFiles, false, "rec-*")) seen (f.getFileName());
+    for (auto& s : library) seen (s->name);
+    for (auto& a : awaited) seen (a.name);
+    for (auto& p : pads) if (p.pending) seen (p.pending->name);
+    return folder.getChildFile ("rec-" + String (last + 1).paddedLeft ('0', 3) + ".wav");
+}
+
+void Model::setRecSource (RecSource s)
+{
+    if (recorder.isActive()) return;
+    recorder.source = (int) s;
+    notifySettings();
+}
+
+void Model::toggleSampling()
+{
+    if (recorder.isActive()) { stopSampling (false); return; }
+    if (recSource() != RecSource::Output && recorder.numInputs() == 0)
+    {
+        const String none ("No audio input: choose one in Options > Audio/MIDI Settings (in a plugin, give Clinamen an input in the host)");
+        if (recSource() != RecSource::InputPlusOutput) { notifyToast (none, true); return; }
+        notifyToast (none + ". Only the output is recorded", true);
+    }
+    String error;
+    if (! recorder.start (nextRecording(), error)) notifyToast ("Cannot record: " + error, true);
+    notifySettings();
+}
+
+void Model::checkSampling() { if (recorder.isActive() && recorder.hasReachedLimit()) stopSampling (true); }
+
+void Model::stopSampling (bool limit)
+{
+    const bool waiting = recorder.getState() == SampleRecorder::State::Waiting;
+    const auto file = recorder.stop();
+    if (file != File())
+    {
+        LoadFor what;
+        what.selected = recIntoSelected ? selectedIds() : std::vector<int>();
+        what.pads = padsSerial;
+        what.recorded = true;
+        what.limit = limit;
+        loadFiles ({ file }, what);
+    }
+    else notifyToast (waiting ? "Sampling stopped: nothing reached the Start at level" : "Nothing recorded");
+    notifySettings();
+}
+
+/** To the selected pads, or to the next one that is clicked. */
+void Model::giveRecording (int id, const std::vector<int>& selected, bool limit)
+{
+    const auto& s = *getSample (id);
+    const String dot = String::fromUTF8 (" \xc2\xb7 "), what = s.name + " (" + String (s.seconds, 1) + " s)", end = limit ? dot + "1-minute limit" : String();
+    lastSampleId = id;
+    if (! selected.empty())
+    {
+        setPadSample (selected, id);
+        notifyToast (what + " on " + padsText (selected) + end);
+        return;
+    }
+    armedSampleId = id;
+    notifyToast (what + " added" + dot + "click a pad to give it this sound" + end);
 }
 
 /** The samples of a session: nothing is given to anybody but the pads that waited for them. What could not be read stays missing. */

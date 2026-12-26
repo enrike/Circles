@@ -4,7 +4,7 @@
 
 using namespace juce;
 
-// Audio input only for the SAMPLING card, to come (never sent to the output). The Standalone opens the sound card's
+// Audio input only for the SAMPLING card (never sent to the output). The Standalone opens the sound card's
 // inputs; in a plugin the input bus starts disabled and the host enables it when it can feed an instrument.
 // The AU (an instrument, aumu) gets no input: auval and most AU hosts expect none. Same as Lauki.
 AudioProcessor::BusesProperties ClinamenProcessor::makeBuses()
@@ -37,12 +37,14 @@ ClinamenProcessor::~ClinamenProcessor()
 void ClinamenProcessor::timerCallback()
 {
     model.control.update();
+    model.checkSampling();
     if (getActiveEditor() == nullptr) model.readEngine();     // with the editor open, its field does it
     if (++ticks % 10 == 0) refreshStateCache();       // once a second
 }
 
-void ClinamenProcessor::prepareToPlay (double sampleRate, int)
+void ClinamenProcessor::prepareToPlay (double sampleRate, int maxBlock)
 {
+    model.recorder.prepare (sampleRate, maxBlock);
     engine.prepare (sampleRate);
     setLatencySamples (clinamen::Engine::latency (sampleRate));
 }
@@ -59,7 +61,7 @@ void ClinamenProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer& mi
 {
     ScopedNoDenormals noDenormals;
     const int n = buffer.getNumSamples();
-    // the input is never sent to the output
+    model.recorder.captureInput (buffer, getTotalNumInputChannels(), n);       // the input is never sent to the output
     for (int ch = 0; ch < buffer.getNumChannels(); ++ch) buffer.clear (ch, 0, n);
     midi.clear();
 
@@ -81,6 +83,8 @@ void ClinamenProcessor::processBlock (AudioBuffer<float>& buffer, MidiBuffer& mi
             for (int i = 0; i < m; ++i) L[done + i] = 0.5f * (monoL[(size_t) i] + monoR[(size_t) i]);
             done += m;
         }
+
+    model.recorder.process (L, R, n);
 
     const auto keepPeak = [] (std::atomic<float>& peak, float now)
     {

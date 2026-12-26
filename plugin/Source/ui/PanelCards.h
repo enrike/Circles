@@ -1,4 +1,4 @@
-// Clinamen — the cards of the panel: PAD, SOUND SOURCE, PAD CONTROL, MOTION, PLATE, SESSIONS, SETTINGS (SAMPLING comes with what it does).
+// Clinamen — the cards of the panel: PAD, SOUND SOURCE, PAD CONTROL, MOTION, PLATE, SAMPLING, SESSIONS, SETTINGS.
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
@@ -143,6 +143,43 @@ public:
     SwitchRow sand { ixi::ui::slate800 };
 private:
     void rows (CardRows&) override;
+};
+
+/** The level of what SAMPLING would record, as it would be recorded. */
+class RecMeter : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    RecMeter() { getProperties().set ("head", true); }
+    void update (float peakL, float peakR, bool stereo, float startAtDb, double seconds);      // linear peaks since the last time
+    void paint (juce::Graphics&) override;
+private:
+    float xOf (float db) const;
+    struct Side { float now = -90, hold = -90; double holdUntil = 0; } sides[2];
+    bool stereo = true;
+    float startAt = REC_START_OFF;
+    juce::String shown;
+};
+
+class SamplingCard : public ModelCard
+{
+public:
+    explicit SamplingCard (Model&);
+    void sync() override;
+    void tick();                                               // the level and the time, from the editor's timer
+
+    juce::ComboBox sourceBox;
+    SliderRow gain, startAt;
+    SwitchRow into { ixi::ui::blue };
+    ixi::ui::Badge intoTag;
+    PanelButton button { {}, PanelButton::danger(), 12.0f };
+    RecMeter meter;
+
+private:
+    void rows (CardRows&) override;
+    void placeHead() override;
+    ixi::ui::TextItem sourceName;
+    int shownState = -1;
+    double lastTick = 0;
 };
 
 class SessionsCard : public ModelCard

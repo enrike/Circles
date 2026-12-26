@@ -225,7 +225,7 @@ struct Desk
 void folding (Desk& d)
 {
     auto& motion = d.card<MotionCard>();
-    d.check (d.order() == "pad src ctl motion plate sess set", "the cards, in the order of the app");
+    d.check (d.order() == "pad src ctl motion plate smp sess set", "the cards, in the order of the app");
     const int open = motion.getHeight();
     d.check (! motion.badge.isVisible(), "open, MOTION says nothing in its title");
     Desk::click (motion.head, { 20, 10 });
@@ -244,18 +244,18 @@ void folding (Desk& d)
 
 void ordering (Desk& d)
 {
-    d.drag (6, 10, false);
+    d.drag (7, 10, false);
     d.check (d.order().startsWith ("pad") && d.stack.cancelDrag() && ! d.stack.cancelDrag(), "a card in the hand can be let go");
-    auto& grip = d.stack.getGrip (6);
+    auto& grip = d.stack.getGrip (7);
     grip.mouseDrag (Desk::event (grip, { 36, 40 }, { 36, 9 }));
     grip.mouseUp (Desk::event (grip, { 36, 40 }, { 36, 9 }));
-    d.check (d.order() == "pad src ctl motion plate sess set", "and the same drag does not take it again");
-    d.drag (6, 10);
-    d.check (d.order() == "set pad src ctl motion plate sess" && d.model.cardOrder.joinIntoString (" ") == d.order(), "SETTINGS to the top, and the app remembers it");
+    d.check (d.order() == "pad src ctl motion plate smp sess set", "and the same drag does not take it again");
+    d.drag (7, 10);
+    d.check (d.order() == "set pad src ctl motion plate smp sess" && d.model.cardOrder.joinIntoString (" ") == d.order(), "SETTINGS to the top, and the app remembers it");
     d.drag (0, 5000);
-    d.check (d.order() == "set src ctl motion plate sess pad", "PAD to the end");
+    d.check (d.order() == "set src ctl motion plate smp sess pad", "PAD to the end");
     d.drag (1, d.stack.getCards()[2]->getBounds().getCentreY() - 2);
-    d.check (d.order() == "set src ctl motion plate sess pad", "over its own place it stays");
+    d.check (d.order() == "set src ctl motion plate smp sess pad", "over its own place it stays");
     {
         ClinamenEditor other (d.proc);
         StringArray n;
@@ -263,9 +263,9 @@ void ordering (Desk& d)
         d.check (n.joinIntoString (" ") == d.order(), "a window opened again has the same order");
     }
     d.stack.setOrder ({ "plate", "gone", "pad", "plate" });
-    d.check (d.order() == "plate sess set pad src ctl motion", "an order from another version: unknown names out, new cards after the one they follow in the app");
+    d.check (d.order() == "plate smp sess set pad src ctl motion", "an order from another version: unknown names out, new cards after the one they follow in the app");
     d.model.resetToDefault();
-    d.check (d.order() == "pad src ctl motion plate sess set" && d.model.cardOrder.isEmpty() && d.stack.getOrder().isEmpty(), "reset to default: the order of the app");
+    d.check (d.order() == "pad src ctl motion plate smp sess set" && d.model.cardOrder.isEmpty() && d.stack.getOrder().isEmpty(), "reset to default: the order of the app");
 }
 
 void controls (Desk& d)
