@@ -14,8 +14,9 @@ class Sand
 public:
     /** How much each mode rings now, and the seconds since the last time. True when the figure has to change. */
     bool hear (const std::array<float, PLATE_MODES>& level, double dt);
-    /** The grains over `back` (RGB, in physical pixels), each one a square of `size` pixels, never smoothed. Made again when the figure or `back` change. */
-    const juce::Image& over (const juce::Image& back, int size);
+    /** The grains over `back` (RGB, in physical pixels), each one a square of `size` pixels, never smoothed. Made again when the figure or `back` change.
+        `front`: what `back` already has and the grains must stay under (ARGB, the same size), or none. */
+    const juce::Image& over (const juce::Image& back, const juce::Image& front, int size);
     static constexpr float GRAIN = 2;                          // px
 
 private:

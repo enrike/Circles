@@ -49,7 +49,7 @@ void Sand::prepare()
     for (int k = 0; k < N; ++k) tone[(size_t) order[(size_t) k]] = (uint8_t) (k * (int) std::size (COLOURS) / N);      // every colour, the same area
 }
 
-const Image& Sand::over (const Image& back, int size)
+const Image& Sand::over (const Image& back, const Image& front, int size)
 {
     if (shape.empty()) prepare();
     const int width = back.getWidth(), height = back.getHeight(), w = (width + size - 1) / size, h = (height + size - 1) / size;
@@ -82,6 +82,8 @@ const Image& Sand::over (const Image& back, int size)
 
     const Image::BitmapData from (back, Image::BitmapData::readOnly);
     Image::BitmapData to (picture, Image::BitmapData::writeOnly);
+    std::optional<Image::BitmapData> cover;
+    if (front.isValid()) cover.emplace (front, Image::BitmapData::readOnly);
     const auto lineSize = (size_t) (width * to.pixelStride);
     jassert (from.pixelStride == to.pixelStride);
     PixelARGB colours[std::size (COLOURS)];
@@ -95,7 +97,10 @@ const Image& Sand::over (const Image& back, int size)
             const auto colour = colours[tone[c]];
             for (int py = y * size; py < std::min (height, (y + 1) * size); ++py)
                 for (int px = x * size; px < std::min (width, (x + 1) * size); ++px)
-                    reinterpret_cast<PixelRGB*> (to.getPixelPointer (px, py))->blend (colour);
+                {
+                    const uint32 hidden = cover ? reinterpret_cast<const PixelARGB*> (cover->getPixelPointer (px, py))->getAlpha() : 0;
+                    reinterpret_cast<PixelRGB*> (to.getPixelPointer (px, py))->blend (colour, 256 - hidden);
+                }
         }
     return picture;
 }

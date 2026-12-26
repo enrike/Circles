@@ -238,14 +238,22 @@ void FieldComponent::paintGround (Graphics& g)
     if (! ground.isValid() || key != groundKey)     // made again only when something of it changes
     {
         groundKey = key;
-        ground = Image (Image::RGB, jmax (1, roundToInt ((float) getWidth() * scale)), jmax (1, roundToInt ((float) getHeight() * scale)), false);
+        const int w = jmax (1, roundToInt ((float) getWidth() * scale)), h = jmax (1, roundToInt ((float) getHeight() * scale));
+        guides = {};
+        if (model.guides)
+        {
+            guides = Image (Image::ARGB, w, h, true);
+            Graphics gg (guides);
+            gg.addTransform (AffineTransform::scale (scale));
+            paintGuides (gg, (float) getWidth(), (float) getHeight(), e, model.isFieldDark());
+        }
+        ground = Image (Image::RGB, w, h, false);
         Graphics gg (ground);
         gg.fillAll (model.background);
-        gg.addTransform (AffineTransform::scale (scale));
-        if (model.guides) paintGuides (gg, (float) getWidth(), (float) getHeight(), e, model.isFieldDark());
+        if (guides.isValid()) gg.drawImageAt (guides, 0, 0);
     }
     g.setOpacity (1.0f);
-    blit (g, model.sand && e.plate.amount > 0 ? sand.over (ground, jmax (1, roundToInt (Sand::GRAIN * scale))) : ground, *this);
+    blit (g, model.sand && e.plate.amount > 0 ? sand.over (ground, guides, jmax (1, roundToInt (Sand::GRAIN * scale))) : ground, *this);
 }
 
 /** Its size is the pad's volume. */

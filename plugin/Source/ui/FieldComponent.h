@@ -113,7 +113,7 @@ private:
     std::array<Look, MAX_PADS> looks;
     std::array<juce::Path, MAX_PADS + 1> numbers;              // their outlines, for the rim
     Sand sand;
-    juce::Image ground;
+    juce::Image ground, guides;                                // guides: alone, with nothing behind
     juce::String groundKey;
     float sandTime = 0;
     int fileDropPad = 0, buttonsUp = 0;
