@@ -3,7 +3,7 @@
 Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `docs/DECISIONS.md` (the why of everything), then this.
 The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it to others: keep them up to date. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
 
-Guide: 9ef1b94 (the guide commit this app is up to date with).
+Guide: 92612a5 (the guide commit this app is up to date with).
 
 ## The port to JUCE (26 Dec 2026; go on from here)
 Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-prompt.md`; the plan, what was decided and where each file comes from, the last section of `docs/DECISIONS.md`.
@@ -11,14 +11,19 @@ Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-promp
 | Stage | State |
 |---|---|
 | 0 Plan | done, approved by the owner on 26 Dec 2026 |
-| 1 Skeleton | done: it builds, opens and plays one pad (the drone, fixed). Pushed on 26 Dec 2026 without building on GitHub (owner), only to go on in a new session; not heard by the owner yet |
-| 2a Engine: motion, distance, grid, Sample, soft in and out, limiter | **next**, high effort |
+| 1 Skeleton | done. Pushed on 26 Dec 2026 without building on GitHub (owner), only to go on in a new session; not heard by the owner yet |
+| 2a Engine: motion, distance, grid, Sample, soft in and out, limiter | done, in local commits; not heard by the owner yet. It gives the same samples as the web's in twelve scenes |
+| 2b Lines, Spectral, Breath, Pluck and Klang, each in its file | **next**, high effort |
 
-- **Tests**: `clinamen_engine_tests <rate>`, `clinamen_plugin_tests`, `clinamen_host_tests` (VST3 and LV2), pluginval 5: all pass on Linux. ASan + UBSan: only the engine test. Not tried: TSan, Windows, macOS, a real sound card, a DAW.
+- **Tests**: `clinamen_engine_tests <rate>`, `clinamen_plugin_tests`, `clinamen_host_tests` (VST3 and LV2), pluginval 5 (VST3): all pass on Linux. ASan + UBSan: the three of them. TSan: only the engine, with two threads.
+  Not tried: Windows, macOS, a real sound card, a DAW.
+- **The reference**: `node plugin/tests/web/make-reference.js` runs the web's engine and saves its output (`plugin/tests/web/README.md`); `reference_tests.cpp` does the same with the C++ one and compares. Only to be run when a scene is added.
+- **What it opens with**: eight pads with the built-in sounds, on their way (`Model::startScene`), and a provisional field that only draws the circles. No mouse, no panel: stage 3.
+- **CPU** of the engine alone, in this container: 32 pads of Sample, 1.6 % of a core at 48 kHz, 3.1 % at 96 kHz.
 - **Build**: `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release [-DJUCE_DIR=<JUCE 9.0.6>]`, `cmake --build build`, `scripts/run-gui-tests.sh ctest --test-dir build`. A new container needs the apt packages of `.github/workflows/build.yml`.
-- **For 2a**: first the script that runs the web's engine in Node (`lib.js`, branch `tests`) and saves its output for the C++ test to read. `Engine::pad` becomes 32 pads behind a queue of commands
-  (`setPad` and what waits in `hold`, `next`); the grid goes in `ixi/snippets/PitchGrid.h` (template) plus `gridLine` / `travelPitch`, which it does not have; the limiter delays 3 ms: report the latency.
-  The sample is read by the audio thread while the plugin lives: with a library it needs the swap of the guide, §6.
+- **For 2b**: `Synth` in the web's worklet, and `synthPad`, `wander`, `beat` of its `Engine`. A pad gets `src` and the fields of its source: in `PadChange` and `Pad` (same names), and `src` among what waits in `hold` (`setPad`, `cuts`)
+  and in `audible`, `settle` (`synth.free`) and `starts`. The bands of Spectral and Breath take the first 1536 random numbers: today `Engine::Engine` throws them away. They work in pieces of 32 inside the 128.
+  First, new scenes in `make-reference.js`, one per source and then all together; the scenes that are there must go on giving the same.
 
 ## The web prototype, closed (26 Dec 2026)
 **`web/` is closed** (owner, 26 Dec 2026), at 213b879: next is the port, in a new session that starts from `docs/port-prompt.md`.
@@ -78,7 +83,7 @@ Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-promp
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-1. To hear the first build of the port, when there is one to download (the next "sube"). 2. Whether the app opens playing (as the others, as it is now) or stopped (as the web). 3. The last sample of a loop (DECISIONS, last section). 4. Before the first public version: a trademark check of the name, and the code of the plugin.
+1. To hear the port, when there is a build to download (the next "sube"): Play and Stop, the eight pads of Sample that move, whether anything clicks. 2. Whether the app opens playing (as the others, as it is now) or stopped (as the web). 3. The last sample of a loop (DECISIONS, last section). 4. The size of the window is heard (the shape of the field changes the distances, as in the web): whether a session keeps the shape it was made with; for stage 4. 5. Before the first public version: a trademark check of the name, and the code of the plugin.
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
 - The questions by ear are closed (25 Dec 2026).

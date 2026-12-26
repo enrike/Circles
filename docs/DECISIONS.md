@@ -574,3 +574,17 @@ Where each file comes from. Templates: guide 9ef1b94. SpinDrum: `main` c8419f5.
 
 Seen in the web, copied as it is and to be decided by the owner: **a loop leaves out the last sample of its region** (`pos >= b - 1` goes back to `a`), so the built-in sounds, made to loop exactly, take a
 step twice as big at each turn. Hardly heard.
+
+## Stage 2a of the port: the engine with Sample (26 Dec 2026; branch `juce-port`)
+Plan approved by the owner the same day.
+- **Compared with the web's by its own output**: `plugin/tests/web/make-reference.js` runs the frozen engine in Node through twelve scenes and saves the sound and the state of the pads. The C++ one gives **the same samples, bit by bit**,
+  on Linux (GCC, x86-64), also with everything changing at random at 44.1, 48 and 96 kHz. The test allows 1e-6 (-120 dBFS), because `sin`, `cos` and `pow` may be rounded in another way on Windows and macOS. Checked that it notices small changes:
+  a time 0.5 % longer or a thousandth of a semitone make it fail.
+- **Files**: `Engine` (pads, motion, Sample), `EngineControl` (the message thread's side), `Commands.h` (orders and queue), `Grid.h`, `Limiter.h`, `Random.h`, `BuiltInSounds.h`. Queue, status in atomics and samples freed later, as in SpinDrum.
+- **A full queue loses nothing** (as when no audio runs): the changes of each pad wait joined in one. SpinDrum's drops them; there the state goes in tables, here it goes in the orders.
+- **Samples by a unique id**, never by their address. A removed one is freed when no pad sounds with it: the engine says when.
+- **`PitchGrid.h` is the guide's, unchanged.** In `Grid.h`, what it does not have: the note taken when the circle touches its line, and Cents acting on the pitch that sounds (in the other apps it does not).
+- **Latency**: the limiter's window is 3 ms but the sound comes out one sample less late: 131, 143 and 287 samples at 44.1, 48 and 96 kHz. That is what the host is told.
+- **When the host starts again** (another rate, its transport) the pads and circles stay where they are, and what waited for a fade comes at once. The web never does this.
+- **The shape of the field** changes the distances, so also the volumes, as in the web: the size of the window is heard. With the editor closed, the last one stays (4:3 if it was never opened). Not kept in the state yet: stage 4.
+- As in the web, the circles go on travelling while it is stopped.
