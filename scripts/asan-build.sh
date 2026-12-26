@@ -24,5 +24,5 @@ eval "$(ninja -t commands $HOST | tail -1)"
 export UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ASAN_OPTIONS=detect_leaks=1
 for r in 44100 48000 96000; do ./clinamen_engine_tests $r | tail -1; done
 "$SRC"/scripts/run-gui-tests.sh ./clinamen_plugin_tests_artefacts/RelWithDebInfo/clinamen_plugin_tests | tail -1
-"$SRC"/scripts/run-gui-tests.sh ./$HOST Clinamen_artefacts/RelWithDebInfo/VST3/Clinamen.vst3 \
+"$SRC"/scripts/run-gui-tests.sh ./$HOST Clinamen Clinamen_artefacts/RelWithDebInfo/VST3/Clinamen.vst3 \
     Clinamen_artefacts/RelWithDebInfo/LV2/Clinamen.lv2 | tail -1
