@@ -1,0 +1,15 @@
+rate 48000
+blocks 120
+keep 1
+pads 2
+0 sample 1 0
+0 sample 2 1
+0 sample 3 2
+0 sample 4 3
+0 sample 5 4
+0 sample 6 5
+0 set playing 1
+0 pad 0 active 1 held 0 hx 0.48 hy 0.47 ha 0 hm 0 x 0.48 y 0.47 sx 1 sy 1 sample 1 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0
+0 pad 1 active 1 held 0 hx 0.53 hy 0.52 ha 0 hm 0 x 0.53 y 0.52 sx 1 sy 1 sample 2 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0
+60 set playing 0
+85 set playing 1

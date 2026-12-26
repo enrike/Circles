@@ -1,0 +1,24 @@
+rate 48000
+blocks 1500
+keep 10
+pads 12
+0 sample 1 0
+0 sample 2 1
+0 sample 3 2
+0 sample 4 3
+0 sample 5 4
+0 sample 6 5
+0 set playing 1
+0 params reach 400 pitchMin -36 pitchMax 36
+0 pad 0 active 1 held 0 hx 0.1 hy 0.05 ha 0 hm 0 x 0.1 y 0.05 sx 1 sy 1 sample 1 t0 0.22720992863178252 t1 0.23820992863178253 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0
+0 pad 1 active 1 held 0 hx 0.17 hy 0.45 ha 0 hm 0 x 0.17 y 0.45 sx 1 sy 1 sample 2 t0 0.003987151384353638 t1 0.03398715138435364 reverse 1 loopXfade 1 muted 0 vol 0.8511380382023765 detune 0
+0 pad 2 active 1 held 0 hx 0.24000000000000002 hy 0.8500000000000001 ha 0 hm 0 x 0.24000000000000002 y 0.8500000000000001 sx 1 sy 1 sample 3 t0 0.2823399096727371 t1 0.4823399096727371 reverse 0 loopXfade 1 muted 0 vol 0.8511380382023765 detune 0
+0 pad 3 active 1 held 0 hx 0.31000000000000005 hy 0.29 ha 0 hm 0 x 0.31000000000000005 y 0.29 sx 1 sy 1 sample 4 t0 0.9157978922128677 t1 1 reverse 1 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0
+0 pad 4 active 1 held 0 hx 0.38 hy 0.6900000000000001 ha 0 hm 0 x 0.38 y 0.6900000000000001 sx 1 sy 1 sample 5 t0 0.6800170093774796 t1 0.6910170093774796 reverse 0 loopXfade 1 muted 0 vol 0.8511380382023765 detune 0
+0 pad 5 active 1 held 0 hx 0.45000000000000007 hy 0.13 ha 0 hm 0 x 0.45000000000000007 y 0.13 sx 1 sy 1 sample 6 t0 0.5733196854591369 t1 0.603319685459137 reverse 1 loopXfade 1 muted 0 vol 0.8511380382023765 detune 0
+0 pad 6 active 1 held 0 hx 0.52 hy 0.53 ha 0 hm 0 x 0.52 y 0.53 sx 1 sy 1 sample 1 t0 0.7524210602045058 t1 0.9524210602045058 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0
+0 pad 7 active 1 held 0 hx 0.5900000000000001 hy 0.93 ha 0 hm 0 x 0.5900000000000001 y 0.93 sx 1 sy 1 sample 2 t0 0.9207962989807128 t1 1 reverse 1 loopXfade 1 muted 0 vol 0.8511380382023765 detune 0
+0 pad 8 active 1 held 0 hx 0.66 hy 0.37 ha 0 hm 0 x 0.66 y 0.37 sx 1 sy 1 sample 3 t0 0.5486241936683655 t1 0.5596241936683655 reverse 0 loopXfade 1 muted 0 vol 0.8511380382023765 detune 0
+0 pad 9 active 1 held 0 hx 0.7300000000000001 hy 0.77 ha 0 hm 0 x 0.7300000000000001 y 0.77 sx 1 sy 1 sample 4 t0 0.03931619822978973 t1 0.06931619822978974 reverse 1 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0
+0 pad 10 active 1 held 0 hx 0.8 hy 0.21000000000000002 ha 0 hm 0 x 0.8 y 0.21000000000000002 sx 1 sy 1 sample 5 t0 0.4052041262388229 t1 0.6052041262388229 reverse 0 loopXfade 1 muted 0 vol 0.8511380382023765 detune 0
+0 pad 11 active 1 held 0 hx 0.87 hy 0.6100000000000001 ha 0 hm 0 x 0.87 y 0.6100000000000001 sx 1 sy 1 sample 6 t0 0.20525975823402404 t1 1 reverse 1 loopXfade 1 muted 0 vol 0.8511380382023765 detune 0

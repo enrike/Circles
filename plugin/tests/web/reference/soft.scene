@@ -1,0 +1,38 @@
+rate 48000
+blocks 330
+keep 1
+pads 5
+0 sample 1 0
+0 sample 2 1
+0 sample 3 2
+0 sample 4 3
+0 sample 5 4
+0 sample 6 5
+0 set playing 1
+0 params reach 600
+0 pad 0 active 1 held 0 hx 0.45 hy 0.45 ha 0 hm 0 x 0.45 y 0.45 sx 1 sy 1 sample 1 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0
+0 pad 1 active 1 held 0 hx 0.55 hy 0.55 ha 0 hm 0 x 0.55 y 0.55 sx 1 sy 1 sample 6 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0
+20 pad 2 active 1 held 0 hx 0.5 hy 0.3 ha 0 hm 0 x 0.5 y 0.3 sx 1 sy 1 sample 4 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0
+40 pad 0 sample 3
+41 pad 0 sample 5 vol 0.5
+60 pad 1 reverse 1
+75 pad 1 t0 0.5 t1 0.52
+90 pad 1 t0 0.505
+90 pad 1 loopXfade 1
+110 pad 2 active 0
+112 pad 2 active 1 held 0 hx 0.55 hy 0.35 ha 0 hm 0 x 0.55 y 0.35 sx 1 sy 1 sample 2 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0
+113 pad 2 vol 0.4
+150 pad 0 muted 1
+190 pad 0 muted 0
+200 pad 1 active 0
+202 pad 1 active 1 held 0 hx 0.4 hy 0.5 ha 0 hm 0 x 0.4 y 0.5 sx 1 sy 1 sample 1 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0
+203 pad 1 active 0
+215 pad 0 sample 1
+216 pad 0 active 0
+230 pad 3 active 1 held 0 hx 0.5 hy 0.5 ha 0 hm 0 x 0.5 y 0.5 sx 1 sy 1 sample 4 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0
+230 pad 4 active 1 held 0 hx 0.52 hy 0.5 ha 0 hm 0 x 0.52 y 0.5 sx 1 sy 1 sample 2 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0
+250 pad 3 sample 6
+250 unsample 4
+280 pad 4 ha 1 hm 50
+280 pad 3 reverse 1 t0 0.3
+300 set playing 0

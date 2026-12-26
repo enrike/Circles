@@ -1,0 +1,43 @@
+rate 48000
+blocks 4000
+keep 20
+pads 6
+0 sample 1 0
+0 sample 2 1
+0 sample 3 2
+0 sample 4 3
+0 sample 5 4
+0 sample 6 5
+0 set playing 1
+0 params speed 2 reach 500
+0 pad 0 active 1 held 0 hx 0.1 hy 0.24420654773712158 ha -1.2666161060333252 hm 35.91241091489792 x 0.1 y 0.24420654773712158 sx 1 sy 1 sample 1 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0
+0 pad 1 active 1 held 0 hx 0.25 hy 0.4452105760574341 ha -0.48052501678466797 hm 42.80546098947525 x 0.25 y 0.4452105760574341 sx 1 sy 1 sample 2 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0
+0 pad 2 active 1 held 0 hx 0.4 hy 0.39550358057022095 ha 1.516991138458252 hm 35.4937744140625 x 0.4 y 0.39550358057022095 sx 1 sy 1 sample 3 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0
+0 pad 3 active 1 held 0 hx 0.5499999999999999 hy 0.7882158756256104 ha -0.700143575668335 hm 31.524161100387573 x 0.5499999999999999 y 0.7882158756256104 sx 1 sy 1 sample 4 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0
+0 pad 4 active 1 held 0 hx 0.7 hy 0.1279149055480957 ha 1.4931442737579346 hm 69.08852010965347 x 0.7 y 0.1279149055480957 sx 1 sy 1 sample 5 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0
+0 pad 5 active 1 held 0 hx 0.85 hy 0.3027504086494446 ha 1.695885181427002 hm 59.69849497079849 x 0.85 y 0.3027504086494446 sx 1 sy 1 sample 6 t0 0 t1 1 reverse 0 loopXfade 0 muted 0 vol 0.8511380382023765 detune 0
+0 params grid 0 scale 0 centsStep 10
+160 params grid 2 scale 7 centsStep 50
+320 params grid 3 scale 7 centsStep 10
+480 params grid 1 scale 9 centsStep 10
+640 params grid 2 scale 9 centsStep 10
+800 params grid 0 scale 9 centsStep 50 pitchMin -31 pitchMax 23
+960 params grid 1 scale 12 centsStep 10 pitchMin -12 pitchMax 18
+1120 params grid 2 scale 8 centsStep 50 pitchMin -15 pitchMax 0
+1280 params grid 3 scale 15 centsStep 50 pitchMin -6 pitchMax 7
+1440 params grid 1 scale 10 centsStep 10 pitchMin -25 pitchMax 9
+1600 params grid 0 scale 11 centsStep 50 pitchMin -16 pitchMax 1
+1760 params grid 3 scale 4 centsStep 10 pitchMin -5 pitchMax 26
+1920 params grid 1 scale 7 centsStep 10 pitchMin -20 pitchMax 22
+2080 params grid 2 scale 11 centsStep 10 pitchMin -35 pitchMax 25
+2240 params grid 3 scale 11 centsStep 10 pitchMin -1 pitchMax 29
+2400 params grid 0 scale 14 centsStep 10 pitchMin -2 pitchMax 11
+2560 params grid 2 scale 3 centsStep 10 pitchMin -2 pitchMax 23
+2720 params grid 3 scale 14 centsStep 50 pitchMin -5 pitchMax 2
+2880 params grid 1 scale 14 centsStep 10 pitchMin -14 pitchMax 30
+3040 params grid 2 scale 4 centsStep 10 pitchMin -16 pitchMax 35
+3200 params grid 0 scale 5 centsStep 50 pitchMin -14 pitchMax 35
+3360 params grid 1 scale 15 centsStep 10 pitchMin -7 pitchMax 0
+3520 params grid 2 scale 11 centsStep 10 pitchMin -27 pitchMax 4
+3680 params grid 3 scale 8 centsStep 10 pitchMin -11 pitchMax 23
+3840 params grid 1 scale 7 centsStep 50 pitchMin -2 pitchMax 4
