@@ -670,9 +670,11 @@ Plan approved by the owner on 26 Dec 2026, with the four points marked (plan).
 - **While the samples of a session load**, PAD says "loading: name". Another session opened meanwhile makes the first ones unwanted; what the user was loading goes to the library, not to the pads of the new session. A state asked for at that moment is whole.
 - **Where the circles are**: only the engine knows, and it hears of things a moment later. It publishes how many orders it has taken; until it gets to the last one that placed a circle, the places are the model's. Before, a state asked just after opening a
   session had the circles of the session before. With no editor open, the processor reads them.
-- **The state given by a host from another thread** stays pending until it has been applied, not until it begins to be: a host that asks for it in between got the old one. The pattern of the guide (SpinDrum too) has that hole: told to its session.
+- **The state given by a host from another thread** stays pending until it has been applied, not until it begins to be: a host that asks for it in between got the old one. The pattern of the guide had that hole, in every app: told to its session, and corrected there; the code here is
+  the guide's since 6ab1131 (it also refreshes the cache with nothing pending, as SpinDrum: the constructor asks for it).
 - **The list of sessions goes into the state as XML that is already made**, and it is made again only when the list or the image change: with images of 600 KB in its sessions, the state took 20 ms (one) to 190 (nine), once a second in the message thread, and the
   field would have stopped each time. Now 0.3 to 2 ms.
 - **Every pad comes again when a state is given**: its circle grows from nothing in 0.8 s, as when a session is opened in the web.
 - **SESSIONS and SAMPLING are closed the first time** (guide §3), and "reset to default" does not open them. Closed, SESSIONS says which session is open.
 - **The whole panel no longer fits in the window of the start**: SESSIONS takes 36 px more, closed. There is a scroll bar.
+- **The mouse wheel never changes a value** (owner, 26 Dec 2026; common rule, guide §3): over a slider it scrolls the panel. `wheelOnlyScrolls` of `IxiUiKit.h` (6ab1131), at the end of the editor's constructor and in the colour picker, that is made later.

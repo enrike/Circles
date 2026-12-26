@@ -154,6 +154,15 @@ private:
 };
 
 //==============================================================================
+/** The mouse wheel never changes a value (owner, 26 Dec 2026): over a slider it scrolls the panel under it. Call it with the editor
+    once all its children are there, and again with a slider made later. */
+inline void wheelOnlyScrolls (juce::Component& c)
+{
+    if (auto* s = dynamic_cast<juce::Slider*> (&c)) s->setScrollWheelEnabled (false);
+    if (auto* b = dynamic_cast<juce::ComboBox*> (&c)) b->setScrollWheelEnabled (false);
+    for (auto* child : c.getChildren()) wheelOnlyScrolls (*child);
+}
+
 /** Top-bar icons for StyledButton::setIcon (the same in every app): Play, Stop, Panel and Full Screen.
     Panel and Full Screen are icons without text (owner, 26 Dec 2026): setPanelButton, setFullScreenButton. */
 inline void playIcon (juce::Graphics& g, juce::Rectangle<float> r, juce::Colour c)

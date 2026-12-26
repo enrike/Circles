@@ -452,6 +452,24 @@ void window (Desk& d)
     d.check (press (esc) && m.selectedIds().empty(), "and then it clears the selection");
     d.check (press (KeyPress (KeyPress::F11Key)) && e.isFull() && press (v) && ! e.isFull(), "F11 too, and either of them comes back");
 
+    // guide §3: the mouse wheel never changes a value
+    e.setSize (1280, 560);
+    auto& slider = d.card<MotionCard>().speed.slider;
+    const double value = slider.getValue();
+    const int top = d.stack.getY();
+    MouseWheelDetails wheel;
+    wheel.deltaX = 0; wheel.deltaY = -0.5f; wheel.isReversed = wheel.isSmooth = wheel.isInertial = false;
+    slider.mouseWheelMove (Desk::event (slider, { 40, 8 }, { 40, 8 }), wheel);
+    d.check (approximatelyEqual (slider.getValue(), value) && d.stack.getY() < top, "the wheel over a slider scrolls the panel, and does not move the slider");
+    int loose = 0;
+    const std::function<void (Component&)> sliders = [&] (Component& c)
+    {
+        for (auto* k : c.getChildren()) { if (auto* s = dynamic_cast<Slider*> (k)) loose += s->isScrollWheelEnabled() ? 1 : 0; sliders (*k); }
+    };
+    sliders (e);
+    d.check (loose == 0, "nor any other, the volume of the top bar included");
+    e.setSize (1280, 990);
+
     bool taken = false;                                        // guide §10: a click on them must not give the keyboard to a menu
     const std::function<void (Component&)> look = [&] (Component& c)
     {

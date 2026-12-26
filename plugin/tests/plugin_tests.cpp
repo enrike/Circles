@@ -139,7 +139,7 @@ struct Runner : private Timer
                 if (! fieldsLoaded) { fieldsLoaded = fieldTestsDone (check); return; }
                 if (! sessionTestsDone (check)) return;
                 // the host's thread asks for the state and gives it back while the message thread runs the editor
-                editor.reset (static_cast<ClinamenEditor*> (proc->createEditorIfNeeded()));      // as every host: the processor knows that it is open
+                editor.reset (static_cast<ClinamenEditor*> (proc->createEditorAndMakeActive()));      // as every host: the processor knows that it is open
                 editor->setSize (1280, 990);
                 editor->addToDesktop (ComponentPeer::windowHasTitleBar);
                 editor->setVisible (true);

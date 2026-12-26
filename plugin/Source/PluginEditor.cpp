@@ -62,6 +62,7 @@ ClinamenEditor::ClinamenEditor (ClinamenProcessor& p)
     setSize (jmax (MIN_W, w), jmax (MIN_H, h));
     settingsChanged();
     keepFocus (*this);
+    ixi::ui::wheelOnlyScrolls (*this);
     startTimerHz (15);
 }
 

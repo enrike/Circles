@@ -3,7 +3,7 @@
 Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `docs/DECISIONS.md` (the why of everything), then this.
 The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it to others: keep them up to date. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
 
-Guide: 2567af8 (the guide commit this app is up to date with).
+Guide: 6ab1131 (the guide commit this app is up to date with).
 
 ## The port to JUCE (26 Dec 2026; go on from here)
 Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-prompt.md`; the plan, what was decided and where each file comes from, the last section of `docs/DECISIONS.md`.
@@ -17,7 +17,7 @@ Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-promp
 | 2c The plate | done and pushed on 26 Dec 2026; the owner tried the Linux build ("todo ok"). The same samples as the web's in six more scenes |
 | 3a The field: pads, circles, arrows, sand, mouse and menu | done and pushed on 26 Dec 2026; the owner tried the Linux build ("todo ok"). Drawn as the web's |
 | 3b The panel, the top bar, the help and the cards that move and fold | done and pushed on 26 Dec 2026; not tried by the owner yet. The same as the web's, but SAMPLING, SESSIONS and Image |
-| 4 Sessions, presets and the plugin's whole state | done and pushed on 26 Dec 2026 (the Linux build passes), not tried by the owner yet. It opens the web's sessions, the old ones too, and the web opens its |
+| 4 Sessions, presets and the plugin's whole state | done and pushed on 26 Dec 2026; the owner tried the Linux build ("todo ok"). It opens the web's sessions, the old ones too, and the web opens its |
 | 5 SAMPLING, Rec WAV, the background image | **next**, medium effort |
 | 6 MIDI; 7 final review | later (`docs/port-prompt.md`) |
 
@@ -95,8 +95,8 @@ Branch `juce-port`, from `main` (02e9913). The instructions are `docs/port-promp
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-1. To hear the port, when there is a build to download (the next "sube"): Play and Stop, the eight pads that move, with the six sources, whether anything clicks. 2. Whether the app opens playing (as the others, as it is now) or stopped (as the web). 3. The last sample of a loop (DECISIONS, last section). 4. The mouse wheel over a slider of the panel moves the slider instead of the panel (JUCE's way, in all the ixi apps; not in the web); the panel has a scroll bar more often now. For the guide, if the owner wants it changed.
-5. Before the first public version: a trademark check of the name, and the code of the plugin.
+1. To hear the port, when there is a build to download (the next "sube"): Play and Stop, the eight pads that move, with the six sources, whether anything clicks. 2. Whether the app opens playing (as the others, as it is now) or stopped (as the web). 3. The last sample of a loop (DECISIONS, last section).
+4. Before the first public version: a trademark check of the name, and the code of the plugin.
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
 - The questions by ear are closed (25 Dec 2026).

@@ -631,6 +631,7 @@ void SettingsCard::chooseBackground()
             setCurrentColour (c.model.background, dontSendNotification);
             setSize (240, 260);
             addChangeListener (this);
+            ixi::ui::wheelOnlyScrolls (*this);
         }
         ~Picker() override { removeChangeListener (this); }
         void changeListenerCallback (ChangeBroadcaster*) override { if (card != nullptr) card->model.setBackground (getCurrentColour()); }
