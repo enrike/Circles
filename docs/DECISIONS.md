@@ -616,3 +616,21 @@ Plan approved by the owner the same day; done in the session of 2b, whose commit
 - **The peaks of small blocks** (the risk of working in pieces of 128): with 32 pads a piece takes about 0.45 ms. A host with blocks of 64 at 48 kHz gives 1.3 ms, enough; with 32, 0.67 ms, tight; with 32 at 96 kHz, 0.33 ms: not enough
   for 32 pads, enough for 8. Nothing changed for it; a way out, if it is ever needed: work one piece ahead, at the cost of 2.7 ms of latency.
 - The app opens with the plate at 50 %, as the web's, and the squares of the eight provisional pads spread over it. Fixed until its card comes (stage 3b).
+
+## Stage 3a of the port: the field (26 Dec 2026; branch `juce-port`)
+Done right after 2c, as the owner asked to go on without questions; these choices are still to be seen by the owner.
+- **Drawn as the web's**: every shape, with its control from one end to the other, and every state (selected, locked, muted, reversed, empty), on one sheet beside the web's at 2x: the same, but for tenths of a pixel in the numbers.
+  `clinamen_plugin_tests <folder>` saves that sheet (`sheet.png`).
+- **Files**: `ui/PadDrawing.*` (shapes, icons and pulses: values in, paths out, so that a new drawing touches only that file), `ui/Sand.*`, `ui/Guides.*`, `ui/FieldComponent.*` (painting and mouse), `Model.*` (pads, selection, library, copies).
+  From SpinDrum 53d59bd: the structure of the model and the field, the reading of audio files in the background, the keys of the editor and `ui/HeldKeys.h`. From the templates: `ixi/ui/Toast.h`, unchanged.
+- **Frames**: 15 per second and 60 while dragging, as the guide says (the web, 60 always). Nothing is painted when nothing changes. 32 pads that sound, with the sand: 6 to 9 ms a frame at 1280 x 756 and 18 to 25 ms at twice as many pixels, in
+  this container and without a graphics card. Background, guides and sand are one opaque layer, and the dotted lines one path each: before, it took three times as long.
+- **Only what changes goes to the engine.**
+- **With no audio running** (no sound card, a host that is stopped) the circles do not travel, but they can be moved by hand and have their size, as the web does before its first sound.
+- **Squares that cover each other**: the click takes the one that is seen on top, so first the selected ones, as SpinDrum. The web goes by number only.
+- **Esc during a drag** leaves things where they are, without a throw and without copying, as the web. SpinDrum takes them back to where they were.
+- **Keys** here: Esc, Delete, C (circles first), F (freeze), G (guides), Space (wrap / bounce, as in the web; not Play). V and H come with what they open.
+- **Audio files**: from the menu ("import sound...") or dropped. On a pad, it and its selection get the first one; elsewhere, the selected pads. In the web, one file dropped elsewhere also waits for the next pad that is clicked,
+  and several go to the empty pads: with the library row, stage 3b. A file with the name of another one takes its place, as in the web.
+- **The menu has no way yet to choose a source that is not Sample**: that is the panel's, as in the web.
+- It still opens with the eight provisional pads, not with the web's (eight still pads with Lines, close together), until there is a panel to change them.

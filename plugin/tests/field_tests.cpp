@@ -111,11 +111,12 @@ void moving (Bench& b)
     b.model.select ([&] (const PadItem&) { return true; });
     b.at (d).locked = true;
     const P from = b.field.squareOf (b.at (a)), other = b.field.squareOf (b.at (c));
-    b.down (from);
-    b.field.mouseDrag (b.event (from + P (2, 0)));
+    const P grip = from + P (8, -6);                            // not in the middle: nothing jumps to the mouse
+    b.down (grip);
+    b.field.mouseDrag (b.event (grip + P (2, 0)));
     b.check (b.near (b.field.squareOf (b.at (a)), from), "less than 3 px is a click: nothing moves");
-    b.drag (from, from + P (100, 60));
-    b.up (from + P (100, 60));
+    b.drag (grip, grip + P (100, 60));
+    b.up (grip + P (100, 60));
     b.check (b.near (b.field.squareOf (b.at (a)), from + P (100, 60)) && b.near (b.field.squareOf (b.at (c)), other + P (100, 60)), "the selected squares move together");
     b.check (juce::approximatelyEqual (b.at (d).hx, 0.3), "but not the locked one");
     b.check (std::abs (b.at (a).x - 0.7) < 1e-6, "and their circles stay");
@@ -200,6 +201,7 @@ void circles (Bench& b)
     b.up (both + P (0, 60));
     b.run (30);
     b.check (juce::approximatelyEqual (b.at (d).hy, 0.5) && b.near (b.field.circleOf (b.at (d)), both + P (0, 60)), "with C, the circle and not the square that covers it");
+    b.field.circlesFirst = nullptr;
     b.model.removePads (b.ids());
 }
 
@@ -224,6 +226,17 @@ void sounds (Bench& b)
     b.check (b.toasts.last == "Sound of pad 1 (" + b.model.library[1]->name + ") copied to pad 2.", b.toasts.last);
     b.check (dragSound (a, c, RIGHT | SHIFT) == "copy all" && juce::exactlyEqual (b.at (c).volDb, -9.0f), "with Shift, all");
     b.check (dragSound (d, a) == "copy all" && b.at (a).src == Source::Pluck && juce::exactlyEqual (b.at (a).hm, 30.0) && juce::exactlyEqual (b.at (a).hx, 0.2), "from a pad without a sample, all of it but its place");
+    // the circle that takes the handle goes its way, also when it had bounced
+    b.model.setBounce (true);
+    PadChange turned;
+    turned.sx = -1;
+    b.model.control.setPad (b.at (a).slot, turned);
+    b.run (2);
+    const bool was = b.at (a).sx < 0;
+    b.model.copyPad (d, { a }, true);
+    b.run (2);
+    b.check (was && b.at (a).sx > 0, "the circle goes the way of its new handle, also after a bounce");
+    b.model.setBounce (false);
     b.model.select ([&] (const PadItem& p) { return p.id != d; });
     dragSound (d, c);
     b.check (b.at (c).src == Source::Pluck && b.toasts.last == "Pad 3 copied to 2 pads.", "dropped on the selection, all of it");
@@ -268,10 +281,12 @@ void menu (Bench& b)
     b.check (choose (a, b.model.library[2]->name) && b.at (a).sampleId == b.model.library[2]->id, "a sound of the library");
     b.model.select ([] (const PadItem&) { return true; });
     b.check (items (a)[0] == "2 pads" && choose (a, "lock position") && b.at (a).locked && b.at (c).locked, "with several selected, all of them");
+    b.model.selectOnly (c);
+    b.check (choose (c, "clone pad") && ! b.model.pads[2].locked && b.model.pads.size() == 3 && b.model.pads[2].src == Source::Klang && b.model.pads[2].selected && ! b.at (c).selected, "clone: the copy is selected");
+    b.check (std::abs (b.model.pads[2].hx - b.at (c).hx - 30.0 / b.field.getWidth()) < 1e-6 && juce::exactlyEqual (b.model.pads[2].hm, 20.0), "beside it, with its movement, and not locked");
+    b.model.select ([] (const PadItem& p) { return p.locked; });
     choose (a, "lock position");
     b.model.selectOnly (c);
-    b.check (choose (c, "clone pad") && b.model.pads.size() == 3 && b.model.pads[2].src == Source::Klang && b.model.pads[2].selected && ! b.at (c).selected, "clone: the copy is selected");
-    b.check (std::abs (b.model.pads[2].hx - b.at (c).hx - 30.0 / b.field.getWidth()) < 1e-6 && juce::exactlyEqual (b.model.pads[2].hm, 20.0), "beside it, with its movement");
     b.check (choose (c, "freeze circles") && b.model.freeze, "freeze circles");
     choose (c, "freeze circles");
     b.check (choose (c, "stop") && ! b.model.isPlaying() && choose (c, "play") && b.model.isPlaying(), "stop and play");
@@ -288,7 +303,6 @@ void menu (Bench& b)
     b.check (b.model.pads.empty() && b.model.primaryId == -1, "all of them removed");
 }
 
-/** Only what changes goes to the engine: a sound that is sent again would start again. */
 void orders (Bench& b)
 {
     const int a = b.pad (0.2, 0.2, 0.5, 0.5, Source::Sample), c = b.pad (0.4, 0.2, 0.5, 0.52);

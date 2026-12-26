@@ -257,7 +257,7 @@ void Model::editPads (const std::vector<int>& ids, const std::function<void (Pad
             const auto was = orders (*p);
             fn (*p);
             auto f = orders (*p);
-            bool any = false;                                  // only what has changed: a sound that is sent again would start again
+            bool any = false;                                  // only what has changed
             PadChange::forEachField (f, was, [&any] (auto& now, const auto& before) { if (now == before) now.reset(); else any = true; });
             if (any) control.setPad (p->slot, f);
         }
