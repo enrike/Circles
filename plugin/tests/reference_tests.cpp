@@ -3,6 +3,7 @@
 #include "Checks.h"
 #include "dsp/BuiltInSounds.h"
 #include "dsp/Engine.h"
+#include "dsp/PlateShapes.h"
 
 #include <array>
 #include <cmath>
@@ -70,6 +71,26 @@ static void gridTest()
         worst = std::max (worst, std::abs (travelPitch ((ixi::PitchGrid) (int) r[0], (int) r[1], r[5], r[3], r[4], r[2], held) - r[7]));
     }
     check (worst < 1e-9, "the note of a circle that travels, as the web's: at most " + sci (worst) + " st away in " + std::to_string (v.size() / 8) + " notes");
+}
+
+/** The modes of the plate (m, n, sign, pitch), and then rows of x, y and the 40 of them there. */
+static void shapesTest()
+{
+    const auto v = readRef<double> ("shapes.ref");
+    if (v.size() != 4 * PLATE_MODES + 60 * (2 + PLATE_MODES)) { check (false, "shapes.ref is whole"); return; }
+    double worst = 0;
+    const double* r = v.data();
+    for (const auto& mode : plateModes())
+    {
+        worst = std::max ({ worst, std::abs (mode.m - r[0]), std::abs (mode.n - r[1]), std::abs (mode.sign - r[2]), std::abs (mode.pitch - r[3]) });
+        r += 4;
+    }
+    for (int i = 0; i < 60; ++i, r += 2 + PLATE_MODES)
+    {
+        const auto here = plateShapes (r[0], r[1]);
+        for (int j = 0; j < PLATE_MODES; ++j) worst = std::max (worst, std::abs (here[(size_t) j] - r[2 + j]));
+    }
+    check (worst < 1e-9, "the 40 modes of the plate and their shapes, as the web's: at most " + sci (worst) + " away");
 }
 
 // ---------------------------------------------------------------- scenes
@@ -250,6 +271,7 @@ void referenceTests (double sampleRate)
 {
     soundsTest();
     gridTest();
+    shapesTest();
     for (const char* name : { "still", "motion-wrap", "motion-bounce", "held", "grids", "sample", "detune", "loud", "soft", "lines", "spectral", "breath", "pluck", "klang", "changes",
                               "everything-44100", "everything-48000", "everything-96000",
                               "edges-44100", "edges-96000", "sources-44100", "sources-48000", "sources-96000" }) sceneTest (name, sampleRate);
