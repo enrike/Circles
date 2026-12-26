@@ -6,6 +6,8 @@
 // (`Pad::prox`); motion, distance, the grid, the other sources, the plate and the limiter come in stage 2.
 #pragma once
 
+#include "Limiter.h"
+
 #include <array>
 #include <vector>
 
@@ -47,6 +49,8 @@ public:
     static constexpr int QUANTUM = 128;
 
     void prepare (double sampleRate);
+    /** The limiter needs to see 3 ms ahead: the output is that late. To be told to the host. */
+    static int latency (double sampleRate) { return Limiter::latency (sampleRate); }
     void process (float* outL, float* outR, int n, const EngineParams&) noexcept;
 
     Pad pad;                     // set before prepare(); stage 2: 32 of them, through a queue of commands
@@ -60,6 +64,7 @@ private:
     double fadeStep = 0.0, envStep = 0.0, smooth = 0.0, volSmooth = 0.0;
     double gain = 0.0;           // Play / Stop fade, 30 ms
     double vol = -1.0;           // the master as it is now, on its way to EngineParams::vol; < 0 = not taken yet
+    Limiter limiter;
     std::array<float, QUANTUM> L {}, R {};
     int used = QUANTUM;          // how much of L, R has gone out
 };

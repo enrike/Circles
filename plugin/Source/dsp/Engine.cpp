@@ -19,6 +19,7 @@ void Engine::prepare (double sampleRate)
     volSmooth = 1.0 - std::exp (-1.0 / (0.015 * sr));   // master, 15 ms (guide §6)
     gain = 0.0;
     vol = -1.0;
+    limiter.prepare (sr);
     used = QUANTUM;
     pad.pos = -1.0;
     pad.env = pad.pg = pad.gl = pad.gr = 0.0;
@@ -43,6 +44,7 @@ void Engine::quantum (const EngineParams& p) noexcept
     R.fill (0.0f);
     samplePad (pad, p.playing);
     master (p);
+    if (p.playing || gain > 0 || ! limiter.empty()) limiter.process (L.data(), R.data(), QUANTUM);   // stopped: until its 3 ms are out
 }
 
 void Engine::samplePad (Pad& pd, bool playing) noexcept

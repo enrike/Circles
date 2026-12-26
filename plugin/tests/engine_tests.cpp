@@ -177,6 +177,39 @@ int main (int argc, char** argv)
                 }
         check (ok, "short regions, Reverse, crossfade and +-36 st: finite, and the playhead stays inside");
     }
+    {
+        // the limiter: what is under the ceiling goes out as it came in, only late; over it, never above, and with its shape
+        const int late = Limiter::latency (sr);
+        const auto through = [&] (double level)
+        {
+            Limiter limiter;
+            limiter.prepare (sr);
+            std::vector<float> in, l, r;
+            for (int i = 0; i < sec; ++i) in.push_back ((float) (level * std::sin (2 * 3.14159265358979323846 * 200 * i / sr) * (i < sec / 4 ? 0.2 : 1.0)));
+            l = r = in;
+            for (int done = 0; done < sec; done += 100) limiter.process (l.data() + done, r.data() + done, std::min (100, sec - done));
+            return std::make_pair (in, l);
+        };
+        const auto [low, lowOut] = through (0.85);
+        double worst = 0;
+        for (int i = late; i < sec; ++i) worst = std::max (worst, (double) std::abs (lowOut[(size_t) i] - low[(size_t) (i - late)]));
+        check (worst < 1e-6, "the limiter leaves alone what is under -1 dBFS, " + std::to_string (late) + " samples late");
+        const auto [high, highOut] = through (4.0);
+        float peak = 0;
+        for (const float v : highOut) peak = std::max (peak, std::abs (v));
+        check (peak <= 0.8901f && peak > 0.85f, "13 dB over: it comes out at -1 dBFS (" + std::to_string (peak) + ")");
+        double sin1 = 0, cos1 = 0, all = 0;
+        for (int i = sec * 3 / 4; i < sec; ++i)
+        {
+            const double a = 2 * 3.14159265358979323846 * 200 * i / sr, v = highOut[(size_t) i];
+            sin1 += v * std::sin (a); cos1 += v * std::cos (a); all += v * v;
+        }
+        const double tone = 2 * (sin1 * sin1 + cos1 * cos1) / (sec - sec * 3 / 4);
+        check (1 - tone / all < 1e-3, "and it is still a sine: " + std::to_string (100 * (1 - tone / all)) + " % of something else");
+        Limiter quiet;
+        quiet.prepare (sr);
+        check (quiet.empty(), "the limiter starts empty");
+    }
     referenceTests (sr);
     std::printf (failures == 0 ? "ALL OK\n" : "%d FAILURES\n", failures);
     return failures == 0 ? 0 : 1;

@@ -38,6 +38,7 @@ ClinamenProcessor::~ClinamenProcessor()
 void ClinamenProcessor::prepareToPlay (double sampleRate, int)
 {
     engine.prepare (sampleRate);
+    setLatencySamples (clinamen::Engine::latency (sampleRate));
 }
 
 bool ClinamenProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
