@@ -21,7 +21,7 @@
   #app.full > header, #app.full > aside { display:none }
   #fullExit { position:absolute; right:10px; top:10px; z-index:5; display:none }      /* full screen, the pointer near the top */
   #app.full #fullExit.show { display:block }
-  @media (max-width:879px) { #fullBtnTop { display:none } }      /* no room in the bar: the keys V and F11 stay */
+  @media (max-width:809px) { #fullBtnTop { display:none } }      /* no room in the bar: the keys V and F11 stay */
   header { grid-column:1/3; display:flex; align-items:center; gap:10px; padding:0 10px;
            border-bottom:1px solid var(--border); white-space:nowrap; overflow:hidden }
   header .name { font-size:14px; font-weight:bold }
@@ -56,6 +56,7 @@
   @keyframes blink { to { opacity:.25 } }
   .btn.icon { display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:3px 4px; flex:none }
   .btn.icon svg { width:12px; height:12px; flex:none }
+  .btn.icon.only { width:32px; padding:0 } .btn.icon.only svg { width:16px; height:16px }
   .btn.small { font-size:10px; height:20px; padding:1px 6px }
   #field { position:relative; overflow:hidden; min-width:0; min-height:0 }
   #field canvas { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; user-select:none }
@@ -199,8 +200,8 @@
     </div>
     <button class="btn" id="rec" title="Record the stereo master output (24-bit WAV, clinamen_YYYY_MM_DD_HH_MM_SS.wav in the browser's downloads)">Rec WAV</button>
     <button class="btn" id="helpBtn" title="Help (H)">Help</button>
-    <button class="btn icon" id="panelBtn" style="width:104px"></button>
-    <button class="btn" id="fullBtnTop" title="Only the field, without the top bar and the panel (V or F11). Esc comes back">Full Screen</button>
+    <button class="btn icon only" id="panelBtn"></button>
+    <button class="btn icon only" id="fullBtnTop" aria-label="Full Screen" title="Full screen: only the field, without the top bar and the panel (V or F11). Esc comes back"></button>
   </header>
   <div id="field">
     <canvas id="canvas" aria-label="Clinamen field. Every square is a looping pad; its circle sets its volume."></canvas>
@@ -515,7 +516,7 @@
     <li>Meters in dBFS with peak hold (click to reset); <b>Rec WAV</b> records the output to a 24-bit stereo WAV in the
         browser's downloads. The ixi logo opens www.ixi-audio.net.</li>
     <li>Messages come up at the bottom right of the field. A red one says that something could not be done or found.</li>
-    <li><b>Full Screen</b> (<kbd>V</kbd> or <kbd>F11</kbd>) leaves only the field; the mouse, the right-click menu and the keys go on working.
+    <li>The panel button, in the top bar, hides or shows the panel. The full screen button (<kbd>V</kbd> or <kbd>F11</kbd>) leaves only the field; the mouse, the right-click menu and the keys go on working.
         <kbd>Esc</kbd> comes back, as does the button that shows when the pointer is near the top.</li>
     <li><kbd>Esc</kbd> never stops the sound. Each press does one thing, the first that applies: cancels a drag, closes the menu or this help, leaves full screen, or clears the selection.</li>
   </ul>
@@ -1642,7 +1643,10 @@ function defaultPads () {
 // the icons of IxiUiKit.h (playIcon, stopIcon, panelIcon)
 const PLAY_ICON = '<svg viewBox="0 0 12 12"><path d="M2 1v10l9-5z" fill="currentColor"/></svg>';
 const STOP_ICON = '<svg viewBox="0 0 12 12"><path d="M2 2h8v8H2z" fill="currentColor"/></svg>';
-const PANEL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>';
+// Panel and Full Screen: only the icon (guide, IxiUiKit.h: drawPanelIcon, fullScreenIcon; 24 x 24, a 2 px line). The right part is filled while the panel is shown.
+const BAR_ICON = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' + d + '</svg>';
+const PANEL_ICON = shown => BAR_ICON('<rect x="3" y="4" width="18" height="16" rx="2"/>' + (shown ? '<path d="M14 5h6v14h-6z" fill="currentColor" stroke="none"/>' : '<path d="M15 4v16"/>'));
+const FULL_ICON = BAR_ICON('<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>');
 let ac = null, node = null, audioStarting = null, micNode = null;
 function post (m, transfer) { if (node) node.port.postMessage(m, transfer || []); }
 function postSample (s) { post({ type: 'sample', id: s.id, data: s.data, sr: s.sr }); }
@@ -2678,7 +2682,7 @@ function refresh () {
   const ses = st.sessions[st.session], grid = st.settings.grid;      // what the closed cards tell: the session and the grid
   $('sessTag').textContent = ses ? ses.name.replace(/\.json$/i, '') : st.sessions.length ? 'None selected' : 'No sessions'; $('sessTag').title = ses ? ses.name : '';
   $('setTag').textContent = grid === 2 ? SCALES[st.settings.scale][1] : PITCH_GRIDS[grid][1]; $('setTag').style.display = grid ? '' : 'none';
-  $('panelBtn').innerHTML = PANEL_ICON + (st.panel ? 'Hide Panel' : 'Show Panel');
+  $('panelBtn').innerHTML = PANEL_ICON(st.panel); $('panelBtn').title = st.panel ? 'Hide the panel' : 'Show the panel'; $('panelBtn').setAttribute('aria-label', st.panel ? 'Hide Panel' : 'Show Panel');
   $('app').classList.toggle('nopanel', !st.panel);
   refreshPanel();
 }
@@ -3450,7 +3454,7 @@ try {
     for (const k in st.open) if (saved.open && typeof saved.open[k] === 'boolean') st.open[k] = saved.open[k];
   }
 } catch {}
-$('play').innerHTML = PLAY_ICON + 'Play';
+$('play').innerHTML = PLAY_ICON + 'Play'; $('fullBtnTop').innerHTML = FULL_ICON;
 refreshSessionMenu(); foldCards(); refreshSampler(); localProximity();
 requestAnimationFrame(resize);
 new ResizeObserver(resize).observe($('field'));
