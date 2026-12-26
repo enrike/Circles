@@ -37,8 +37,12 @@ public:
     bool isPlaying() const { return playing.load(); }
     void togglePlay() { playing = ! playing.load(); }
 
+    /** Read by the audio thread: the shape of the field, which gives the distances. The last one stays with the editor closed, as in the web. */
+    std::atomic<double> aspect { 4.0 / 3.0 };
+
+    const Status& status;                        // where the pads are now
     EngineControl control;                       // the pads and the samples go to the engine through it
-    explicit Model (Engine& e) : control (e) { startScene(); }
+    explicit Model (Engine& e) : status (e.status), control (e) { startScene(); }
 
     /** Until there is an interface (stage 3): eight pads with the built-in sounds, on their way across the field. */
     void startScene()

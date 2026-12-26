@@ -74,10 +74,29 @@ struct Pad
     std::optional<PadChange> hold;                     // a change that would cut the sound: it waits until this has faded out
 };
 
+/** What the interface sees, written by the audio thread after every process() (the web's snapshot). */
+struct Status
+{
+    struct Pad
+    {
+        std::atomic<bool> active { false };
+        std::atomic<float> x { 0.5f }, y { 0.5f };     // where the circle is now
+        std::atomic<float> d { 0.0f };                 // its diameter, units
+        std::atomic<float> level { 0.0f };             // 0..1, as heard now
+        std::atomic<float> phase { 0.0f };             // of the playhead in the region, from left to right
+        std::atomic<float> line { 0.0f };              // its note, semitones
+        std::atomic<float> sx { 1.0f }, sy { 1.0f };
+        std::atomic<uint32_t> starts { 0 };
+    };
+    std::array<Pad, MAX_PADS> pads;
+};
+
 class Engine
 {
 public:
     Engine();
+
+    Status status;
 
     /** The engine always works in blocks of 128, as the web, whatever the host asks for: what is left over waits for the next
         call. So the output is the same with any block size, it can be compared with the web's, and nothing is delayed. */
@@ -99,6 +118,7 @@ public:
 
 private:
     void quantum() noexcept;
+    void publish() noexcept;
     void handle (const Command&) noexcept;
     void setPad (int slot, const PadChange&) noexcept;
     bool cuts (const Pad&, const PadChange&) const noexcept;

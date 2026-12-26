@@ -4,7 +4,7 @@
 using namespace juce;
 
 ClinamenEditor::ClinamenEditor (ClinamenProcessor& p)
-    : AudioProcessorEditor (p), topBar (p)
+    : AudioProcessorEditor (p), topBar (p), field (p.model)
 {
     setLookAndFeel (&lnf);
     addAndMakeVisible (topBar);

@@ -175,6 +175,13 @@ struct Runner : private Timer
                     FileOutputStream os (f);
                     PNGImageFormat().writeImageToStream (image, os);
                 }
+                {
+                    auto& e = proc->engine;
+                    check (std::abs (proc->model.aspect.load() - 1280.0 / (800 - 44)) < 1e-9, "the engine knows the shape of the field");
+                    const float x = e.status.pads[0].x;
+                    render (*proc, 100);
+                    check (e.status.pads[0].active && ! approximatelyEqual (x, e.status.pads[0].x.load()) && ! e.status.pads[9].active, "the circles travel, and the interface can see where");
+                }
                 auto* play = findButton (*editor, "Stop");
                 check (play != nullptr, "the bar shows Stop while it plays");
                 if (play != nullptr) play->onClick();
@@ -193,6 +200,12 @@ struct Runner : private Timer
                         if (c->isVisible()) inside = inside && bar.getLocalBounds().contains (c->getBounds());
                     check (inside && findButton (*editor, "Play")->isVisible(), "the bar fits in " + String (w) + " px");
                 }
+                {
+                    // the circles travel also while it is stopped, as in the web; here they stop too
+                    clinamen::PadChange still;
+                    still.hm = 0.0;
+                    for (int k = 0; k < 8; ++k) proc->model.control.setPad (k, still);
+                }
                 ++step; return;
             }
             case 4:
@@ -202,7 +215,7 @@ struct Runner : private Timer
                 if (++waited < 250) return;
                 if (waited == 250) { editor->setCachedComponentImage (new RepaintCounter (repaints)); repaints = 0; return; }
                 if (waited < 300) return;
-                check (repaints == 0, "stopped, the editor repaints nothing in a second (" + String (repaints) + ")");
+                check (repaints == 0, "stopped and with the circles still, the editor repaints nothing in a second (" + String (repaints) + ")");
                 proc->model.togglePlay();
                 waited = 0; ++step; return;
             }
@@ -210,7 +223,7 @@ struct Runner : private Timer
             {
                 render (*proc, 2);
                 if (++waited < 30) return;
-                check (repaints > 0, "playing, the meter does");
+                check (repaints > 0, "playing, it does");
                 editor->setCachedComponentImage (nullptr);
                 editor.reset();
                 proc.reset();

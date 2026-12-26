@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace clinamen
 {
@@ -12,6 +13,13 @@ static constexpr double HELD_GLIDE = 0.015;     // seconds: a circle held by han
 static constexpr double DEAD = 1e-3;            // -60 dB: a removed pad is silent
 static constexpr double BIRTH = 0.8;            // seconds that a new circle takes to grow
 static bool same (double a, double b) { return ! (a < b || a > b); }   // exactly: what has settled is a copy of its target
+
+/** The first sample of its region and the one after the last. */
+static std::pair<int, int> region (const Pad& pd, int len) noexcept
+{
+    const int a = std::max (0, std::min (len - 2, (int) std::floor (pd.t0 * len)));
+    return { a, std::max (a + 2, std::min (len, (int) std::floor (pd.t1 * len))) };
+}
 
 Engine::Engine()
 {
@@ -50,6 +58,42 @@ void Engine::process (float* outL, float* outR, int n, const EngineParams& param
         std::copy_n (R.data() + used, m, outR + done);
         used += m;
         done += m;
+    }
+    publish();
+}
+
+void Engine::publish() noexcept
+{
+    constexpr auto relaxed = std::memory_order_relaxed;
+    for (int k = 0; k < MAX_PADS; ++k)
+    {
+        const auto& pd = pads[(size_t) k];
+        auto& s = status.pads[(size_t) k];
+        s.active.store (pd.active || pd.next, relaxed);
+        if (pd.next)                                    // a new pad that waits for its slot: already where it will be, silent
+        {
+            s.x.store ((float) pd.next->x.value_or (pd.x), relaxed);
+            s.y.store ((float) pd.next->y.value_or (pd.y), relaxed);
+            s.d.store (0.0f, relaxed);
+            s.level.store (0.0f, relaxed);
+            continue;
+        }
+        if (! pd.active) continue;
+        s.x.store ((float) pd.x, relaxed);
+        s.y.store ((float) pd.y, relaxed);
+        s.d.store ((float) pd.d, relaxed);
+        s.level.store ((float) pd.pg, relaxed);
+        s.line.store ((float) pd.line, relaxed);
+        s.sx.store ((float) pd.sx, relaxed);
+        s.sy.store ((float) pd.sy, relaxed);
+        s.starts.store (pd.starts, relaxed);
+        double phase = 0;
+        if (const auto* sample = findSample (pd.sample); sample != nullptr && sample->data.size() >= 2 && pd.pos >= 0)
+        {
+            const auto [a, b] = region (pd, (int) sample->data.size());
+            phase = (pd.pos - a) / std::max (1, b - a);
+        }
+        s.phase.store ((float) phase, relaxed);
     }
 }
 
@@ -258,8 +302,7 @@ void Engine::samplePad (Pad& pd) noexcept
     const double target = p.playing && pd.active ? pd.prox : 0.0;
     const float* src = sample->data.data();
     const int len = (int) sample->data.size();
-    const int a = std::max (0, std::min (len - 2, (int) std::floor (pd.t0 * len)));
-    const int b = std::max (a + 2, std::min (len, (int) std::floor (pd.t1 * len)));
+    const auto [a, b] = region (pd, len);
     const int span = b - a;
     // Lauki's crossfade: 5 ms, at most 10 % of the region
     const int X = pd.loopXfade ? (int) std::min (std::floor (0.005 * sample->sr), std::floor (span * 0.1)) : 0;
