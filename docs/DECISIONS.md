@@ -1,4 +1,6 @@
-# Circles — decisions
+# Clinamen — decisions
+
+Called Circles until 26 Dec 2026 (last section): the older sections say Circles.
 
 Web prototype (`web/index.html`), the reference for the JUCE app. Where things stand and what is pending: `docs/STATUS.md`. Branch `pads` (v0.2.0) holds the
 pads version described first; branch `granular-prototype` (v0.1.0) holds the granular one, kept below.
@@ -516,3 +518,10 @@ A random direction and speed for each circle, for the selected pads or all of th
 ## Phones (looked at on 25 Dec 2026, emulated; nothing changed)
 A tablet on its side works by touch. A phone does not: the panel takes 300 px, in portrait it leaves 90 for the field, and the button that hides it is off the top bar, which a finger cannot scroll.
 Without the panel the field does fit. The least to do, if it is ever wanted: start without the panel in narrow windows and a short top bar with Play and the panel button.
+
+## The name: Clinamen (owner, 26 Dec 2026)
+The small swerve that, for Lucretius, makes the atoms meet: here the circles travel by themselves and sound when they meet. Not taken: Prise (says little of the app, a common word), Circles (Circle2 is a synth).
+- What is seen says Clinamen, and so do the new sessions (`"app"`), the presets and the names of the files (`clinamen-...json`, `clinamen_...wav`). The circles are still circles.
+- **Sessions that say `"app": "Circles"` open as always** (`ourApp`), in the JUCE app too. The keys of the browser's storage (`circles.pads.*`) and the worklet keep the old word: nobody sees it, and nothing kept is lost.
+- Others with the name, found on the web: *clinamen*, a well-known sound installation by Celeste Boursier-Mougenot (porcelain bowls that drift and ring when they meet), and small programs made after it; a generative
+  audiovisual instrument for the browser, GeoffreyDjof/clinamen on GitHub; several records. No commercial synth or plugin found. No trademark register was looked at: to do before the first public version.

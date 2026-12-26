@@ -1,4 +1,4 @@
-# Circles — status (26 Dec 2026)
+# Clinamen (Circles until 26 Dec 2026) — status (26 Dec 2026)
 
 Read first: the guide (https://github.com/enrike/ixi-juce-guide), `CLAUDE.md`, `docs/DECISIONS.md` (the why of everything), then this.
 The whole app is `web/index.html`. `README.md` and `docs/screenshot.png` show it to others: keep them up to date. The owner treats it as an experiment: big changes are expected, and parts may be thrown away.
@@ -10,10 +10,9 @@ Guide: f60a586 (the guide commit this app is up to date with).
 Work branch: **`card-order`** (it contains `pad-look`). Not merged; the owner has not said to.
 - **`pad-look`: a designer's icons in the pads.** The owner likes them. Selection stays the blue frame (decided). Pad outline is an option in SETTINGS, Off (decided). The pulse of Sample was made stronger, not yet confirmed.
   If accepted for good: README and screenshots, and the test `kq` (Klang), which fails because it asks for the rules of the old four-sided figure.
-- **`card-order`: the cards of the panel can be moved**, by a small bar at the top. The owner: "está guay".
-- **Every card folds now** (owner), in the same branch; closed, they still tell what matters. Not yet confirmed by the owner in use.
+- **`card-order`: the cards of the panel can be moved**, by a small bar at the top, **and every card folds**; closed, they still tell what matters. Both confirmed by the owner (26 Dec 2026).
 - Scramble has a fourth button, **Vectors** (asked by the owner), in the same branch. Phones looked at: see DECISIONS.
-- **First thing to decide (owner): the name.** Clinamen (no synth or plugin of that name in a quick search), Prise ("plug" in French) or Circles (there is a synth called Circle2). Not a trademark check.
+- **The name is Clinamen** (owner, 26 Dec 2026), in the same branch; who else uses it, in DECISIONS. The repository is still `enrike/Circles`: renaming it is up to the owner. The screenshots still show the old name.
 - The owner tried moving the cards and asked for the bar, the folding and the double-click. **Proposed to the guide session** (26 Dec 2026, owner's yes): cards that move and all fold. Answer: noted in the guide as an idea, its rule does not change for now; suggested there: Circles first, in its JUCE port, then the shared part goes to `templates/`.
 - Also sent to it, as an idea to think about (owner's yes): the common C++ linked, not copied. The owner then asked to evaluate it: see "Common code" below. The guide session noted the idea too: not before Circles is in JUCE and the other apps are up to date.
 - In line with the guide at f60a586 (26 Dec 2026): what was new since 3cbcb46 is "Select a pad" in Region, which came from here.
@@ -64,8 +63,7 @@ Work branch: **`card-order`** (it contains `pad-look`). Not merged; the owner ha
 - Pads come in and go out softly, and a change of source, sample, direction or region no longer clicks (measured, not judged by ear).
 
 ## Waiting for the owner
-1. The name. 2. Try and confirm: the icons of the pads, the pulse of Sample, the cards closed, Vectors. 3. Anything else to tune in the web. 4. Then README, screenshots, the test `kq`, the merge, and the port.
-The name of the app: the owner is thinking about it (Clinamen, Prise); do not rename until told.
+1. Try and confirm: the icons of the pads, the pulse of Sample, Vectors. 2. Anything else to tune in the web. 3. Then README, screenshots, the test `kq`, the merge, and the port. 4. Before the first public version: a trademark check of the name.
 
 ## Next: the port to C++/JUCE (plan of the owner, through the guide session, 25 Dec 2026)
 - The questions by ear are closed (25 Dec 2026).
@@ -73,7 +71,7 @@ The name of the app: the owner is thinking about it (Clinamen, Prise); do not re
 - A **new session** does the port, on a branch, and `web/` stays: guide §12 and `templates/` first, then DECISIONS ("Port notes").
   Order: skeleton from the templates; engine, compared by measurements with the web's (same state, same output within a tolerance);
   interface with the common parts; sessions and the four presets; background image; MIDI last. Small builds that can be tried soon.
-- The name is not decided. Until it is, keep "Circles", with the name and the codes of the plugin in one place: they cannot change after the first release.
+- The name is Clinamen. Keep it and the codes of the plugin in one place: they cannot change after the first release. The codes are not decided: ask the owner.
 - Each sound source in its own file, with nothing of the rest of the app (they may go to other apps, not decided). The JUCE app opens the web's sessions, which carry the image
   inside (`BackImage::unpack`), and saves its own with the image linked. Not in the port, not decided: global detune, changes to `reset to default`.
 - The guide session is `session_01UHj6KeN8Fkw14wf1H3qfT4` (guide §1). A new session of Circles sends it its id first of all.

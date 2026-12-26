@@ -1,12 +1,12 @@
-# Circles
+# Clinamen
 
-**Circles** is a spatial instrument by [ixi audio](https://www.ixi-audio.net): pads on a 2D field, each with a sound and a circle that travels on
+**Clinamen** is a spatial instrument by [ixi audio](https://www.ixi-audio.net): pads on a 2D field, each with a sound and a circle that travels on
 its own. Where a circle is sets the pitch and the pan of its pad, and how close it comes to another circle sets the volume, so the circles do the
 mixing as they meet and part. It plays by itself and is meant to be played live.
 
-![Circles: the field with the pads, their circles and the sand of the plate on the left; the panel on the right, with the pad, its sound source, the motion and the plate](docs/screenshot.png)
+![Clinamen: the field with the pads, their circles and the sand of the plate on the left; the panel on the right, with the pad, its sound source, the motion and the plate](docs/screenshot.png)
 
-It is a new version of Circles, a Python / Mirra app by ixi software, with the user interface of the other ixi audio apps
+The clinamen is the small swerve that, for Lucretius, makes the atoms meet. The app is a new version of Circles, a Python / Mirra app by ixi software, with the user interface of the other ixi audio apps
 ([Lauki](https://github.com/enrike/Lauki), [Slicer](https://github.com/enrike/slicer), [SpinDrum](https://github.com/enrike/spindrum)).
 
 > **This is a prototype**, one web page that runs in the browser. Soon it will be a native app in C++ / [JUCE](https://juce.com), like the other ixi audio
@@ -37,12 +37,12 @@ listen. Nothing else is needed, not even a connection. It is tested in Chromium;
 - **Background image.** Put a picture of yours behind the field and play over it: a score, a graphic score, a map, a photo... Load it in SETTINGS or drop it on
   the window; *Amount* mixes it with the background colour. It is only to be seen: it does not change the sound.
 - **Scramble** sends the squares, the circles or both to random places, and *Vectors* gives the circles random directions and speeds. Up to 32 pads.
-- **Sampling** records an audio input, the output of Circles or both into a new sample (up to 1 minute). **Rec WAV** records what you hear.
+- **Sampling** records an audio input, the output of Clinamen or both into a new sample (up to 1 minute). **Rec WAV** records what you hear.
 - **Sessions** store every pad, the settings, the background image and the names of the samples as JSON files.
 - **Presets.** Four sessions to start from: Calm, Rhythm, Melody and Extreme. They keep your samples and your background image.
 - **Full screen** (V) leaves only the field.
 
-![Circles with a graphic score as the background image: the circles travel over its staves, curves and blots](docs/background.png)
+![Clinamen with a graphic score as the background image: the circles travel over its staves, curves and blots](docs/background.png)
 
 Press **Help** in the app for the full description of every control and the shortcuts.
 
@@ -63,7 +63,7 @@ The synthesis comes from SonicPen, and Klang from [FishTank](https://github.com/
 
 Copyright (C) 2026 ixi audio (www.ixi-audio.net)
 
-Circles is free software: you can redistribute it and/or modify it under the terms of the **GNU General Public License** as published by the Free
+Clinamen is free software: you can redistribute it and/or modify it under the terms of the **GNU General Public License** as published by the Free
 Software Foundation, either **version 3** of the License, or (at your option) any later version. It is distributed in the hope that it will be useful,
 but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
 See [`LICENSE`](LICENSE).

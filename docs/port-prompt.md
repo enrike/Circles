@@ -1,7 +1,7 @@
-Vas a hacer el paso de **Circles** (ixi audio) de prototipo web a **C++/JUCE**. Repo: `enrike/Circles`. Guía común: `enrike/ixi-juce-guide`. Tests del prototipo: rama `tests`.
+Vas a hacer el paso de **Clinamen** (ixi audio, antes Circles) de prototipo web a **C++/JUCE**. Repo: `enrike/Circles`. Guía común: `enrike/ixi-juce-guide`. Tests del prototipo: rama `tests`.
 
 **Lo primero**
-1. Manda tu id de sesión a la sesión de la guía (session_01UHj6KeN8Fkw14wf1H3qfT4) y dile que haces el paso a JUCE de Circles.
+1. Manda tu id de sesión a la sesión de la guía (session_01UHj6KeN8Fkw14wf1H3qfT4) y dile que haces el paso a JUCE de Clinamen (antes Circles).
 2. Lee, en este orden: `CLAUDE.md`, `docs/STATUS.md`, `docs/DECISIONS.md` (sobre todo "Port notes"), y de la guía los §1, §2, §6 y §12 y `templates/`.
 3. Mira cómo lo resuelven las otras apps en su código (`enrike/Lauki`, `enrike/Slicer`, `enrike/spindrum`), no solo en la guía.
 4. Enséñame un plan corto con las etapas y espera mi OK antes de programar.
@@ -26,13 +26,13 @@ Vas a hacer el paso de **Circles** (ixi audio) de prototipo web a **C++/JUCE**. 
 1. Esqueleto a partir de `templates/`, que compile y se abra.
 2. Motor, comparado con el de la web. Cada fuente de sonido en su propio archivo, sin nada del resto de la app.
 3. Interfaz con las partes comunes.
-4. Sesiones y los cuatro presets. Tiene que abrir las sesiones de la web, que llevan la imagen dentro; al guardar las suyas, la imagen va enlazada.
+4. Sesiones y los cuatro presets. Tiene que abrir las sesiones de la web, que llevan la imagen dentro, también las antiguas, que dicen `"app": "Circles"`; al guardar las suyas, la imagen va enlazada.
 5. Imagen de fondo.
 6. MIDI, al final.
 
 Pásame versiones pequeñas que pueda probar pronto, no todo al final.
 
 **No decidido: no lo hagas sin preguntarme**
-- El nombre. Lo estoy pensando; de momento es Circles. Ten el nombre y los códigos del plugin en un solo sitio, y pregúntame antes de la primera versión pública, porque después ya no se pueden cambiar.
+- Los códigos del plugin. El nombre es Clinamen. Ten el nombre y los códigos del plugin en un solo sitio, y pregúntame antes de la primera versión pública, porque después ya no se pueden cambiar.
 - Un Detune global y cambios en "reset to default".
 - El Note de las fuentes para hacer acordes: solo es una idea apuntada.
